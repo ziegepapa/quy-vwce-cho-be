@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+// Only the separate, pinned base checkout may opt into baseline assertions.
+const baseline = process.env.SETTINGS_EVIDENCE_BASELINE === "1";
 const cases = [
   { locale: "vi", theme: "light", width: 390, height: 844 },
   { locale: "de", theme: "dark", width: 320, height: 568 },
@@ -42,8 +44,10 @@ for (const variant of cases) {
     await expect(page.locator(".ovb2")).toBeVisible();
     await page.goto("./#/settings");
     await expect(page.locator(".set2")).toBeVisible();
-    await expect(page.getByTestId("settings-status-center")).toBeVisible();
-    await page.screenshot({ path: info.outputPath("settings-sheet-overview-after.png"), animations: "disabled", fullPage: true });
+    const center = page.getByTestId("settings-status-center");
+    if (baseline) await expect(center).toHaveCount(0);
+    else await expect(center).toBeVisible();
+    await page.screenshot({ path: info.outputPath(baseline ? "settings-sheet-overview-before.png" : "settings-sheet-overview-after.png"), animations: "disabled", fullPage: true });
     const close = de ? "Schließen" : "Đóng";
     for (const [row, title, id] of [
       [de ? "Passwort" : "Mật khẩu", de ? "Passwort ändern" : "Đổi mật khẩu", "change"],
@@ -87,9 +91,14 @@ test.describe("desktop Settings overview", () => {
     await expect(page.locator(".ovb2")).toBeVisible();
     await page.goto("./#/settings");
     const center = page.getByTestId("settings-status-center");
-    await expect(center).toBeVisible();
-    await expect(page.getByRole("heading", { name: "ERWEITERT", exact: true })).toBeVisible();
+    if (baseline) {
+      await expect(page.locator(".set2")).toBeVisible();
+      await expect(center).toHaveCount(0);
+    } else {
+      await expect(center).toBeVisible();
+      await expect(page.getByRole("heading", { name: "ERWEITERT", exact: true })).toBeVisible();
+    }
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    await page.screenshot({ path: info.outputPath("settings-sheet-desktop-after.png"), animations: "disabled", fullPage: true });
+    await page.screenshot({ path: info.outputPath(baseline ? "settings-sheet-desktop-before.png" : "settings-sheet-desktop-after.png"), animations: "disabled", fullPage: true });
   });
 });

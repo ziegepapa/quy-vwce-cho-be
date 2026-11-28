@@ -154,6 +154,42 @@ jobs:
             test-results/**/*-de.png
           if-no-files-found: error
           retention-days: 14
+      # One-time matched before/after evidence for the Settings redesign.
+      # The baseline is the actual PR base, not a reconstruction of the old UI.
+      # All head tests above still run with their original assertions.
+      - name: Checkout exact Settings baseline
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 440
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: settings-baseline
+          persist-credentials: false
+      - name: Build isolated Settings baseline and run identical browser scenarios
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 440
+        working-directory: settings-baseline
+        env:
+          VITE_SUPABASE_URL: ""
+          VITE_SUPABASE_ANON_KEY: ""
+          VITE_AI_TRACE_ENABLED: ""
+          SETTINGS_EVIDENCE_BASELINE: "1"
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_BASE"
+          npm ci
+          npm run build
+          cp ../tests/settings-sheet.local.ts tests/settings-sheet.local.ts
+          npx playwright test --config playwright.settings.config.ts
+          git rev-parse HEAD > test-results-settings/baseline-sha.txt
+      - name: Upload matched Settings baseline evidence
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 440 && success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: settings-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            settings-baseline/test-results-settings/**/settings-sheet-*.png
+            settings-baseline/test-results-settings/baseline-sha.txt
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
