@@ -1,28 +1,32 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T01:29:13.467Z",
+  "generatedAt": "2026-11-28T16:11:41.434Z",
   "quotes": [
     {
       "instrumentIsin": "IE000VAHT5T0",
       "currency": "EUR",
       "venue": "XETRA",
-      "price": 4.297,
+      "price": 4.279,
       "asOf": "2026-11-27",
-      "fetchedAt": "2026-11-28T01:29:13.230Z",
+      "fetchedAt": "2026-11-28T16:11:41.286Z",
       "source": "auto",
-      "provider": "onvista",
-      "providerUrl": "https://api.onvista.de/api/v1/funds/ISIN:IE000VAHT5T0/snapshot"
+      "provider": "yahoo_finance_chart",
+      "providerUrl": "https://finance.yahoo.com/quote/VGLA.DE",
+      "crossCheckedWith": "onvista",
+      "crossCheckDifferencePct": 0.4207
     },
     {
       "instrumentIsin": "IE00BK5BQT80",
       "currency": "EUR",
       "venue": "XETRA",
-      "price": 165.96,
+      "price": 165.46,
       "asOf": "2026-11-27",
-      "fetchedAt": "2026-11-28T01:29:12.428Z",
+      "fetchedAt": "2026-11-28T16:11:40.684Z",
       "source": "auto",
-      "provider": "onvista",
-      "providerUrl": "https://api.onvista.de/api/v1/funds/ISIN:IE00BK5BQT80/snapshot"
+      "provider": "yahoo_finance_chart",
+      "providerUrl": "https://finance.yahoo.com/quote/VWCE.DE",
+      "crossCheckedWith": "onvista",
+      "crossCheckDifferencePct": 0.3022
     }
   ]
 }
