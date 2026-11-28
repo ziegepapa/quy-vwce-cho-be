@@ -96,7 +96,7 @@ describe("Settings status center", () => {
     const center = within(screen.getByTestId("settings-status-center"));
     expect(center.getByText("Nur lokal")).toBeTruthy();
     expect(center.getByText("Nicht geprüft")).toBeTruthy();
-    expect(center.getByText("Kein Cloud-Konto")).toBeTruthy();
+    expect(center.getByText("Keine Cloud-Sitzung")).toBeTruthy();
     expect(center.getByText("Kein Export vermerkt")).toBeTruthy();
     expect(center.queryByText("Kontoschutz einrichten")).toBeNull();
   });

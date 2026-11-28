@@ -340,7 +340,7 @@ export default function SettingsCboWorkspace(props: Props) {
   const accountStatus = !props.accountReady ? unknown : props.signedIn
     ? (de ? "Angemeldet" : "Đã đăng nhập") : (de ? "Nur lokal" : "Chỉ lưu cục bộ");
   const securityStatus = !props.accountReady || !props.signedIn || !props.mfaReady
-    ? (props.accountReady && !props.signedIn ? (de ? "Kein Cloud-Konto" : "Không có phiên cloud") : unknown)
+    ? (props.accountReady && !props.signedIn ? (de ? "Keine Cloud-Sitzung" : "Không có phiên cloud") : unknown)
     : props.mfaEnrolled ? copy.mfaOn : copy.mfaOff;
   const backupDate = props.backupAt ? new Date(props.backupAt) : null;
   const backupStatus = backupDate && Number.isFinite(backupDate.getTime())
