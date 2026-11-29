@@ -27,3 +27,7 @@ reviewed candidate changes. Require explicit approval before hosted migration
 or real accounts. Hosted metadata on 29 Nov: PG17.11, 23 owner policies and
 six FORCE RLS tables, no membership table; existing TRUNCATE grants need
 separate approved hardening. No production writes.
+
+## Projected reader integration (candidate)
+The local-only projected mode uses the existing authenticated GET transport and stable RPC, with bounded pagination and no raw-data fallback. Existing legacy rehearsal remains an independent matrix job. The projected full-app test requires overview/holdings/history/goals/simulation in both languages, raw entity GET count zero, direct raw reads denied, RPC failure locks and clears the snapshot, owner writes visible, offline/revocation and owner recovery intact. No hosted configuration is enabled. Await both matrix jobs and the separate SQL security matrix before marking this gate passed.
+Reference: https://docs.postgrest.org/en/stable/references/api/functions.html (stable read-only RPC GET).

@@ -20,7 +20,11 @@ permissions:
   contents: read
 jobs:
   local:
-    name: MU4 local Auth + full app (PG17)
+    name: MU4 local Auth + full app (PG17, ${{ matrix.reader }})
+    strategy:
+      fail-fast: false
+      matrix:
+        reader: [legacy, projected]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -48,6 +52,9 @@ jobs:
           sp -c 'create role mu2_disposable_marker nologin'
           sp < scripts/mu2-membership-candidate.sql
           sp < scripts/mu2-catalog-check.sql
+          if [ "${{ matrix.reader }}" = projected ]; then
+            sp < scripts/mu5-projection-candidate.sql
+          fi
           test "$(psql "$DB_URL" -XAt -c "select current_setting('server_version_num')::int/10000")" = 17
       - name: Actual app and synthetic two-account RLS test
         run: |
@@ -58,15 +65,22 @@ jobs:
           echo "::add-mask::$SERVICE_ROLE_KEY"
           export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           export VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_ANON_KEY="$ANON_KEY" VITE_MU3_LOCAL_REHEARSAL=true
-          docker run --rm --network host -v "$PWD:/work" -w /work -e CI=true -e SUPABASE_URL -e SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY -e VITE_SUPABASE_URL -e VITE_SUPABASE_ANON_KEY -e VITE_MU3_LOCAL_REHEARSAL mcr.microsoft.com/playwright:v1.65.1-jammy npx playwright test --config playwright.mu4.config.ts | tee mu4-test.log
+          export VITE_MU5_PROJECTED_READER=false
+          if [ "${{ matrix.reader }}" = projected ]; then export VITE_MU5_PROJECTED_READER=true; fi
+          docker run --rm --network host -v "$PWD:/work" -w /work -e CI=true -e SUPABASE_URL -e SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY -e VITE_SUPABASE_URL -e VITE_SUPABASE_ANON_KEY -e VITE_MU3_LOCAL_REHEARSAL -e VITE_MU5_PROJECTED_READER mcr.microsoft.com/playwright:v1.65.1-jammy npx playwright test --config playwright.mu4.config.ts | tee mu4-test.log
           grep -F 'PASS owner normal app mounts after member logout; owner three transactions preserved' mu4-test.log
+      - name: Verify projected reader evidence
+        if: matrix.reader == 'projected'
+        run: |
+          grep -F 'PASS projected member UI used GET RPC only; no raw owner entity reads' mu4-test.log
+          grep -F 'PASS projected RPC failure clears UI without raw fallback' mu4-test.log
       - name: Verify offline evidence
         run: grep -F 'PASS offline refresh fails closed without writable owner store' mu4-test.log
       - name: Upload synthetic UI evidence
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: mu5-ui-evidence-${{ github.run_id }}
+          name: mu5-ui-evidence-${{ github.run_id }}-${{ matrix.reader }}
           path: |
             test-results/**/mu4-member-*.png
             mu4-test.log
