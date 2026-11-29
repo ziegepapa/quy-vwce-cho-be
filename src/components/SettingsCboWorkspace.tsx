@@ -13,7 +13,7 @@ const CONTRIBUTION_PRESETS = [100, 120, 150, 200, 300] as const;
 type CboTab = "general" | "prices" | "data";
 type SettingsArea = "all" | "plan" | "data" | "security" | "display" | "advanced";
 type ChildAction = "password-change" | "password-reset" | "mfa" | "diagnostics" | "backup" | "restore";
-type SettingsSheet = "profile" | "plan" | "simulation" | "theme" | "language" | "prices" | "vall" | "sync" | "transfers" | null;
+type SettingsSheet = "account" | "profile" | "plan" | "simulation" | "theme" | "language" | "prices" | "vall" | "sync" | "transfers" | null;
 type HorizonPhase = "accumulate" | "transition" | "protect" | "use";
 type ContribInsightTone = "neutral" | "ok" | "caution" | "warn";
 type YearlyPlanRow = {
@@ -360,6 +360,18 @@ export default function SettingsCboWorkspace(props: Props) {
     : priority === "mfa" ? (de ? "Kontoschutz einrichten" : "Thiết lập bảo vệ tài khoản")
     : (de ? "Lokale Sicherung erstellen" : "Tạo bản sao lưu cục bộ");
 
+  const openStatus = (id: "account" | "sync" | "mfa" | "backup") => {
+    if (props.readOnly) return;
+    if (id === "account" || id === "sync") setSheet(id);
+    else { setSheet(null); props.onOpenChild(id); }
+  };
+  const statusItems = [
+    { id: "account", label: de ? "Konto" : "Tài khoản", value: accountStatus, icon: <IconLock />, tone: props.accountReady && props.signedIn ? "accent" : "neutral", accessibleLabel: de ? "Kontodetails öffnen" : "Mở chi tiết tài khoản", open: () => openStatus("account") },
+    { id: "sync", label: de ? "Abgleich" : "Đồng bộ", value: syncStatus, icon: <IconSync />, tone: syncNeedsAttention ? "attention" : props.syncState === "synced" ? "positive" : "neutral", accessibleLabel: de ? "Abgleichdetails öffnen" : "Mở chi tiết đồng bộ", open: () => openStatus("sync") },
+    { id: "mfa", label: de ? "Kontoschutz" : "Bảo vệ tài khoản", value: securityStatus, icon: <IconShield />, tone: props.accountReady && props.signedIn && props.mfaReady ? (props.mfaEnrolled ? "positive" : "attention") : "neutral", accessibleLabel: de ? "Kontoschutz öffnen" : "Mở bảo vệ tài khoản", open: () => openStatus("mfa") },
+    { id: "backup", label: de ? "Letzter lokaler Export" : "Bản xuất cục bộ gần nhất", value: backupStatus, icon: <IconArchive />, tone: props.backupAt === null ? "attention" : "neutral", accessibleLabel: de ? "Sicherungsdetails öffnen" : "Mở chi tiết sao lưu", open: () => openStatus("backup") },
+  ];
+
   const areas: { id: SettingsArea; label: string; icon: ReactNode }[] = [
     { id: "all", label: de ? "Alle" : "Tất cả", icon: <IconSliders /> },
     { id: "plan", label: copy.plan, icon: <IconGoal /> },
@@ -403,16 +415,15 @@ export default function SettingsCboWorkspace(props: Props) {
       </button>
       <section className="set2-overview" aria-label={de ? "Gerätestatus" : "Tình trạng thiết bị"} data-testid="settings-status-center">
         <h2>{de ? "Ihr Vault im Überblick" : "Tổng quan Vault"}</h2>
-        <dl className="set2-status-grid">
-          <div data-tone={props.accountReady && props.signedIn ? "accent" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconLock /></span><dt>{de ? "Konto" : "Tài khoản"}</dt><dd>{accountStatus}</dd></div>
-          <div data-tone={syncNeedsAttention ? "attention" : props.syncState === "synced" ? "positive" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconSync /></span><dt>{de ? "Abgleich" : "Đồng bộ"}</dt><dd>{syncStatus}</dd></div>
-          <div data-tone={props.accountReady && props.signedIn && props.mfaReady ? (props.mfaEnrolled ? "positive" : "attention") : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconShield /></span><dt>{de ? "Kontoschutz" : "Bảo vệ tài khoản"}</dt><dd>{securityStatus}</dd></div>
-          <div data-tone={props.backupAt === null ? "attention" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconArchive /></span><dt>{de ? "Letzter lokaler Export" : "Bản xuất cục bộ gần nhất"}</dt><dd>{backupStatus}</dd></div>
-        </dl>
-      {priority ? <button type="button" className="set2-priority" onClick={() => {
-        if (priority === "sync") setSheet("sync");
-        else props.onOpenChild(priority);
-      }}><span><small>{de ? "Nächster Schritt" : "Việc nên làm tiếp"}</small><strong>{priorityText}</strong></span><IconChevronRight aria-hidden="true" /></button> : null}
+        <div className="set2-status-grid set2-status-actions">
+          {statusItems.map(item => {
+            const body = <><span className="set2-status-icon" aria-hidden="true">{item.icon}</span><span className="set2-status-copy"><span className="set2-status-label">{item.label}</span><strong>{item.value}</strong></span>{!props.readOnly ? <IconChevronRight aria-hidden="true" /> : null}</>;
+            return props.readOnly
+              ? <div key={item.id} className="set2-status-card" data-tone={item.tone}>{body}</div>
+              : <button key={item.id} type="button" className="set2-status-card" data-tone={item.tone} data-testid={"settings-status-action-" + item.id} aria-label={item.accessibleLabel + ": " + item.value} onClick={item.open}>{body}</button>;
+          })}
+        </div>
+      {priority ? <button type="button" className="set2-priority" data-testid="settings-status-priority" onClick={() => openStatus(priority)}><span className="set2-priority-icon" aria-hidden="true">{priority === "sync" ? <IconSync /> : priority === "mfa" ? <IconShield /> : <IconArchive />}</span><span className="set2-priority-copy"><small>{de ? "Nächster Schritt" : "Việc nên làm tiếp"}</small><strong>{priorityText}</strong></span><IconChevronRight aria-hidden="true" /></button> : null}
       {props.readOnly ? <p>{de ? "Nur Lesen – Änderungen sind gesperrt." : "Chỉ đọc – không thể thay đổi dữ liệu."}</p> : null}
       </section>
     </div>
@@ -483,6 +494,17 @@ export default function SettingsCboWorkspace(props: Props) {
     </p>
 
 
+    {sheet === "account" ? <Sheet title={de ? "Vault-Konto" : "Tài khoản Vault"} closeLabel={copy.close} onClose={() => setSheet(null)}>
+      <div className="set2-account-detail">
+        <div><span>{de ? "Kontostatus" : "Trạng thái tài khoản"}</span><strong>{accountStatus}</strong></div>
+        <div><span>{de ? "Kontoschutz" : "Bảo vệ tài khoản"}</span><strong>{securityStatus}</strong></div>
+        <p>{!props.accountReady ? unknown : props.signedIn ? (de ? "Sie sind mit Ihrem Cloud-Konto angemeldet." : "Bạn đang đăng nhập tài khoản cloud.") : (de ? "Dieser Vault wird lokal verwendet." : "Vault đang được sử dụng cục bộ.")}</p>
+      </div>
+      <div className="set2-actions">
+        <button type="button" className="set2-action" onClick={() => setSheet("profile")}><IconSliders aria-hidden="true" /><span>{copy.profileSub}</span><IconChevronRight aria-hidden="true" /></button>
+        {props.accountReady && props.signedIn && !props.readOnly ? <button type="button" className="set2-action" onClick={() => openStatus("mfa")}><IconShield aria-hidden="true" /><span>{copy.mfaRow}</span><IconChevronRight aria-hidden="true" /></button> : null}
+      </div>
+    </Sheet> : null}
     {sheet === "profile" ? <Sheet title={copy.profile} closeLabel={copy.close} onClose={() => setSheet(null)}><div className="p40-sheet-fields"><label><span>{copy.planName}</span><input value={props.settings.planName} onChange={(event) => props.onPatchSettings({ planName: event.target.value })} /></label><label><span>{copy.childName}</span><input value={props.settings.childName} onChange={(event) => props.onPatchSettings({ childName: event.target.value })} /></label><div><span>{copy.account}</span><div className="p40-segments"><button type="button" className={props.settings.accountType === "parent" ? "selected" : ""} onClick={() => props.onPatchSettings({ accountType: "parent" })}>{copy.parent}</button><button type="button" className={props.settings.accountType === "child" ? "selected" : ""} onClick={() => props.onPatchSettings({ accountType: "child" })}>{copy.child}</button></div></div></div><button type="button" className="p40-sheet-done" onClick={() => setSheet(null)}>{copy.save}</button></Sheet> : null}
     {sheet === "plan" ? <Sheet title={planFocus === "contribution" ? copy.contribution : planFocus === "goal" ? copy.goalRow : planFocus === "yearplan" ? copy.yearPlanTitle : copy.plan} closeLabel={copy.close} onClose={() => { setSheet(null); setPlanFocus(null); }}>
       <div className="p40-sheet-fields">
