@@ -118,3 +118,20 @@ describe("Settings status center", () => {
     expect(center.queryByText("Kein Export vermerkt")).toBeNull();
   });
 });
+
+describe("Settings control hub navigation", () => {
+  it("filters real action groups and restores all without changing settings", () => {
+    const onPatchSettings = vi.fn();
+    renderSettings("de", { onPatchSettings });
+    const nav = within(screen.getByRole("navigation", { name: "Einstellungsbereiche" }));
+    fireEvent.click(nav.getByRole("button", { name: "Daten" }));
+    expect(nav.getByRole("button", { name: "Daten" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("heading", { name: "DATEN" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "PLAN" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Sichern & wiederherstellen" })).toBeTruthy();
+    fireEvent.click(nav.getByRole("button", { name: "Alle" }));
+    expect(screen.getByRole("heading", { name: "PLAN" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "ERWEITERT" })).toBeTruthy();
+    expect(onPatchSettings).not.toHaveBeenCalled();
+  });
+});
