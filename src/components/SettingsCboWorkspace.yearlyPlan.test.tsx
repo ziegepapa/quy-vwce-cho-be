@@ -98,6 +98,10 @@ describe("Settings status center", () => {
     expect(center.getByText("Nicht geprüft")).toBeTruthy();
     expect(center.getByText("Keine Cloud-Sitzung")).toBeTruthy();
     expect(center.getByText("Kein Export vermerkt")).toBeTruthy();
+    const centerElement = screen.getByTestId("settings-status-center");
+    expect(centerElement.closest(".set2-hero")?.querySelector(".set2-profile")).toBeTruthy();
+    expect(centerElement.querySelectorAll('[data-tone="positive"]')).toHaveLength(0);
+    expect(centerElement.querySelectorAll(".set2-status-icon")).toHaveLength(4);
     expect(center.queryByText("Kontoschutz einrichten")).toBeNull();
   });
   it("prioritizes actual conflicts over MFA and backup and opens the existing sync sheet", () => {
