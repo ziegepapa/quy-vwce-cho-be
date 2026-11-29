@@ -3,6 +3,9 @@
 begin;
 set local lock_timeout='5s';
 set local statement_timeout='45s';
+-- pg_get_expr/pg_policies deparse names using the current search_path.
+-- Force auth.uid() to remain schema-qualified on hosted and local PG17.
+set local search_path=pg_catalog,public;
 select pg_advisory_xact_lock(62029450);
 do $guard$
 declare t text; operation text; predicate text; seen integer:=0;
@@ -27,7 +30,7 @@ begin
        and p.roles=array['authenticated']::name[] and p.permissive='PERMISSIVE'
        and p.qual is not distinct from (case when operation='INSERT' then null else predicate end)
        and p.with_check is not distinct from (case when operation in ('INSERT','UPDATE') then predicate else null end))
-     then raise exception 'family release owner policy mismatch'; end if;
+     then raise exception 'family release owner policy mismatch: % %',t,operation; end if;
      seen:=seen+1;
    end loop;
  end loop;
