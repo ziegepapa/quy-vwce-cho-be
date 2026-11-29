@@ -306,7 +306,14 @@ try {
   // Fresh forward-only release rehearsal: no raw shared policies, no active pair at install.
   sqlFile("scripts/mu6-release-reset-disposable.sql");
   sqlFile("scripts/mu6-release-schema-candidate.sql");
-  await waitForMembershipApi();
+  // The release intentionally grants no service-role access to memberships.
+  let releaseReady=false;
+  for(let i=0;i<30;i++){
+    const probe=await request(owner.token,"vault_memberships",{filter:{limit:"1"}});
+    if(probe.status===200&&Array.isArray(probe.data)){releaseReady=true;break;}
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  check(releaseReady,"release owner membership schema ready");
   const releaseEnroll=(token,action,peer,invitation=null)=>request(token,"rpc/vault_enrollment",{method:"POST",body:{p_action:action,p_peer:peer,p_invitation:invitation}});
   const releaseRead=(token)=>request(token,"rpc/vault_member_projection",{method:"POST",body:{p_owner:owner.id,p_domain:"transactions",p_offset:0,p_limit:500}});
   let unavailable;
