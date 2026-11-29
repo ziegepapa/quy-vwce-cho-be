@@ -173,7 +173,7 @@ describe("Settings workspace search", () => {
     expect(within(screen.getByTestId("settings-search-results")).getByText(/Không tìm thấy/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Xóa tìm kiếm" }));
     expect(within(screen.getByTestId("settings-search-results")).getByRole("heading", { name: "Truy cập nhanh" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Hủy", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Hủy$/ }));
     expect(screen.queryByTestId("settings-search-results")).toBeNull();
     expect(screen.getByTestId("settings-status-center")).toBeTruthy();
   });
