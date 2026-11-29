@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "../lib/auth";
 import { useLocale } from "../lib/locale";
-import { enrollmentRequest, resolveMemberScope, familyReleaseMode, hostedFamilyRelease, type MemberScope } from "../lib/mu4SharedReader";
+import { familyReleaseMode, hostedFamilyRelease } from "../lib/familyReleaseConfig";
+import type { MemberScope } from "../lib/mu4SharedReader";
 import AuthPage from "../pages/Auth";
-import SharedMemberVault from "./SharedMemberVault";
+import "../styles/mu4-shared.css";
+const SharedMemberVault = lazy(() => import("./SharedMemberVault"));
 const OWNER_BINDING = hostedFamilyRelease ? "vault-family-hosted-owner-binding-v1" : "mu4-local-owner-binding";
 type Resolved = { token:string; scope:MemberScope };
 export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
@@ -31,7 +33,7 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
     const controller=new AbortController();
     const timeout=setTimeout(()=>{controller.abort();setResult({token:session.access_token,scope:{kind:"locked"}});},12000);
     setResult(null);
-    void resolveMemberScope(session,controller.signal).then(scope=>{
+    void import("../lib/mu4SharedReader").then(reader=>reader.resolveMemberScope(session,controller.signal)).then(scope=>{
       if(controller.signal.aborted)return;
       if(scope.kind==="owner"){
         // The existing writable Dexie store is not multi-owner. Bind this
@@ -53,7 +55,7 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   if(!session||!auth.vaultReady)return <AuthPage/>;
   const resolved=result?.token===session.access_token?result.scope:null;
   if(!logoutPending&&resolved?.kind==="owner")return <>{ownerApp}</>;
-  if(!logoutPending&&resolved?.kind==="member")return <SharedMemberVault key={session.user.id+":"+resolved.ownerId} session={session} ownerId={resolved.ownerId} locale={locale} onLogout={logout}/>;
+  if(!logoutPending&&resolved?.kind==="member")return <Suspense fallback={<main className="mu4-shell" role="status">{de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…"}</main>}><SharedMemberVault key={session.user.id+":"+resolved.ownerId} session={session} ownerId={resolved.ownerId} locale={locale} onLogout={logout}/></Suspense>;
   if(!logoutPending&&resolved?.kind==="invited")return <main className="mu4-shell"><section className="mu4-card" aria-label={de?"Familieneinladung":"Lời mời gia đình"}>
     <h1>{de?"Familieneinladung":"Lời mời gia đình"}</h1>
     <p>{de?"Nur Lesezugriff. Prüfen Sie die Konto-ID des Eigentümers vor der Annahme.":"Chỉ có quyền xem. Hãy đối chiếu ID tài khoản chủ quỹ trước khi chấp nhận."}</p>
@@ -62,7 +64,7 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
     <button type="button" disabled={accepting} onClick={async()=>{
       if(acceptLock.current)return;
       acceptLock.current=true;setAccepting(true);setAcceptFailed(false);
-      try{await enrollmentRequest(session.access_token,"accept",resolved.ownerId,resolved.invitationId);setResult(null);setAttempt(n=>n+1);}
+      try{const {enrollmentRequest}=await import("../lib/mu4SharedReader");await enrollmentRequest(session.access_token,"accept",resolved.ownerId,resolved.invitationId);setResult(null);setAttempt(n=>n+1);}
       catch{setAcceptFailed(true);}
       finally{acceptLock.current=false;setAccepting(false);}
     }}>{de?"Einladung annehmen":"Chấp nhận lời mời"}</button>
