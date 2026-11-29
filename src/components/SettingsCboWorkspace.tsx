@@ -365,7 +365,7 @@ export default function SettingsCboWorkspace(props: Props) {
     { id: "plan", label: copy.plan, icon: <IconGoal /> },
     { id: "data", label: de ? "Daten" : "Dữ liệu", icon: <IconArchive /> },
     { id: "security", label: copy.security, icon: <IconShield /> },
-    { id: "display", label: copy.appearance, icon: <IconLanguage /> },
+    { id: "display", label: de ? "Anzeige" : "Hiển thị", icon: <IconLanguage /> },
     { id: "advanced", label: de ? "Erweitert" : "Nâng cao", icon: <IconSliders /> },
   ];
   const visible = (id: SettingsArea) => area === "all" || area === id;
