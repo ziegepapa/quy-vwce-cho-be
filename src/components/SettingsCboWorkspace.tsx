@@ -249,6 +249,10 @@ const THEME_DOT: Record<ThemeChoice, string> = {
   light: "#FFFFFF",
 };
 
+function normalizeSearch(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").replace(/ß/g, "ss").trim();
+}
+
 function relativeTime(iso: string, locale: AppLocale): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
@@ -277,6 +281,7 @@ export default function SettingsCboWorkspace(props: Props) {
   const copy = copyFor(props.locale);
   const [sheet, setSheet] = useState<SettingsSheet>(null);
   const [area, setArea] = useState<SettingsArea>("all");
+  const [query, setQuery] = useState("");
   const [planFocus, setPlanFocus] = useState<"contribution" | "goal" | "yearplan" | null>(null);
   const [simReturn, setSimReturn] = useState<SettingsSheet>(null);
   const [deRiskYears, setDeRiskYears] = useState(5);
@@ -380,17 +385,58 @@ export default function SettingsCboWorkspace(props: Props) {
     { id: "display", label: de ? "Anzeige" : "Hiển thị", icon: <IconLanguage /> },
     { id: "advanced", label: de ? "Erweitert" : "Nâng cao", icon: <IconSliders /> },
   ];
-  const visible = (id: SettingsArea) => area === "all" || area === id;
+  // Local search is purely navigation. It never writes settings, performs
+  // account operations, exports data or sends a query to any service.
+  const searchTerms = normalizeSearch(query).split(/\s+/).filter(Boolean);
+  const searching = !props.readOnly && searchTerms.length > 0;
+  const entries: { id: string; area: SettingsArea; label: string; keywords: string; icon: ReactNode; open: () => void }[] = [
+    { id: "profile", area: "all", label: copy.profile, keywords: "ho so ten be family profil name kind", icon: <IconLock />, open: () => setSheet("profile") },
+    { id: "contribution", area: "plan", label: copy.contribution, keywords: "sparplan rate beitrag monatlich contribution tiet kiem 120 gop hang thang", icon: <IconCash />, open: () => { setPlanFocus("contribution"); setSheet("plan"); } },
+    { id: "goal", area: "plan", label: copy.goalRow, keywords: "ziel termin datum goal muc tieu nam", icon: <IconGoal />, open: () => { setPlanFocus("goal"); setSheet("plan"); } },
+    { id: "simulation", area: "plan", label: copy.simulation, keywords: "mo phong loi suat lam phat rendite inflation prognose", icon: <IconSim />, open: () => { setSimReturn(null); setSheet("simulation"); } },
+    { id: "yearplan", area: "plan", label: copy.yearPlanTitle, keywords: "jahresplan ke hoach tung nam annual", icon: <IconArchive />, open: () => { setPlanFocus("yearplan"); setSheet("plan"); } },
+    { id: "account", area: "security", label: de ? "Vault-Konto" : "Tài khoản Vault", keywords: "login cloud konto tai khoan dang nhap account", icon: <IconLock />, open: () => openStatus("account") },
+    { id: "mfa", area: "security", label: copy.mfaRow, keywords: "mfa 2fa totp authenticator bao mat bao ve tai khoan xac thuc sicherheit kontoschutz", icon: <IconShield />, open: () => openStatus("mfa") },
+    { id: "password", area: "security", label: copy.passwordRow, keywords: "mat khau password passwort doi andern", icon: <IconLock />, open: () => props.onOpenChild("password-change") },
+    { id: "recovery", area: "security", label: copy.recovery, keywords: "reset recovery quen mat khau khoi phuc passwort vergessen", icon: <IconShield />, open: () => props.onOpenChild("password-reset") },
+    { id: "sync", area: "data", label: copy.syncRow, keywords: "sync cloud abgleich synchronisierung dong bo xung dot conflict", icon: <IconSync />, open: () => openStatus("sync") },
+    { id: "backup", area: "data", label: copy.backupRestore, keywords: "backup json csv export import sao luu khoi phuc chuyen thiet bi datensicherung wiederherstellen", icon: <IconArchive />, open: () => setSheet("transfers") },
+    { id: "prices", area: "data", label: copy.vwcePrice, keywords: "vwce etf gia kurs preis price quelle", icon: <IconCash />, open: () => setSheet("prices") },
+    { id: "vall", area: "data", label: "VALL Health Monitor", keywords: "vall etf factsheet ocf fonds", icon: <IconShield />, open: () => setSheet("vall") },
+    { id: "theme", area: "display", label: copy.appearance, keywords: "theme dark light premium aurora design dunkel hell giao dien mau sang toi", icon: <IconSliders />, open: () => setSheet("theme") },
+    { id: "language", area: "display", label: copy.language, keywords: "sprache language deutsch vietnamese ngon ngu tieng viet tieng duc", icon: <IconLanguage />, open: () => setSheet("language") },
+    { id: "diagnostics", area: "advanced", label: copy.diagnostics, keywords: "diagnose diagnostics thiet bi kiem tra gerat", icon: <IconSliders />, open: () => props.onOpenChild("diagnostics") },
+  ];
+  const results = searching ? entries.filter(entry => searchTerms.every(term => normalizeSearch(entry.label + " " + entry.keywords).includes(term))) : [];
+  const visible = (id: SettingsArea) => !searching && (area === "all" || area === id);
+  const pendingChecks = Number(syncNeedsAttention) + Number(Boolean(props.accountReady && props.signedIn && props.mfaReady && !props.mfaEnrolled)) + Number(props.backupAt === null);
+  const priorityReason = priority === "sync"
+    ? (de ? "Der Abgleich meldet offene oder fehlgeschlagene Vorgänge." : "Đồng bộ còn việc đang chờ hoặc chưa thành công.")
+    : priority === "mfa"
+      ? (de ? "Für dieses Konto ist noch kein zweiter Faktor eingerichtet." : "Tài khoản chưa thiết lập lớp xác thực thứ hai.")
+      : (de ? "Auf diesem Gerät ist noch kein lokaler Export vermerkt." : "Thiết bị chưa ghi nhận lần xuất bản sao lưu.");
 
-  return <div className="set2 set2-studio set2-control-hub">
+
+  return <div className="set2 set2-studio set2-control-hub set2-workspace">
     <header className="mwj-page-head mwj-settings-head">
       <div className="set2-intro">
         <h1 className="set2-title">{copy.title}</h1>
         <p>{de ? "Ihr Vault auf einen Blick verwalten." : "Quản lý quỹ và thiết bị ở một nơi."}</p>
       </div>
     </header>
-    <nav className="set2-area-nav" aria-label={de ? "Einstellungsbereiche" : "Nhóm cài đặt"}>
-      {areas.map(item => <button key={item.id} type="button" aria-pressed={area === item.id} onClick={() => setArea(item.id)}>
+    {!props.readOnly ? <div className="set2-search">
+      <label className="set2-search-field">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" strokeLinecap="round" /></svg>
+        <input type="search" aria-label={de ? "Einstellungen suchen" : "Tìm cài đặt"} placeholder={de ? "Einstellungen suchen" : "Tìm cài đặt…"} value={query} onChange={event => setQuery(event.target.value)} autoComplete="off" />
+        {query ? <button type="button" aria-label={de ? "Suche löschen" : "Xóa tìm kiếm"} onClick={() => setQuery("")}><IconClose aria-hidden="true" /></button> : null}
+      </label>
+      {searching ? <div className="set2-search-results" data-testid="settings-search-results">
+        <p role="status">{de ? results.length + " Ergebnisse" : results.length + " kết quả"}</p>
+        {results.length ? results.map(entry => <button key={entry.id} type="button" className="set2-search-result" onClick={entry.open}><span className="set2-ric" aria-hidden="true">{entry.icon}</span><span><strong>{entry.label}</strong><small>{areas.find(a => a.id === entry.area)?.label}</small></span><IconChevronRight aria-hidden="true" /></button>) : <p>{de ? "Keine passende Einstellung. Versuchen Sie einen anderen Begriff." : "Không tìm thấy cài đặt. Thử từ khóa khác."}</p>}
+      </div> : null}
+    </div> : null}
+    <nav className="set2-area-nav" hidden={searching} aria-label={de ? "Einstellungsbereiche" : "Nhóm cài đặt"}>
+      {areas.map(item => <button key={item.id} type="button" aria-pressed={area === item.id} onClick={() => { setQuery(""); setArea(item.id); }}>
         <span aria-hidden="true">{item.icon}</span>{item.label}
       </button>)}
     </nav>
@@ -404,7 +450,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <div className="set2-hero" hidden={area !== "all"}>
+    <div className="set2-hero" hidden={!visible("all") || area !== "all"}>
       <button type="button" className="set2-profile" onClick={() => setSheet("profile")}>
         <span className="set2-avatar" aria-hidden="true">{avatarInitial}</span>
         <span className="set2-ptext">
@@ -415,6 +461,7 @@ export default function SettingsCboWorkspace(props: Props) {
       </button>
       <section className="set2-overview" aria-label={de ? "Gerätestatus" : "Tình trạng thiết bị"} data-testid="settings-status-center">
         <h2>{de ? "Ihr Vault im Überblick" : "Tổng quan Vault"}</h2>
+      {priority ? <button type="button" className="set2-priority" data-testid="settings-status-priority" onClick={() => openStatus(priority)}><span className="set2-priority-icon" aria-hidden="true">{priority === "sync" ? <IconSync /> : priority === "mfa" ? <IconShield /> : <IconArchive />}</span><span className="set2-priority-copy"><small>{de ? "Empfohlen · " + pendingChecks + " offene Punkte" : "Đề xuất · " + pendingChecks + " mục cần chú ý"}</small><strong>{priorityText}</strong><span className="set2-priority-reason">{priorityReason}</span></span><IconChevronRight aria-hidden="true" /></button> : null}
         <div className="set2-status-grid set2-status-actions">
           {statusItems.map(item => {
             const body = <><span className="set2-status-icon" aria-hidden="true">{item.icon}</span><span className="set2-status-copy"><span className="set2-status-label">{item.label}</span><strong>{item.value}</strong></span>{!props.readOnly ? <IconChevronRight aria-hidden="true" /> : null}</>;
@@ -423,7 +470,6 @@ export default function SettingsCboWorkspace(props: Props) {
               : <button key={item.id} type="button" className="set2-status-card" data-tone={item.tone} data-testid={"settings-status-action-" + item.id} aria-label={item.accessibleLabel + ": " + item.value} onClick={item.open}>{body}</button>;
           })}
         </div>
-      {priority ? <button type="button" className="set2-priority" data-testid="settings-status-priority" onClick={() => openStatus(priority)}><span className="set2-priority-icon" aria-hidden="true">{priority === "sync" ? <IconSync /> : priority === "mfa" ? <IconShield /> : <IconArchive />}</span><span className="set2-priority-copy"><small>{de ? "Nächster Schritt" : "Việc nên làm tiếp"}</small><strong>{priorityText}</strong></span><IconChevronRight aria-hidden="true" /></button> : null}
       {props.readOnly ? <p>{de ? "Nur Lesen – Änderungen sind gesperrt." : "Chỉ đọc – không thể thay đổi dữ liệu."}</p> : null}
       </section>
     </div>

@@ -152,3 +152,33 @@ describe("Actionable Vault status tiles", () => {
     expect(onOpenChild.mock.calls).toEqual([["mfa"], ["backup"], ["mfa"]]);
   });
 });
+
+describe("Settings workspace search", () => {
+  it("finds Vietnamese without accents and opens only the selected action", () => {
+    const onPatchSettings = vi.fn(), onOpenChild = vi.fn();
+    renderSettings("vi", { onPatchSettings, onOpenChild });
+    const search = screen.getByRole("searchbox", { name: "Tìm cài đặt" });
+    fireEvent.change(search, { target: { value: "bao mat" } });
+    const results = within(screen.getByTestId("settings-search-results"));
+    expect(results.getByText("Xác thực 2 lớp")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "KẾ HOẠCH" })).toBeNull();
+    fireEvent.click(results.getByRole("button", { name: /Xác thực 2 lớp/ }));
+    expect(onOpenChild.mock.calls).toEqual([["mfa"]]);
+    expect(onPatchSettings).not.toHaveBeenCalled();
+    fireEvent.change(search, { target: { value: "khongco123" } });
+    expect(results.getByText(/Không tìm thấy/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Xóa tìm kiếm" }));
+    expect(screen.queryByTestId("settings-search-results")).toBeNull();
+    expect(screen.getByTestId("settings-status-center")).toBeTruthy();
+  });
+  it("matches German aliases and opens the existing backup sheet", () => {
+    renderSettings("de");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Datensicherung" } });
+    fireEvent.click(within(screen.getByTestId("settings-search-results")).getByRole("button", { name: /Sichern & wiederherstellen/ }));
+    expect(screen.getByRole("dialog", { name: "Sichern & wiederherstellen" })).toBeTruthy();
+  });
+  it("does not expose search actions in recovery read-only mode", () => {
+    renderSettings("de", { readOnly: true });
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
