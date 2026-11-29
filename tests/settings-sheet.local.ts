@@ -55,6 +55,8 @@ for (const variant of cases) {
       await areas.getByRole("button", { name: de ? "Daten" : "Dữ liệu", exact: true }).click();
       await expect(page.locator('[data-settings-group="plan"]')).toBeHidden();
       await expect(page.locator('[data-settings-group="data"]')).toBeVisible();
+      await expect(page.locator(".set2-hero")).toBeHidden();
+      await expect(page.locator('[data-settings-group="data"] .set2-row').first()).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath("settings-sheet-data-filter.png"), animations: "disabled", fullPage: true });
       await areas.getByRole("button", { name: de ? "Alle" : "Tất cả", exact: true }).click();
       await expect(page.locator('[data-settings-group="plan"]')).toBeVisible();
@@ -113,6 +115,7 @@ test.describe("desktop Settings overview", () => {
     } else {
       await expect(center).toBeVisible();
       await expect(page.getByRole("heading", { name: "ERWEITERT", exact: true })).toBeVisible();
+      await expect.poll(() => page.locator(".set2-plan-grid").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(4);
     }
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(baseline ? "settings-sheet-desktop-before.png" : "settings-sheet-desktop-after.png"), animations: "disabled", fullPage: true });

@@ -392,7 +392,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <div className="set2-hero" hidden={area !== "all" && area !== "security" && area !== "data"}>
+    <div className="set2-hero" hidden={area !== "all"}>
       <button type="button" className="set2-profile" onClick={() => setSheet("profile")}>
         <span className="set2-avatar" aria-hidden="true">{avatarInitial}</span>
         <span className="set2-ptext">

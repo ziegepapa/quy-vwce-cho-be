@@ -577,7 +577,7 @@
 .set2-control-hub .set2-danger .set2-group { border-radius: 16px; }
 @media (max-width: 360px) {
   .mwj-layout .set2.set2-control-hub, .set2.set2-control-hub { padding-inline: 8px; gap: 13px; }
-  .set2-area-nav button { font-size: 11px; gap: 3px; }
+  .set2-area-nav button { flex-direction: column; font-size: 11px; gap: 2px; padding: 4px 2px; overflow-wrap: normal; }
   .set2-area-nav svg { width: 13px; height: 13px; }
   .set2-control-hub .set2-group > .set2-row { padding: 10px; }
   .set2-control-hub .set2-status-grid > div { grid-template-columns: 20px minmax(0,1fr) minmax(0,1fr); gap: 5px; }
@@ -586,7 +586,7 @@
   .mwj-layout .set2.set2-control-hub, .set2.set2-control-hub { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 20px 16px; }
   .set2-control-hub .set2-area-nav { grid-template-columns: repeat(6,minmax(0,1fr)); }
   .set2-control-hub [data-settings-group="plan"] { grid-column: 1 / -1; }
-  .mwj-layout .set2-control-hub [data-settings-group="plan"] .set2-plan-grid { grid-template-columns: repeat(4,minmax(0,1fr)); align-items: stretch; }
+  .mwj-layout .set2-control-hub .mwj-settings-group[data-settings-group="plan"] .set2-plan-grid:not(.set2-legacy) { grid-template-columns: repeat(4,minmax(0,1fr)); align-items: stretch; }
   .set2-control-hub .set2-plan-grid > .set2-row { min-height: 132px; }
   .set2-control-hub .set2-hero { grid-column: 1 / -1; }
   .set2-control-hub .set2-status-grid { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 20px; }
