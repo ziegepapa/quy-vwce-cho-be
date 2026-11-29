@@ -648,3 +648,65 @@
 @media (hover: hover) {
   .set2-control-hub button.set2-status-card:hover { border-color: var(--primary-600); background: var(--primary-050); }
 }
+
+
+/* Workspace: searchable settings, actionable context and denser navigation.
+   Keep the existing plan metrics and sheet components. */
+.mwj-layout .set2.set2-workspace, .set2.set2-workspace { gap: 14px; padding-inline: 8px; }
+.set2-workspace .set2-search { grid-column: 1 / -1; min-width: 0; }
+.set2-workspace .set2-search-field {
+  display: flex; align-items: center; min-height: 48px; padding: 0 11px; gap: 9px;
+  border: 1px solid var(--border-subtle); border-radius: 14px; color: var(--text-secondary);
+  background: var(--surface-raised);
+}
+.set2-workspace .set2-search-field:focus-within { border-color: var(--primary-600); outline: 1px solid var(--primary-600); }
+.set2-workspace .set2-search-field > svg { flex: none; }
+.set2-workspace .set2-search-field input {
+  min-width: 0; flex: 1; width: 100%; min-height: 46px; padding: 0; border: 0; outline: 0;
+  background: transparent; color: var(--text-primary); font: inherit; font-size: 16px;
+  appearance: none; -webkit-appearance: none;
+}
+.set2-workspace .set2-search-field input::-webkit-search-cancel-button { display: none; }
+.set2-workspace .set2-search-field input::placeholder { color: var(--text-secondary); }
+.set2-workspace .set2-search-field button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; color: var(--text-secondary); background: transparent; }
+.set2-workspace .set2-search-field button svg { width: 18px; height: 18px; }
+.set2-workspace .set2-search-results { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: 17px; background: var(--surface-raised); }
+.set2-workspace .set2-search-results p { margin: 5px 0 10px; font-size: 12px; color: var(--text-secondary); }
+.set2-workspace .set2-search-result { display: grid; grid-template-columns: 34px minmax(0,1fr) 16px; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; background: none; color: var(--text-primary); text-align: left; font: inherit; touch-action: manipulation; }
+.set2-workspace .set2-search-result + .set2-search-result { border-top: 1px solid var(--border-subtle); }
+.set2-workspace .set2-search-result > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.set2-workspace .set2-search-result strong { font-size: 14px; font-weight: 680; }
+.set2-workspace .set2-search-result small { color: var(--text-secondary); font-size: 11px; }
+.set2-workspace .set2-search-result > svg { width: 15px; height: 15px; color: var(--text-secondary); }
+.set2-workspace .set2-search-result:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.set2-workspace .set2-area-nav { background: transparent; border: 0; padding: 0; gap: 5px; }
+.set2-workspace .set2-area-nav button { min-height: 44px; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: 12px; }
+.set2-workspace .set2-area-nav button[aria-pressed="true"] { background: var(--primary-050); color: var(--text-primary); border-color: var(--primary-600); }
+.set2-workspace .set2-plan-grid > .set2-row:nth-child(-n+2) { min-height: 108px; padding: 10px; gap: 4px; }
+.set2-workspace .set2-plan-grid > .set2-row:nth-child(-n+2) .set2-ric { width: 28px; height: 28px; }
+.set2-workspace .set2-plan-grid > .set2-row:nth-child(n+3) { min-height: 54px; display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.set2-workspace .set2-plan-grid > .set2-row:nth-child(n+3) .set2-rtitle { flex: 1; }
+.set2-workspace .set2-plan-grid > .set2-row:nth-child(n+3) .set2-ric { width: 26px; height: 26px; }
+.set2-workspace .set2-plan-grid > .set2-row:nth-child(n+3) .set2-ric svg { width: 15px; height: 15px; }
+.set2-workspace .set2-hero { padding: 12px; }
+.set2-workspace .set2-priority { margin: 0 0 10px; border-radius: 14px; background: var(--primary-050); }
+.set2-workspace .set2-priority-copy { min-width: 0; }
+.set2-workspace .set2-priority-copy .set2-priority-reason { display: block; font-size: 11px; line-height: 1.4; color: var(--text-secondary); font-weight: 400; }
+.set2-workspace .set2-status-grid.set2-status-actions > .set2-status-card { min-height: 84px; padding: 8px; gap: 5px; border-radius: 13px; background: var(--surface-raised); }
+.set2-workspace .set2-status-card > .set2-status-icon { width: 24px; height: 24px; }
+.set2-workspace .set2-status-copy { gap: 2px; }
+.set2-workspace .set2-status-copy strong { font-size: 12px; }
+.mwj-layout .set2-workspace .mwj-settings-group:not([data-settings-group="plan"]) .set2-group:not(.set2-legacy) {
+  grid-template-columns: minmax(0,1fr); gap: 0; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--surface-raised); border-radius: 15px;
+}
+.set2-workspace .mwj-settings-group:not([data-settings-group="plan"]) .set2-group > .set2-row {
+  display: flex; align-items: center; min-height: 54px; padding: 9px 11px; gap: 9px; border: 0; border-radius: 0; background: transparent;
+}
+.set2-workspace .mwj-settings-group:not([data-settings-group="plan"]) .set2-group > .set2-row + .set2-row { border-top: 1px solid var(--border-subtle); }
+.set2-workspace .mwj-settings-group:not([data-settings-group="plan"]) .set2-row > .set2-rtitle { flex: 1; font-size: 13px; }
+.set2-workspace .mwj-settings-group:not([data-settings-group="plan"]) .set2-row > .set2-rval { max-width: 43%; text-align: right; font-size: 11px; }
+.set2-workspace .set2-theme-current .set2-dots { display: none; }
+@media (min-width: 710px) {
+  .mwj-layout .set2.set2-workspace { gap: 16px; }
+  .set2-workspace .set2-plan-grid > .set2-row:nth-child(n+3) { min-height: 108px; display: grid; align-content: center; }
+}

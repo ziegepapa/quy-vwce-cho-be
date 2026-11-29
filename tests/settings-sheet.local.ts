@@ -68,6 +68,21 @@ for (const variant of cases) {
     await page.screenshot({ path: info.outputPath(baseline ? "settings-sheet-overview-before.png" : "settings-sheet-overview-after.png"), animations: "disabled", fullPage: true });
     const close = de ? "Schließen" : "Đóng";
     if (!baseline) {
+      const search = page.getByRole("searchbox");
+      await search.fill("mfa");
+      const results = page.getByTestId("settings-search-results");
+      await expect(results.getByRole("button", { name: de ? /Zwei-Faktor-Auth/ : /Xác thực 2 lớp/ })).toBeVisible();
+      await expect(page.locator('[data-settings-group="plan"]')).toBeHidden();
+      await page.screenshot({ path: info.outputPath("settings-sheet-search.png"), animations: "disabled" });
+      await results.getByRole("button", { name: de ? /Zwei-Faktor-Auth/ : /Xác thực 2 lớp/ }).tap();
+      const child = page.locator(".settings-child-sheet");
+      await verifySheet(page, child, child.locator(".settings-child-primary"));
+      await child.getByRole("button", { name: close, exact: true }).tap();
+      await page.getByRole("button", { name: de ? "Suche löschen" : "Xóa tìm kiếm" }).tap();
+      await expect(results).toHaveCount(0);
+      await expect(center).toBeVisible();
+    }
+    if (!baseline) {
       const account = center.getByTestId("settings-status-action-account");
       await account.tap();
       const accountDialog = page.getByRole("dialog", { name: de ? "Vault-Konto" : "Tài khoản Vault" });
@@ -91,7 +106,7 @@ for (const variant of cases) {
       await expect(priorityChild).toHaveCount(0);
       await expect(center.getByTestId("settings-status-action-account")).toBeVisible();
       await center.scrollIntoViewIfNeeded();
-      await page.screenshot({ path: info.outputPath("settings-status-actions.png"), animations: "disabled" });
+      await page.screenshot({ path: info.outputPath("settings-sheet-status-actions.png"), animations: "disabled" });
     }
     for (const [row, title, id] of [
       [de ? "Passwort" : "Mật khẩu", de ? "Passwort ändern" : "Đổi mật khẩu", "change"],
