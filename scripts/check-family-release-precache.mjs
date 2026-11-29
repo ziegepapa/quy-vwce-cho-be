@@ -6,12 +6,12 @@ const match=sw.match(/precacheAndRoute\(\[([\s\S]*?)\]/);
 assert.ok(match,"missing precache manifest");
 const manifest=match[1];
 for(const prefix of ["LocalSharingGate-"]){
-  for(const extension of [".js",".css"]){
+  for(const extension of [".js"]){
     const file=assets.find(x=>x.startsWith(prefix)&&x.endsWith(extension));
     assert.ok(file&&manifest.includes(file),"offline authorization gate asset not precached: "+extension);
   }
 }
-for(const prefix of ["LocalMemberManagement-","SharedMemberVault-","mu4SharedReader-"]){
+for(const prefix of ["LocalMemberManagement-","SharedMemberVault-","FamilyAccessScreen-","mu4SharedReader-"]){
  const chunk=assets.find(x=>x.startsWith(prefix)&&x.endsWith(".js"));
  assert.ok(chunk,"missing enabled online feature chunk "+prefix);
  assert.ok(!manifest.includes(chunk),"online-only chunk in precache "+prefix);

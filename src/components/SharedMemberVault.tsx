@@ -8,7 +8,7 @@ import { projectEnd } from "../lib/simulation/engine";
 import { buildEtfSleeves, suggestedVallShare } from "../lib/simulation/etfAllocation";
 import { VWCE_ISIN, VALL_ISIN } from "../lib/types";
 import { resolveInstrumentIsin } from "../lib/instrument";
-// The gate owns shared shell styling so offline lock screens remain styled.
+// The online access screen owns the family-specific presentation styling.
 
 const copy = {
   vi: { title:"Quỹ gia đình", readOnly:"Chỉ xem", intro:"Dữ liệu đã đồng bộ của chủ quỹ. Không thể sửa hay giao dịch tại đây.", overview:"Tổng quan", history:"Lịch sử", simulation:"Mô phỏng", goals:"Mục tiêu", value:"Giá trị theo giá công khai", cost:"Giá vốn còn lại", units:"Chứng chỉ", quote:"Giá công khai ngày", incomplete:"Thiếu giá hoặc dữ liệu; không hiển thị tổng giá trị đầy đủ.", stale:"Giá có thể đã cũ.", transactions:"Giao dịch", snapshots:"Ảnh chụp theo tháng", empty:"Chưa có dữ liệu đã đồng bộ.", planned:"Mức góp tháng theo kế hoạch", assumption:"Giả định tăng trưởng năm", projection:"Ước tính cuối kỳ", note:"Mô phỏng minh họa theo số dư và mức góp kế hoạch, trước thuế, không đảm bảo. Phân bổ khoản góp dựa vào lần mua gần nhất, không phải lệnh Sparplan.", years:"Số năm", loading:"Đang kiểm tra quyền truy cập…", locked:"Quỹ không khả dụng hoặc quyền đã bị thu hồi. Không hiển thị dữ liệu đã đọc trước đó.", refresh:"Kiểm tra lại", logout:"Đăng xuất", updated:"Đọc từ máy chủ lúc", planMissing:"Chưa có kế hoạch hợp lệ để mô phỏng." },

@@ -14,3 +14,5 @@ The release schema now exposes a verified-session scope RPC. A designated member
 
 ### Offline bundle correction
 The enabled build exceeded the fixed precache limit by 8,611 bytes. Family projection, recipient view and enrollment management are online-only and now load on demand; owner offline gate and lock screen CSS remain in precache. Settings mounts family management only while online. The enabled-build gate asserts actual online-only chunks exist and are excluded, and that the owner gate JS/CSS is precached. No budget increases or exclusions of existing offline owner functionality. A physical device/owner offline cold start still needs acceptance.
+
+The online invitation/locked/member presentation is now separated from the minimal offline gate; offline owner access keeps the existing app shell. Only online access-screen assets are excluded from precache; the gate JS remains mandatory. No budget increase.

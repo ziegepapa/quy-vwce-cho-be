@@ -77,10 +77,10 @@ export default defineConfig({
         // to be precached.
         globIgnores: ["**/data/**", "**/icons/icon-512.png", "**/assets/VallHealthPanel-*.js", "**/assets/VallHealthPanel-*.css", "**/assets/overview-mountain-*.webp",
           // Family management, projection and member views are online-only.
-          // Keep the authorization gate and its lock-screen CSS precached;
+          // Keep the offline authorization gate precached;
           // do not make the existing owner offline vault depend on these chunks.
           "**/assets/LocalMemberManagement-*.js", "**/assets/LocalMemberManagement-*.css",
-          "**/assets/SharedMemberVault-*.js", "**/assets/SharedMemberVault-*.css", "**/assets/mu4SharedReader-*.js"],
+          "**/assets/SharedMemberVault-*.js", "**/assets/SharedMemberVault-*.css", "**/assets/FamilyAccessScreen-*.js", "**/assets/FamilyAccessScreen-*.css", "**/assets/mu4SharedReader-*.js"],
         navigateFallback: "/quy-vwce-cho-be/index.html",
         cleanupOutdatedCaches: true,
         clientsClaim: true,
