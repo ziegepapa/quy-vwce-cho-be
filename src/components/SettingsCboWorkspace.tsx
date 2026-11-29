@@ -11,6 +11,7 @@ import type { SyncHealthState } from "./syncHealth";
 const CONTRIBUTION_PRESETS = [100, 120, 150, 200, 300] as const;
 
 type CboTab = "general" | "prices" | "data";
+type SettingsArea = "all" | "plan" | "data" | "security" | "display" | "advanced";
 type ChildAction = "password-change" | "password-reset" | "mfa" | "diagnostics" | "backup" | "restore";
 type SettingsSheet = "profile" | "plan" | "simulation" | "theme" | "language" | "prices" | "vall" | "sync" | "transfers" | null;
 type HorizonPhase = "accumulate" | "transition" | "protect" | "use";
@@ -275,6 +276,7 @@ function SetRow({ icon, label, value, onClick, danger }: {
 export default function SettingsCboWorkspace(props: Props) {
   const copy = copyFor(props.locale);
   const [sheet, setSheet] = useState<SettingsSheet>(null);
+  const [area, setArea] = useState<SettingsArea>("all");
   const [planFocus, setPlanFocus] = useState<"contribution" | "goal" | "yearplan" | null>(null);
   const [simReturn, setSimReturn] = useState<SettingsSheet>(null);
   const [deRiskYears, setDeRiskYears] = useState(5);
@@ -358,36 +360,31 @@ export default function SettingsCboWorkspace(props: Props) {
     : priority === "mfa" ? (de ? "Kontoschutz einrichten" : "Thiết lập bảo vệ tài khoản")
     : (de ? "Lokale Sicherung erstellen" : "Tạo bản sao lưu cục bộ");
 
-  return <div className="set2">
-    <header className="mwj-page-head mwj-settings-head">
-    <h1 className="set2-title">{copy.title}</h1>
-    <button type="button" className="set2-profile" onClick={() => setSheet("profile")}>
-      <span className="set2-avatar" aria-hidden="true">{avatarInitial}</span>
-      <span className="set2-ptext">
-        <strong>{planName}</strong>
-        <small>{copy.profileSub}</small>
-      </span>
-      <IconChevronRight aria-hidden="true" />
-    </button>
-    </header>
-    <section className="set2-overview" aria-label={de ? "Gerätestatus" : "Tình trạng thiết bị"} data-testid="settings-status-center">
-      <h2>{de ? "Ihr Vault im Überblick" : "Tổng quan Vault"}</h2>
-      <dl className="set2-status-grid">
-        <div><dt>{de ? "Konto" : "Tài khoản"}</dt><dd>{accountStatus}</dd></div>
-        <div><dt>{de ? "Abgleich" : "Đồng bộ"}</dt><dd>{syncStatus}</dd></div>
-        <div><dt>{de ? "Kontoschutz" : "Bảo vệ tài khoản"}</dt><dd>{securityStatus}</dd></div>
-        <div><dt>{de ? "Letzter lokaler Export" : "Bản xuất cục bộ gần nhất"}</dt><dd>{backupStatus}</dd></div>
-      </dl>
-      {priority ? <button type="button" className="set2-priority" onClick={() => {
-        if (priority === "sync") setSheet("sync");
-        else props.onOpenChild(priority);
-      }}><span><small>{de ? "Nächster Schritt" : "Việc nên làm tiếp"}</small><strong>{priorityText}</strong></span><IconChevronRight aria-hidden="true" /></button> : null}
-      {props.readOnly ? <p>{de ? "Nur Lesen – Änderungen sind gesperrt." : "Chỉ đọc – không thể thay đổi dữ liệu."}</p> : null}
-    </section>
+  const areas: { id: SettingsArea; label: string; icon: ReactNode }[] = [
+    { id: "all", label: de ? "Alle" : "Tất cả", icon: <IconSliders /> },
+    { id: "plan", label: copy.plan, icon: <IconGoal /> },
+    { id: "data", label: de ? "Daten" : "Dữ liệu", icon: <IconArchive /> },
+    { id: "security", label: copy.security, icon: <IconShield /> },
+    { id: "display", label: de ? "Anzeige" : "Hiển thị", icon: <IconLanguage /> },
+    { id: "advanced", label: de ? "Erweitert" : "Nâng cao", icon: <IconSliders /> },
+  ];
+  const visible = (id: SettingsArea) => area === "all" || area === id;
 
-    <section className="mwj-settings-group">
+  return <div className="set2 set2-studio set2-control-hub">
+    <header className="mwj-page-head mwj-settings-head">
+      <div className="set2-intro">
+        <h1 className="set2-title">{copy.title}</h1>
+        <p>{de ? "Ihr Vault auf einen Blick verwalten." : "Quản lý quỹ và thiết bị ở một nơi."}</p>
+      </div>
+    </header>
+    <nav className="set2-area-nav" aria-label={de ? "Einstellungsbereiche" : "Nhóm cài đặt"}>
+      {areas.map(item => <button key={item.id} type="button" aria-pressed={area === item.id} onClick={() => setArea(item.id)}>
+        <span aria-hidden="true">{item.icon}</span>{item.label}
+      </button>)}
+    </nav>
+    <section className="mwj-settings-group" data-settings-group="plan" hidden={!visible("plan")}>
     <h2 className="set2-gtitle">{copy.planGroup}</h2>
-    <div className="set2-group">
+    <div className="set2-group set2-plan-grid">
       <SetRow icon={<IconCash />} label={copy.contribution} value={contribution != null ? money(contribution, props.locale) : "—"} onClick={() => { setPlanFocus("contribution"); setSheet("plan"); }} />
       <SetRow icon={<IconGoal />} label={copy.goalRow} value={targetYear || "—"} onClick={() => { setPlanFocus("goal"); setSheet("plan"); }} />
       <SetRow icon={<IconSim />} label={copy.simulation} onClick={() => { setSimReturn(null); setSheet("simulation"); }} />
@@ -395,7 +392,32 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <div className="set2-hero" hidden={area !== "all"}>
+      <button type="button" className="set2-profile" onClick={() => setSheet("profile")}>
+        <span className="set2-avatar" aria-hidden="true">{avatarInitial}</span>
+        <span className="set2-ptext">
+          <strong>{planName}</strong>
+          <small>{copy.profileSub}</small>
+        </span>
+        <IconChevronRight aria-hidden="true" />
+      </button>
+      <section className="set2-overview" aria-label={de ? "Gerätestatus" : "Tình trạng thiết bị"} data-testid="settings-status-center">
+        <h2>{de ? "Ihr Vault im Überblick" : "Tổng quan Vault"}</h2>
+        <dl className="set2-status-grid">
+          <div data-tone={props.accountReady && props.signedIn ? "accent" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconLock /></span><dt>{de ? "Konto" : "Tài khoản"}</dt><dd>{accountStatus}</dd></div>
+          <div data-tone={syncNeedsAttention ? "attention" : props.syncState === "synced" ? "positive" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconSync /></span><dt>{de ? "Abgleich" : "Đồng bộ"}</dt><dd>{syncStatus}</dd></div>
+          <div data-tone={props.accountReady && props.signedIn && props.mfaReady ? (props.mfaEnrolled ? "positive" : "attention") : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconShield /></span><dt>{de ? "Kontoschutz" : "Bảo vệ tài khoản"}</dt><dd>{securityStatus}</dd></div>
+          <div data-tone={props.backupAt === null ? "attention" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconArchive /></span><dt>{de ? "Letzter lokaler Export" : "Bản xuất cục bộ gần nhất"}</dt><dd>{backupStatus}</dd></div>
+        </dl>
+      {priority ? <button type="button" className="set2-priority" onClick={() => {
+        if (priority === "sync") setSheet("sync");
+        else props.onOpenChild(priority);
+      }}><span><small>{de ? "Nächster Schritt" : "Việc nên làm tiếp"}</small><strong>{priorityText}</strong></span><IconChevronRight aria-hidden="true" /></button> : null}
+      {props.readOnly ? <p>{de ? "Nur Lesen – Änderungen sind gesperrt." : "Chỉ đọc – không thể thay đổi dữ liệu."}</p> : null}
+      </section>
+    </div>
+
+    <section className="mwj-settings-group" data-settings-group="display" hidden={!visible("display")}>
     <h2 className="set2-gtitle">{copy.displayGroup}</h2>
     <div className="set2-group">
       <button type="button" className="set2-row" onClick={() => setSheet("theme")}>
@@ -415,7 +437,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="data" hidden={!visible("data")}>
     <h2 className="set2-gtitle">{copy.dataGroup}</h2>
     <div className="set2-group">
       <SetRow icon={<IconArchive />} label={copy.backupRestore} onClick={() => setSheet("transfers")} />
@@ -425,7 +447,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="security" hidden={!visible("security")}>
     <h2 className="set2-gtitle">{copy.securityGroup}</h2>
     <div className="set2-group">
       <SetRow icon={<IconLock />} label={copy.passwordRow} onClick={() => props.onOpenChild("password-change")} />
@@ -441,7 +463,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="advanced" hidden={!visible("advanced")}>
       <h2 className="set2-gtitle">{de ? "ERWEITERT" : "NÂNG CAO"}</h2>
       <div className="set2-group">
         <SetRow icon={<IconSliders />} label={copy.diagnostics} onClick={() => props.onOpenChild("diagnostics")} />
@@ -449,14 +471,14 @@ export default function SettingsCboWorkspace(props: Props) {
       </div>
     </section>
     {props.dangerAction ? (
-      <section className="mwj-settings-group set2-danger">
+      <section className="mwj-settings-group set2-danger" hidden={!visible("advanced")}>
         <h2 className="set2-gtitle">{props.locale === "de" ? "Daten löschen" : "Xóa dữ liệu"}</h2>
         <div className="set2-group set2-legacy">{props.dangerAction}</div>
       </section>
     ) : null}
 
     <p className="set2-foot">
-      <span className="set2-saved" role="status">{props.saveLabel || unknown}</span>
+      <span className="set2-saved" data-save-error={props.saveFailed ? "true" : "false"} role="status">{props.saveLabel || unknown}</span>
       {props.appVersion ? <span>{copy.versionLabel} {props.appVersion}</span> : null}
     </p>
 

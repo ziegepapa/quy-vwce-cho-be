@@ -98,6 +98,10 @@ describe("Settings status center", () => {
     expect(center.getByText("Nicht geprüft")).toBeTruthy();
     expect(center.getByText("Keine Cloud-Sitzung")).toBeTruthy();
     expect(center.getByText("Kein Export vermerkt")).toBeTruthy();
+    const centerElement = screen.getByTestId("settings-status-center");
+    expect(centerElement.closest(".set2-hero")?.querySelector(".set2-profile")).toBeTruthy();
+    expect(centerElement.querySelectorAll('[data-tone="positive"]')).toHaveLength(0);
+    expect(centerElement.querySelectorAll(".set2-status-icon")).toHaveLength(4);
     expect(center.queryByText("Kontoschutz einrichten")).toBeNull();
   });
   it("prioritizes actual conflicts over MFA and backup and opens the existing sync sheet", () => {
@@ -112,5 +116,22 @@ describe("Settings status center", () => {
     expect(center.getByText(/Nur Lesen/)).toBeTruthy();
     expect(center.queryByRole("button")).toBeNull();
     expect(center.queryByText("Kein Export vermerkt")).toBeNull();
+  });
+});
+
+describe("Settings control hub navigation", () => {
+  it("filters real action groups and restores all without changing settings", () => {
+    const onPatchSettings = vi.fn();
+    renderSettings("de", { onPatchSettings });
+    const nav = within(screen.getByRole("navigation", { name: "Einstellungsbereiche" }));
+    fireEvent.click(nav.getByRole("button", { name: "Daten" }));
+    expect(nav.getByRole("button", { name: "Daten" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("heading", { name: "DATEN" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "PLAN" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Sichern & wiederherstellen" })).toBeTruthy();
+    fireEvent.click(nav.getByRole("button", { name: "Alle" }));
+    expect(screen.getByRole("heading", { name: "PLAN" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "ERWEITERT" })).toBeTruthy();
+    expect(onPatchSettings).not.toHaveBeenCalled();
   });
 });
