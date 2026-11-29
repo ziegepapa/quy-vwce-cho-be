@@ -184,9 +184,9 @@ function buildYearlyPlanRows(settings: AppSettings, target: PlanTarget, deRiskYe
 
 function copyFor(locale: AppLocale) {
   if (locale === "de") return {
-    title: "Einstellungen", tabs: { general: "Allgemein", prices: "Kurse", data: "Daten" }, saved: "Gespeichert",
-    fund: "FAMILIENFONDS", editProfile: "Profil bearbeiten", profile: "Planprofil", planName: "Name des Plans", childName: "Name des Kindes", account: "Konto läuft auf", parent: "Eltern", child: "Kind",
-    plan: "Plan", planEmpty: "Noch kein Ziel", planEmptyCopy: "Hinterlegen Sie Jahr und Zielbetrag, um den Jahresüberblick zu sehen.", addGoal: "Ziel hinzufügen", configurePlan: "Plan anpassen", annual: "DIESES JAHR", disclaimer: "Illustrative Ansicht · erfasste Buchungen bleiben unverändert.",
+    title: "Einstellungen", 
+    profile: "Planprofil", planName: "Name des Plans", childName: "Name des Kindes", account: "Konto läuft auf", parent: "Eltern", child: "Kind",
+    plan: "Plan", planEmptyCopy: "Hinterlegen Sie Jahr und Zielbetrag, um den Jahresüberblick zu sehen.", disclaimer: "Illustrative Ansicht · erfasste Buchungen bleiben unverändert.",
     phase: { accumulate: ["Aufbau", "Noch weit bis zum Zieltermin – Beiträge werden im Aufbau-Szenario gezeigt."], transition: ["Übergang", "Der Sicherheitszeitraum beginnt – Beiträge werden als neutrale Szenarioansicht gezeigt."], protect: ["Schutz", "Der Zieltermin rückt näher – der sichere Teil steht im Vordergrund."], use: ["Verwenden", "Zieljahr erreicht – bestätigten Bedarf und verfügbare Mittel vergleichen."] },
     contribution: "Monatlicher Beitrag", contributionHint: "Nur Vorschau · keine Buchung", contributionYear: "Jahr",
     insightAnnual: "Pro Jahr", insightPure: "Nur Beiträge", insightHorizon: "Horizont",
@@ -197,17 +197,17 @@ function copyFor(locale: AppLocale) {
     insightBalanced: "Beitrag und Zeithorizont passen grob zusammen (nur Beiträge, ohne Rendite).",
     insightNoReturn: "Ohne Rendite · keine Anlageberatung · keine Buchung.",
     safe: "Sicherer Teil", vwce: "VWCE", targetDate: "Zieltermin", fullAmount: "Nahezu gesamtes Vermögen verwenden", targetAmount: "Zielbetrag", safeWindow: "Sicherheitszeitraum (Vorschau)", milestones: ["Heute", "Sicherheit beginnt", "Zieljahr"], advanced: "Erweitert für Simulation", advancedHelp: "Rendite, Inflation und Sicherheitsmarge", simulation: "Annahmen für Ziel & Simulation", simulationNote: "Nur für Ziel und Simulation; keine Buchung wird verändert.", vwceReturn: "VWCE-Rendite", inflation: "Inflation", safeReturn: "Sicherer Teil", buffer: "Sicherheitsmarge", save: "Fertig", resultTitle: "Ergebnisvorschau", resultSafeStart: "Sicherheit ab", resultNeedYear: "Zieljahr", resultThisYear: "Dieses Jahr", fullPortfolio: "Nahezu gesamtes Vermögen", yearPlanTitle: "Jahresplan", yearPlanSubtitle: "Vorschau aus Ihren Plan- und Beitragsangaben · keine Buchung wird erzeugt.", currentMarker: "Heute", safeMarker: "Sicherheitsbeginn", goalMarker: "Zieljahr",
-    everyday: "Im Alltag", language: "Sprache", appearance: "Darstellung",
-    planGroup: "PLAN", displayGroup: "ANZEIGE", dataGroup: "DATEN", securityGroup: "SICHERHEIT", otherGroup: "SONSTIGES",
+    language: "Sprache", appearance: "Darstellung",
+    planGroup: "PLAN", displayGroup: "ANZEIGE", dataGroup: "DATEN", securityGroup: "SICHERHEIT", 
     profileSub: "Profil & Infos", goalRow: "Ziel", backupRestore: "Sichern & wiederherstellen", syncRow: "Synchronisierung",
     vwcePrice: "VWCE-Kurs", passwordRow: "Passwort", mfaRow: "Zwei-Faktor-Auth", mfaOn: "Aktiviert", mfaOff: "Nicht aktiviert",
-    versionLabel: "Version", wallet: "Cash-Modell in der App", walletHelp: "Bestehende Buchungslogik bleibt unverändert.", security: "Sicherheit", password: "Passwort", recovery: "Wiederherstellungslink", mfa: "MFA / TOTP", signOut: "Abmelden",
-    prices: "Kurse", pricesHelp: "Feed-Status und wirksame Kurse", pricesInfo: "Details zur Kursquelle", data: "Daten & Betrieb", sync: "Gesundheit & Synchronisierung", syncNow: "Jetzt synchronisieren", transfers: "Sicherung & Gerätewechsel", backup: "JSON sichern", restore: "Daten wiederherstellen", csv: "CSV exportieren", device: "Gerät wiederherstellen", handoff: "Notfallmappe & Übergabe", diagnostics: "Gerätedetails", danger: "Gefahrenbereich", localDetails: "Daten auf diesem Gerät", close: "Schließen", perYear: "%/Jahr", missingContribution: "Kein Monatsbeitrag konfiguriert", useNeed: "Bedarf in diesem Jahr", safeAvailable: "Sicher verfügbar",
+    versionLabel: "Version", security: "Sicherheit", recovery: "Wiederherstellungslink", signOut: "Abmelden",
+    syncNow: "Jetzt synchronisieren", backup: "JSON sichern", restore: "Daten wiederherstellen", csv: "CSV exportieren", device: "Gerät wiederherstellen", diagnostics: "Gerätedetails", close: "Schließen", perYear: "%/Jahr", missingContribution: "Kein Monatsbeitrag konfiguriert", useNeed: "Bedarf in diesem Jahr", 
   };
   return {
-    title: "Cài đặt", tabs: { general: "Chung", prices: "Giá", data: "Dữ liệu" }, saved: "Đã lưu",
-    fund: "QUỸ GIA ĐÌNH", editProfile: "Chỉnh hồ sơ", profile: "Hồ sơ kế hoạch", planName: "Tên kế hoạch", childName: "Tên bé", account: "Tài khoản đứng tên", parent: "Cha/mẹ", child: "Bé",
-    plan: "Kế hoạch", planEmpty: "Chưa có mục tiêu", planEmptyCopy: "Thêm năm và số tiền cần để xem kế hoạch năm nay.", addGoal: "Thêm mục tiêu", configurePlan: "Tùy chỉnh kế hoạch", annual: "NĂM NAY", disclaimer: "Gợi ý minh họa · không thay đổi giao dịch đã ghi.",
+    title: "Cài đặt", 
+    profile: "Hồ sơ kế hoạch", planName: "Tên kế hoạch", childName: "Tên bé", account: "Tài khoản đứng tên", parent: "Cha/mẹ", child: "Bé",
+    plan: "Kế hoạch", planEmptyCopy: "Thêm năm và số tiền cần để xem kế hoạch năm nay.", disclaimer: "Gợi ý minh họa · không thay đổi giao dịch đã ghi.",
     phase: { accumulate: ["Tích lũy", "Còn xa hạn — khoản góp được hiển thị theo pha tích lũy."], transition: ["Chuyển dần", "Đang vào cửa sổ an toàn — bảng chỉ là kịch bản minh họa."], protect: ["Bảo vệ", "Gần hạn — phần an toàn được hiển thị nổi bật."], use: ["Rút", "Năm cần tiền — đối chiếu nhu cầu với phần an toàn đã xác nhận."] },
     contribution: "Khoản góp hằng tháng", contributionHint: "Chỉ minh họa · không tạo giao dịch", contributionYear: "năm",
     insightAnnual: "Mỗi năm", insightPure: "Góp thuần", insightHorizon: "Còn lại",
@@ -218,12 +218,12 @@ function copyFor(locale: AppLocale) {
     insightBalanced: "Mức góp và khung thời gian khá khớp (chỉ góp thuần, không tính lãi).",
     insightNoReturn: "Không tính lợi suất · không phải tư vấn · không tạo giao dịch.",
     safe: "Phần an toàn", vwce: "VWCE", targetDate: "Năm / ngày cần tiền", fullAmount: "Dùng gần như toàn bộ danh mục", targetAmount: "Số € mục tiêu", safeWindow: "Cửa sổ an toàn (preview)", milestones: ["Hôm nay", "Bắt đầu an toàn", "Năm cần tiền"], advanced: "Nâng cao cho mô phỏng", advancedHelp: "Lợi suất, lạm phát và biên an toàn", simulation: "Giả định mô phỏng", simulationNote: "Chỉ dùng cho mục tiêu và mô phỏng; không thay đổi giao dịch đã ghi.", vwceReturn: "Lợi suất VWCE", inflation: "Lạm phát", safeReturn: "Phần an toàn", buffer: "Biên an toàn", save: "Xong", resultTitle: "Kết quả gợi ý", resultSafeStart: "Bắt đầu an toàn", resultNeedYear: "Năm cần tiền", resultThisYear: "Năm nay", fullPortfolio: "Gần như toàn bộ danh mục", yearPlanTitle: "Kế hoạch từng năm", yearPlanSubtitle: "Bảng dự kiến từ năm bắt đầu đến năm cần tiền · không tạo lệnh mua/bán.", currentMarker: "Hiện tại", safeMarker: "Mốc an toàn", goalMarker: "Mốc mục tiêu",
-    everyday: "Tùy chọn hằng ngày", language: "Ngôn ngữ", appearance: "Giao diện",
-    planGroup: "KẾ HOẠCH", displayGroup: "HIỂN THỊ", dataGroup: "DỮ LIỆU", securityGroup: "BẢO MẬT", otherGroup: "KHÁC",
+    language: "Ngôn ngữ", appearance: "Giao diện",
+    planGroup: "KẾ HOẠCH", displayGroup: "HIỂN THỊ", dataGroup: "DỮ LIỆU", securityGroup: "BẢO MẬT", 
     profileSub: "Hồ sơ & thông tin", goalRow: "Mục tiêu", backupRestore: "Sao lưu & khôi phục", syncRow: "Đồng bộ",
     vwcePrice: "Giá VWCE", passwordRow: "Mật khẩu", mfaRow: "Xác thực 2 lớp", mfaOn: "Đã bật", mfaOff: "Chưa bật",
-    versionLabel: "Phiên bản", wallet: "Ví trong app", walletHelp: "Giữ nguyên logic ghi nhận tiền nạp trước lệnh mua hiện có.", security: "Bảo mật", password: "Đổi mật khẩu", recovery: "Link khôi phục", mfa: "MFA / TOTP", signOut: "Đăng xuất",
-    prices: "Giá", pricesHelp: "Trạng thái feed và giá đang dùng", pricesInfo: "Tìm hiểu nguồn giá", data: "Dữ liệu & vận hành", sync: "Sức khỏe & đồng bộ", syncNow: "Đồng bộ ngay", transfers: "Sao lưu & chuyển máy", backup: "Sao lưu JSON", restore: "Khôi phục dữ liệu", csv: "Xuất CSV", device: "Khôi phục thiết bị", handoff: "Hồ sơ khẩn cấp & bàn giao", diagnostics: "Chi tiết thiết bị", danger: "Vùng nguy hiểm", localDetails: "Dữ liệu trên thiết bị", close: "Đóng", perYear: "%/năm", missingContribution: "Chưa có khoản góp hằng tháng", useNeed: "Khoản cần năm nay", safeAvailable: "An toàn khả dụng",
+    versionLabel: "Phiên bản", security: "Bảo mật", recovery: "Link khôi phục", signOut: "Đăng xuất",
+    syncNow: "Đồng bộ ngay", backup: "Sao lưu JSON", restore: "Khôi phục dữ liệu", csv: "Xuất CSV", device: "Khôi phục thiết bị", diagnostics: "Chi tiết thiết bị", close: "Đóng", perYear: "%/năm", missingContribution: "Chưa có khoản góp hằng tháng", useNeed: "Khoản cần năm nay", 
   } as const;
 }
 
