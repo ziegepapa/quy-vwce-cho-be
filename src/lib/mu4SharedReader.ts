@@ -5,6 +5,8 @@ import { VALL_ISIN, VWCE_ISIN } from "./types";
 
 export const localSharingEnabled = import.meta.env.VITE_MU3_LOCAL_REHEARSAL === "true" &&
   import.meta.env.VITE_SUPABASE_URL === "http://127.0.0.1:54321";
+// Projected reads are a local-only rehearsal until hosted release is approved.
+const projectedReaderEnabled = localSharingEnabled && import.meta.env.VITE_MU5_PROJECTED_READER === "true";
 const endpoint = "http://127.0.0.1:54321/rest/v1/";
 type Membership = { owner_user_id: string; member_user_id: string; role: "member" | "admin"; status: "invited" | "pending" | "active" | "revoked" };
 type Row = { id: string; data: Record<string, unknown> };
@@ -43,10 +45,16 @@ export async function resolveMemberScope(session: Session, signal: AbortSignal):
 async function entityRows(session: Scope, table: string, ownerId: string, signal: AbortSignal): Promise<Row[]> {
   const result: Row[] = [];
   for (let offset = 0; offset < 10000; offset += 500) {
-    const page = await getRows<Row>(session, table, {
-      select: "id,data", user_id: "eq." + ownerId, deleted_at: "is.null", order: "id.asc",
-      limit: "500", offset: String(offset),
-    }, signal);
+    // Stable RPC invoked with GET, no-store and the member JWT. No fallback
+    // to raw rows when projected mode is enabled, including on missing RPC.
+    const page = projectedReaderEnabled
+      ? await getRows<Row>(session, "rpc/vault_member_projection", {
+        p_owner: ownerId, p_domain: table, p_offset: String(offset), p_limit: "500",
+      }, signal)
+      : await getRows<Row>(session, table, {
+        select: "id,data", user_id: "eq." + ownerId, deleted_at: "is.null", order: "id.asc",
+        limit: "500", offset: String(offset),
+      }, signal);
     if (page.some(row => !row || typeof row.id !== "string" || !row.data || typeof row.data !== "object" || row.id !== row.data.id)) throw new Error("invalid entity");
     result.push(...page);
     if (page.length < 500) return result;

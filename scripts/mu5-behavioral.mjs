@@ -201,6 +201,58 @@ try {
   // Trusted reactivation is fixture-only; prove rollback removes active access.
   rows(await request(service, "vault_memberships", { method: "PATCH", filter: ms, body: { status: "active", activated_at: new Date().toISOString(), revoked_at: null } }), 1, "trusted synthetic reactivation");
   rows(await request(member.token, "transactions", { filter: scope(owner) }), 1, "member access before rollback");
+  // Release candidate: never expose raw owner JSON to a member. Test after all
+  // legacy MU5 assertions, before the existing owner-only rollback.
+  const projectedFields = {
+    app_settings: { planName: "Synthetic plan", contributionY2: 120, vwceReturn: 0.05, endDate: "2042-12-31", trackInAppCash: false },
+    transactions: { amount: 123, type: "buy", date: "2026-11-01", createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", instrumentIsin: "IE000VAHT5T0" },
+    monthly_snapshots: { year: 2026, month: 11, totalValue: 123 },
+    goals: { name: "Synthetic goal", dueDate: "2042-12-31", amount: 500 },
+  };
+  for (const [table, fields] of Object.entries(projectedFields)) {
+    const data = { id: rowId, ...fields, notes: "PRIVATE_SENTINEL", emergency: { contact: "PRIVATE_SENTINEL" }, externalRef: "PRIVATE_SENTINEL" };
+    rows(await request(owner.token, table, { method: "PATCH", filter: scope(owner), body: { data } }), 1, "projection owner fixture " + table);
+    const current = await request(owner.token, table, { filter: scope(owner) });
+    rows(current, 1, "projection owner fixture read " + table);
+    snapshot.set(table, JSON.stringify(current.data[0]));
+    const tomb = rowId + "-tombstone";
+    rows(await request(owner.token, table, { method: "POST", body: { ...payload(owner,tomb), deleted_at: new Date().toISOString() } }), 1, "projection tombstone fixture " + table);
+  }
+  sqlFile("scripts/mu5-projection-candidate.sql");
+  const projection = (token, domain, overrides = {}) => request(token, "rpc/vault_member_projection", { method: "POST", body: { p_owner: owner.id, p_domain: domain, p_offset: 0, p_limit: 500, ...overrides } });
+  let probe;
+  for (let i=0; i<30; i++) {
+    probe=await projection(member.token,"transactions");
+    if (probe.status===200) break;
+    if (probe.data?.code!=="PGRST202") break;
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  rows(probe,1,"projection RPC ready; tombstone excluded");
+  for (const table of tables) {
+    rows(await request(member.token,table,{filter:scope(owner)}),0,"projection raw "+table+" denied");
+  }
+  for (const [table, fields] of Object.entries(projectedFields)) {
+    const r=await projection(member.token,table);
+    rows(r,1,"projection "+table+" only live row");
+    assert.deepEqual(r.data[0].data,{id:rowId,...fields,...(table==="transactions"?{notes:""}:{})},"projection exact allowlist "+table);
+    record("projection exact allowlist "+table);
+    check(!JSON.stringify(r.data).includes("PRIVATE_SENTINEL"),"projection no private data "+table);
+    const outside=await projection(stranger.token,table);
+    check(outside.status===403 && outside.data?.code==="42501","projection unrelated denied "+table);
+    const anonResult=await projection(anon,table);
+    check([401,403].includes(anonResult.status),"projection anonymous denied "+table);
+  }
+  check((await projection(member.token,"annual_checklists")).status===400,"projection unsupported domain denied");
+  check((await projection(member.token,"transactions",{p_limit:501})).status===400,"projection excessive page denied");
+  denied(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{role:"admin"}}),"projection owner cannot grant shared admin");
+  await verifyMemberDenied(owner,member,"projection");
+  await ownerCrud(owner,"projection");
+  rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"projection revoke");
+  const revoked=await projection(member.token,"transactions");
+  check(revoked.status===403 && revoked.data?.code==="42501","projection revoked same JWT denied");
+  await unchanged(owner,"projection");
+  sqlFile("scripts/mu5-projection-rollback-candidate.sql");
+  record("projection removed without reopening raw shared access");
   sqlFile("scripts/mu2-rollback-candidate.sql");
   record("atomic rollback applied");
   for (const table of tables) rows(await request(member.token, table, { filter: scope(owner) }), 0, "rollback same JWT " + table + " SELECT denied");

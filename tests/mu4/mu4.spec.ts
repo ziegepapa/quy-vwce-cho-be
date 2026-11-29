@@ -5,6 +5,7 @@ const base="http://127.0.0.1:4173/quy-vwce-cho-be/";
 test("MU4 actual app two synthetic accounts, isolated reader and revocation",async({browser},info)=>{
   const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(url!=="http://127.0.0.1:54321"||!anon||!service||process.env.CI!=="true")throw new Error("MU4 refuses non-local test");
+  const projected=process.env.VITE_MU5_PROJECTED_READER==="true";
   const opts={auth:{persistSession:false,autoRefreshToken:false}};
   const privileged=createClient(url,service,opts);
   const stamp=randomUUID(),password=randomUUID()+"Aa!9";
@@ -37,6 +38,9 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   await ctx.route("**/data/quotes.json",r=>r.fulfill({json:{schemaVersion:2,generatedAt:now,quotes:[{instrumentIsin:"IE00BK5BQT80",currency:"EUR",price:100,asOf:date},{instrumentIsin:"IE000VAHT5T0",currency:"EUR",price:5,asOf:date}]}}));
   const page=await ctx.newPage();
   const writes:string[]=[];
+  const projectedReads:string[]=[];
+  const rawReads:string[]=[];
+  page.on("request",r=>{const path=new URL(r.url()).pathname; if(r.method()==="GET" && path==="/rest/v1/rpc/vault_member_projection")projectedReads.push(path); if(r.method()==="GET" && /\/rest\/v1\/(app_settings|goals|transactions|annual_checklists|monthly_snapshots)$/.test(path))rawReads.push(path);});
   page.on("request",r=>{if(r.url().includes("/rest/v1/")&&r.method()!=="GET"&&r.method()!=="HEAD"&&r.method()!=="OPTIONS")writes.push(r.method());});
   async function signIn(p:Page,email:string){
     await p.goto(base);
@@ -67,6 +71,17 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   }
   await expect(page.getByText("Synthetischer Familienplan",{exact:true})).toBeVisible();
   await expect(page.locator(".mu4-total")).toContainText("250,00");
+  if(projected){
+    // A missing/failed RPC may not silently fall back to broad raw owner data.
+    await ctx.route("**/rest/v1/rpc/vault_member_projection?*",r=>r.fulfill({status:403,json:{code:"42501"}}));
+    await page.getByRole("button",{name:"Erneut prüfen",exact:true}).click();
+    await expect(page.locator(".mu4-total,.mu4-tabs")).toHaveCount(0);
+    expect(rawReads).toEqual([]);
+    await ctx.unroute("**/rest/v1/rpc/vault_member_projection?*");
+    await page.getByRole("button",{name:"Erneut prüfen",exact:true}).click();
+    await expect(page.locator(".mu4-total")).toContainText("250,00");
+    console.log("PASS projected RPC failure clears UI without raw fallback");
+  }
   await expect(page.getByRole("heading",{name:"VWCE",exact:true})).toBeVisible();
   await expect(page.getByRole("heading",{name:"VALL",exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath("mu4-member-overview.png")});
@@ -102,6 +117,8 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   // Member never opens the legacy writable owner database, even on deep links.
   expect(await page.evaluate(async()=> (await indexedDB.databases()).some(db=>db.name==="quy_vwce_cho_be"||db.name==="quy_vwce_mu4_local_owner"))).toBe(false);
   expect(writes).toEqual([]);
+  if(projected){expect(projectedReads.length).toBeGreaterThanOrEqual(4);expect(rawReads).toEqual([]);console.log("PASS projected member UI used GET RPC only; no raw owner entity reads");}
+  else {expect(projectedReads).toEqual([]);}
   console.log("PASS real member app overview, ETFs, history, simulation, goals, deep links; no writable store or REST mutations");
   const tables=["app_settings","goals","transactions","annual_checklists","monthly_snapshots"];
   const ids=["settings","mu4-goal","mu4-vwce","mu4-check","mu4-month"];
@@ -109,7 +126,7 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     const table=tables[i],id=ids[i];
     const before=await owner.client.from(table).select("*").eq("user_id",owner.id).eq("id",id).single();
     expect(before.error).toBeNull();
-    expect((await member.client.from(table).select("id").eq("user_id",owner.id).eq("id",id)).data).toHaveLength(1);
+    expect((await member.client.from(table).select("id").eq("user_id",owner.id).eq("id",id)).data).toHaveLength(projected?0:1);
     expect((await member.client.from(table).insert({id:"forged",user_id:owner.id,version:1,data:{id:"forged"}})).error?.code).toBe("42501");
     const patch=await member.client.from(table).update({data:{id,forged:true}}).eq("user_id",owner.id).eq("id",id).select();
     expect(patch.error?.code==="42501"||patch.data?.length===0).toBe(true);
