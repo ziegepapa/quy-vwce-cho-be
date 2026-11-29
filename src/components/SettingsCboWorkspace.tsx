@@ -184,9 +184,9 @@ function buildYearlyPlanRows(settings: AppSettings, target: PlanTarget, deRiskYe
 
 function copyFor(locale: AppLocale) {
   if (locale === "de") return {
-    title: "Einstellungen", tabs: { general: "Allgemein", prices: "Kurse", data: "Daten" }, saved: "Gespeichert",
-    fund: "FAMILIENFONDS", editProfile: "Profil bearbeiten", profile: "Planprofil", planName: "Name des Plans", childName: "Name des Kindes", account: "Konto läuft auf", parent: "Eltern", child: "Kind",
-    plan: "Plan", planEmpty: "Noch kein Ziel", planEmptyCopy: "Hinterlegen Sie Jahr und Zielbetrag, um den Jahresüberblick zu sehen.", addGoal: "Ziel hinzufügen", configurePlan: "Plan anpassen", annual: "DIESES JAHR", disclaimer: "Illustrative Ansicht · erfasste Buchungen bleiben unverändert.",
+    title: "Einstellungen", 
+    profile: "Planprofil", planName: "Name des Plans", childName: "Name des Kindes", account: "Konto läuft auf", parent: "Eltern", child: "Kind",
+    plan: "Plan", planEmptyCopy: "Hinterlegen Sie Jahr und Zielbetrag, um den Jahresüberblick zu sehen.", disclaimer: "Illustrative Ansicht · erfasste Buchungen bleiben unverändert.",
     phase: { accumulate: ["Aufbau", "Noch weit bis zum Zieltermin – Beiträge werden im Aufbau-Szenario gezeigt."], transition: ["Übergang", "Der Sicherheitszeitraum beginnt – Beiträge werden als neutrale Szenarioansicht gezeigt."], protect: ["Schutz", "Der Zieltermin rückt näher – der sichere Teil steht im Vordergrund."], use: ["Verwenden", "Zieljahr erreicht – bestätigten Bedarf und verfügbare Mittel vergleichen."] },
     contribution: "Monatlicher Beitrag", contributionHint: "Nur Vorschau · keine Buchung", contributionYear: "Jahr",
     insightAnnual: "Pro Jahr", insightPure: "Nur Beiträge", insightHorizon: "Horizont",
@@ -197,17 +197,17 @@ function copyFor(locale: AppLocale) {
     insightBalanced: "Beitrag und Zeithorizont passen grob zusammen (nur Beiträge, ohne Rendite).",
     insightNoReturn: "Ohne Rendite · keine Anlageberatung · keine Buchung.",
     safe: "Sicherer Teil", vwce: "VWCE", targetDate: "Zieltermin", fullAmount: "Nahezu gesamtes Vermögen verwenden", targetAmount: "Zielbetrag", safeWindow: "Sicherheitszeitraum (Vorschau)", milestones: ["Heute", "Sicherheit beginnt", "Zieljahr"], advanced: "Erweitert für Simulation", advancedHelp: "Rendite, Inflation und Sicherheitsmarge", simulation: "Annahmen für Ziel & Simulation", simulationNote: "Nur für Ziel und Simulation; keine Buchung wird verändert.", vwceReturn: "VWCE-Rendite", inflation: "Inflation", safeReturn: "Sicherer Teil", buffer: "Sicherheitsmarge", save: "Fertig", resultTitle: "Ergebnisvorschau", resultSafeStart: "Sicherheit ab", resultNeedYear: "Zieljahr", resultThisYear: "Dieses Jahr", fullPortfolio: "Nahezu gesamtes Vermögen", yearPlanTitle: "Jahresplan", yearPlanSubtitle: "Vorschau aus Ihren Plan- und Beitragsangaben · keine Buchung wird erzeugt.", currentMarker: "Heute", safeMarker: "Sicherheitsbeginn", goalMarker: "Zieljahr",
-    everyday: "Im Alltag", language: "Sprache", appearance: "Darstellung",
-    planGroup: "PLAN", displayGroup: "ANZEIGE", dataGroup: "DATEN", securityGroup: "SICHERHEIT", otherGroup: "SONSTIGES",
+    language: "Sprache", appearance: "Darstellung",
+    planGroup: "PLAN", displayGroup: "ANZEIGE", dataGroup: "DATEN", securityGroup: "SICHERHEIT", 
     profileSub: "Profil & Infos", goalRow: "Ziel", backupRestore: "Sichern & wiederherstellen", syncRow: "Synchronisierung",
     vwcePrice: "VWCE-Kurs", passwordRow: "Passwort", mfaRow: "Zwei-Faktor-Auth", mfaOn: "Aktiviert", mfaOff: "Nicht aktiviert",
-    versionLabel: "Version", wallet: "Cash-Modell in der App", walletHelp: "Bestehende Buchungslogik bleibt unverändert.", security: "Sicherheit", password: "Passwort", recovery: "Wiederherstellungslink", mfa: "MFA / TOTP", signOut: "Abmelden",
-    prices: "Kurse", pricesHelp: "Feed-Status und wirksame Kurse", pricesInfo: "Details zur Kursquelle", data: "Daten & Betrieb", sync: "Gesundheit & Synchronisierung", syncNow: "Jetzt synchronisieren", transfers: "Sicherung & Gerätewechsel", backup: "JSON sichern", restore: "Daten wiederherstellen", csv: "CSV exportieren", device: "Gerät wiederherstellen", handoff: "Notfallmappe & Übergabe", diagnostics: "Gerätedetails", danger: "Gefahrenbereich", localDetails: "Daten auf diesem Gerät", close: "Schließen", perYear: "%/Jahr", missingContribution: "Kein Monatsbeitrag konfiguriert", useNeed: "Bedarf in diesem Jahr", safeAvailable: "Sicher verfügbar",
+    versionLabel: "Version", security: "Sicherheit", recovery: "Wiederherstellungslink", signOut: "Abmelden",
+    syncNow: "Jetzt synchronisieren", backup: "JSON sichern", restore: "Daten wiederherstellen", csv: "CSV exportieren", device: "Gerät wiederherstellen", diagnostics: "Gerätedetails", close: "Schließen", perYear: "%/Jahr", missingContribution: "Kein Monatsbeitrag konfiguriert", useNeed: "Bedarf in diesem Jahr", 
   };
   return {
-    title: "Cài đặt", tabs: { general: "Chung", prices: "Giá", data: "Dữ liệu" }, saved: "Đã lưu",
-    fund: "QUỸ GIA ĐÌNH", editProfile: "Chỉnh hồ sơ", profile: "Hồ sơ kế hoạch", planName: "Tên kế hoạch", childName: "Tên bé", account: "Tài khoản đứng tên", parent: "Cha/mẹ", child: "Bé",
-    plan: "Kế hoạch", planEmpty: "Chưa có mục tiêu", planEmptyCopy: "Thêm năm và số tiền cần để xem kế hoạch năm nay.", addGoal: "Thêm mục tiêu", configurePlan: "Tùy chỉnh kế hoạch", annual: "NĂM NAY", disclaimer: "Gợi ý minh họa · không thay đổi giao dịch đã ghi.",
+    title: "Cài đặt", 
+    profile: "Hồ sơ kế hoạch", planName: "Tên kế hoạch", childName: "Tên bé", account: "Tài khoản đứng tên", parent: "Cha/mẹ", child: "Bé",
+    plan: "Kế hoạch", planEmptyCopy: "Thêm năm và số tiền cần để xem kế hoạch năm nay.", disclaimer: "Gợi ý minh họa · không thay đổi giao dịch đã ghi.",
     phase: { accumulate: ["Tích lũy", "Còn xa hạn — khoản góp được hiển thị theo pha tích lũy."], transition: ["Chuyển dần", "Đang vào cửa sổ an toàn — bảng chỉ là kịch bản minh họa."], protect: ["Bảo vệ", "Gần hạn — phần an toàn được hiển thị nổi bật."], use: ["Rút", "Năm cần tiền — đối chiếu nhu cầu với phần an toàn đã xác nhận."] },
     contribution: "Khoản góp hằng tháng", contributionHint: "Chỉ minh họa · không tạo giao dịch", contributionYear: "năm",
     insightAnnual: "Mỗi năm", insightPure: "Góp thuần", insightHorizon: "Còn lại",
@@ -218,12 +218,12 @@ function copyFor(locale: AppLocale) {
     insightBalanced: "Mức góp và khung thời gian khá khớp (chỉ góp thuần, không tính lãi).",
     insightNoReturn: "Không tính lợi suất · không phải tư vấn · không tạo giao dịch.",
     safe: "Phần an toàn", vwce: "VWCE", targetDate: "Năm / ngày cần tiền", fullAmount: "Dùng gần như toàn bộ danh mục", targetAmount: "Số € mục tiêu", safeWindow: "Cửa sổ an toàn (preview)", milestones: ["Hôm nay", "Bắt đầu an toàn", "Năm cần tiền"], advanced: "Nâng cao cho mô phỏng", advancedHelp: "Lợi suất, lạm phát và biên an toàn", simulation: "Giả định mô phỏng", simulationNote: "Chỉ dùng cho mục tiêu và mô phỏng; không thay đổi giao dịch đã ghi.", vwceReturn: "Lợi suất VWCE", inflation: "Lạm phát", safeReturn: "Phần an toàn", buffer: "Biên an toàn", save: "Xong", resultTitle: "Kết quả gợi ý", resultSafeStart: "Bắt đầu an toàn", resultNeedYear: "Năm cần tiền", resultThisYear: "Năm nay", fullPortfolio: "Gần như toàn bộ danh mục", yearPlanTitle: "Kế hoạch từng năm", yearPlanSubtitle: "Bảng dự kiến từ năm bắt đầu đến năm cần tiền · không tạo lệnh mua/bán.", currentMarker: "Hiện tại", safeMarker: "Mốc an toàn", goalMarker: "Mốc mục tiêu",
-    everyday: "Tùy chọn hằng ngày", language: "Ngôn ngữ", appearance: "Giao diện",
-    planGroup: "KẾ HOẠCH", displayGroup: "HIỂN THỊ", dataGroup: "DỮ LIỆU", securityGroup: "BẢO MẬT", otherGroup: "KHÁC",
+    language: "Ngôn ngữ", appearance: "Giao diện",
+    planGroup: "KẾ HOẠCH", displayGroup: "HIỂN THỊ", dataGroup: "DỮ LIỆU", securityGroup: "BẢO MẬT", 
     profileSub: "Hồ sơ & thông tin", goalRow: "Mục tiêu", backupRestore: "Sao lưu & khôi phục", syncRow: "Đồng bộ",
     vwcePrice: "Giá VWCE", passwordRow: "Mật khẩu", mfaRow: "Xác thực 2 lớp", mfaOn: "Đã bật", mfaOff: "Chưa bật",
-    versionLabel: "Phiên bản", wallet: "Ví trong app", walletHelp: "Giữ nguyên logic ghi nhận tiền nạp trước lệnh mua hiện có.", security: "Bảo mật", password: "Đổi mật khẩu", recovery: "Link khôi phục", mfa: "MFA / TOTP", signOut: "Đăng xuất",
-    prices: "Giá", pricesHelp: "Trạng thái feed và giá đang dùng", pricesInfo: "Tìm hiểu nguồn giá", data: "Dữ liệu & vận hành", sync: "Sức khỏe & đồng bộ", syncNow: "Đồng bộ ngay", transfers: "Sao lưu & chuyển máy", backup: "Sao lưu JSON", restore: "Khôi phục dữ liệu", csv: "Xuất CSV", device: "Khôi phục thiết bị", handoff: "Hồ sơ khẩn cấp & bàn giao", diagnostics: "Chi tiết thiết bị", danger: "Vùng nguy hiểm", localDetails: "Dữ liệu trên thiết bị", close: "Đóng", perYear: "%/năm", missingContribution: "Chưa có khoản góp hằng tháng", useNeed: "Khoản cần năm nay", safeAvailable: "An toàn khả dụng",
+    versionLabel: "Phiên bản", security: "Bảo mật", recovery: "Link khôi phục", signOut: "Đăng xuất",
+    syncNow: "Đồng bộ ngay", backup: "Sao lưu JSON", restore: "Khôi phục dữ liệu", csv: "Xuất CSV", device: "Khôi phục thiết bị", diagnostics: "Chi tiết thiết bị", close: "Đóng", perYear: "%/năm", missingContribution: "Chưa có khoản góp hằng tháng", useNeed: "Khoản cần năm nay", 
   } as const;
 }
 
@@ -251,6 +251,36 @@ const THEME_DOT: Record<ThemeChoice, string> = {
 
 function normalizeSearch(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").replace(/ß/g, "ss").trim();
+}
+
+// Prefer exact phrases and word prefixes. Allow one insertion, deletion,
+// substitution or adjacent transposition only for longer individual words.
+function nearSearchWord(a: string, b: string): boolean {
+  if (a.length < 5 || b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
+  if (a.length < b.length) [a, b] = [b, a];
+  let i = 0;
+  while (i < b.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.slice(i + 1) === b.slice(i);
+  return i < a.length && (a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)));
+}
+
+function searchScore(query: string, label: string, aliases: string): number {
+  const title = normalizeSearch(label);
+  const words = title.split(/[^a-z0-9]+/).filter(Boolean);
+  const keywords = normalizeSearch(aliases).split(/[^a-z0-9]+/).filter(Boolean);
+  const terms = query.split(/[^a-z0-9]+/).filter(Boolean);
+  if (!terms.length) return 0;
+  let score = title === query ? 100 : title.startsWith(query) ? 60 : 0;
+  for (const term of terms) {
+    if (words.includes(term)) score += 16;
+    else if (words.some(word => word.startsWith(term))) score += 12;
+    else if (keywords.includes(term)) score += 9;
+    else if (keywords.some(word => word.startsWith(term))) score += 6;
+    else if (term.length >= 3 && [...words, ...keywords].some(word => word.includes(term))) score += 3;
+    else if ([...words, ...keywords].some(word => nearSearchWord(term, word))) score += 1;
+    else return 0;
+  }
+  return score;
 }
 
 function relativeTime(iso: string, locale: AppLocale): string {
@@ -282,6 +312,15 @@ export default function SettingsCboWorkspace(props: Props) {
   const [sheet, setSheet] = useState<SettingsSheet>(null);
   const [area, setArea] = useState<SettingsArea>("all");
   const [query, setQuery] = useState("");
+  const [searchActive, setSearchActive] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (props.readOnly) { setSearchActive(false); setQuery(""); }
+  }, [props.readOnly]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("vault-settings-search-open", searchActive && !props.readOnly);
+    return () => document.documentElement.classList.remove("vault-settings-search-open");
+  }, [searchActive, props.readOnly]);
   const [planFocus, setPlanFocus] = useState<"contribution" | "goal" | "yearplan" | null>(null);
   const [simReturn, setSimReturn] = useState<SettingsSheet>(null);
   const [deRiskYears, setDeRiskYears] = useState(5);
@@ -387,11 +426,17 @@ export default function SettingsCboWorkspace(props: Props) {
   ];
   // Local search is purely navigation. It never writes settings, performs
   // account operations, exports data or sends a query to any service.
-  const searchTerms = normalizeSearch(query).split(/\s+/).filter(Boolean);
-  const searching = !props.readOnly && searchTerms.length > 0;
+  const searchText = normalizeSearch(query);
+  const searching = !props.readOnly && searchActive;
+  const hasQuery = searchText.length > 0;
+  const closeSearch = () => {
+    searchInput.current?.blur();
+    setSearchActive(false);
+    setQuery("");
+  };
   const entries: { id: string; area: SettingsArea; label: string; keywords: string; icon: ReactNode; open: () => void }[] = [
     { id: "profile", area: "all", label: copy.profile, keywords: "ho so ten be family profil name kind", icon: <IconLock />, open: () => setSheet("profile") },
-    { id: "contribution", area: "plan", label: copy.contribution, keywords: "sparplan rate beitrag monatlich contribution tiet kiem 120 gop hang thang", icon: <IconCash />, open: () => { setPlanFocus("contribution"); setSheet("plan"); } },
+    { id: "contribution", area: "plan", label: copy.contribution, keywords: "sparplan rate beitrag monatlich contribution tiet kiem gop hang thang", icon: <IconCash />, open: () => { setPlanFocus("contribution"); setSheet("plan"); } },
     { id: "goal", area: "plan", label: copy.goalRow, keywords: "ziel termin datum goal muc tieu nam", icon: <IconGoal />, open: () => { setPlanFocus("goal"); setSheet("plan"); } },
     { id: "simulation", area: "plan", label: copy.simulation, keywords: "mo phong loi suat lam phat rendite inflation prognose", icon: <IconSim />, open: () => { setSimReturn(null); setSheet("simulation"); } },
     { id: "yearplan", area: "plan", label: copy.yearPlanTitle, keywords: "jahresplan ke hoach tung nam annual", icon: <IconArchive />, open: () => { setPlanFocus("yearplan"); setSheet("plan"); } },
@@ -407,7 +452,16 @@ export default function SettingsCboWorkspace(props: Props) {
     { id: "language", area: "display", label: copy.language, keywords: "sprache language deutsch vietnamese ngon ngu tieng viet tieng duc", icon: <IconLanguage />, open: () => setSheet("language") },
     { id: "diagnostics", area: "advanced", label: copy.diagnostics, keywords: "diagnose diagnostics thiet bi kiem tra gerat", icon: <IconSliders />, open: () => props.onOpenChild("diagnostics") },
   ];
-  const results = searching ? entries.filter(entry => searchTerms.every(term => normalizeSearch(entry.label + " " + entry.keywords).includes(term))) : [];
+  const results = searching && hasQuery
+    ? entries.map(entry => ({ entry, score: searchScore(searchText, entry.label, entry.keywords) }))
+      .filter(result => result.score > 0).sort((a, b) => b.score - a.score).map(result => result.entry)
+    : [];
+  const suggestions = [...new Set([priority ?? "contribution", "contribution", "sync", "mfa", "backup", "theme"])].slice(0, 4)
+    .map(id => entries.find(entry => entry.id === id)).filter((entry): entry is typeof entries[number] => entry !== undefined);
+  const openSearchResult = (entry: typeof entries[number]) => {
+    closeSearch();
+    entry.open();
+  };
   const visible = (id: SettingsArea) => !searching && (area === "all" || area === id);
   const pendingChecks = Number(syncNeedsAttention) + Number(Boolean(props.accountReady && props.signedIn && props.mfaReady && !props.mfaEnrolled)) + Number(props.backupAt === null);
   const priorityReason = priority === "sync"
@@ -417,24 +471,28 @@ export default function SettingsCboWorkspace(props: Props) {
       : (de ? "Auf diesem Gerät ist noch kein lokaler Export vermerkt." : "Thiết bị chưa ghi nhận lần xuất bản sao lưu.");
 
 
-  return <div className="set2 set2-studio set2-control-hub set2-workspace">
+  return <div className={"set2 set2-studio set2-control-hub set2-workspace set2-search-v2" + (searching ? " is-searching" : "")}>
     <header className="mwj-page-head mwj-settings-head">
       <div className="set2-intro">
         <h1 className="set2-title">{copy.title}</h1>
         <p>{de ? "Ihr Vault auf einen Blick verwalten." : "Quản lý quỹ và thiết bị ở một nơi."}</p>
       </div>
     </header>
-    {!props.readOnly ? <div className="set2-search">
-      <label className="set2-search-field">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" strokeLinecap="round" /></svg>
-        <input type="search" aria-label={de ? "Einstellungen suchen" : "Tìm cài đặt"} placeholder={de ? "Einstellungen suchen" : "Tìm cài đặt…"} value={query} onChange={event => setQuery(event.target.value)} autoComplete="off" />
-        {query ? <button type="button" aria-label={de ? "Suche löschen" : "Xóa tìm kiếm"} onClick={() => setQuery("")}><IconClose aria-hidden="true" /></button> : null}
-      </label>
+    {!props.readOnly ? <section className="set2-search" aria-label={de ? "Schnellsuche" : "Tìm nhanh"}>
+      <form className="set2-search-toolbar" role="search" onSubmit={event => { event.preventDefault(); if (hasQuery && results[0]) openSearchResult(results[0]); }}>
+        <div className="set2-search-field">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4.5 4.5" strokeLinecap="round" /></svg>
+          <input ref={searchInput} type="search" aria-label={de ? "Einstellungen suchen" : "Tìm cài đặt"} placeholder={de ? (searching ? "Suchen" : "Einstellungen suchen") : "Tìm cài đặt…"} value={query} onFocus={() => setSearchActive(true)} onChange={event => { setQuery(event.target.value); setSearchActive(true); }} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); closeSearch(); } }} autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} enterKeyHint="search" maxLength={120} />
+          {query ? <button type="button" aria-label={de ? "Suche löschen" : "Xóa tìm kiếm"} onClick={() => { setQuery(""); searchInput.current?.focus(); }}><IconClose aria-hidden="true" /></button> : null}
+        </div>
+        {searching ? <button type="button" className="set2-search-cancel" onClick={closeSearch}>{de ? "Abbrechen" : "Hủy"}</button> : null}
+      </form>
       {searching ? <div className="set2-search-results" data-testid="settings-search-results">
-        <p role="status">{de ? results.length + " Ergebnisse" : results.length + " kết quả"}</p>
-        {results.length ? results.map(entry => <button key={entry.id} type="button" className="set2-search-result" onClick={entry.open}><span className="set2-ric" aria-hidden="true">{entry.icon}</span><span><strong>{entry.label}</strong><small>{areas.find(a => a.id === entry.area)?.label}</small></span><IconChevronRight aria-hidden="true" /></button>) : <p>{de ? "Keine passende Einstellung. Versuchen Sie einen anderen Begriff." : "Không tìm thấy cài đặt. Thử từ khóa khác."}</p>}
+        <h2>{hasQuery ? (de ? "Suchergebnisse" : "Kết quả tìm kiếm") : (de ? "Schnellzugriff" : "Truy cập nhanh")}</h2>
+        {hasQuery ? <p role="status">{de ? results.length + (results.length === 1 ? " Ergebnis" : " Ergebnisse") : results.length + " kết quả"}</p> : <p>{de ? "Wichtige Einstellungen und Empfehlungen." : "Các mục quan trọng và đề xuất hiện tại."}</p>}
+        {(hasQuery ? results : suggestions).length ? (hasQuery ? results : suggestions).map(entry => <button key={entry.id} type="button" className="set2-search-result" onClick={() => openSearchResult(entry)}><span className="set2-ric" aria-hidden="true">{entry.icon}</span><span><strong>{entry.label}</strong><small>{copy.title} <span aria-hidden="true">›</span> {areas.find(a => a.id === entry.area)?.label}</small></span><IconChevronRight aria-hidden="true" /></button>) : <div className="set2-search-empty"><span aria-hidden="true"><IconSliders /></span><strong>{de ? "Keine passende Einstellung" : "Không tìm thấy cài đặt"}</strong><p>{de ? "Versuchen Sie einen kürzeren Begriff, z. B. MFA oder Backup." : "Thử một từ ngắn hơn, chẳng hạn MFA hoặc sao lưu."}</p></div>}
       </div> : null}
-    </div> : null}
+    </section> : null}
     <nav className="set2-area-nav" hidden={searching} aria-label={de ? "Einstellungsbereiche" : "Nhóm cài đặt"}>
       {areas.map(item => <button key={item.id} type="button" aria-pressed={area === item.id} onClick={() => { setQuery(""); setArea(item.id); }}>
         <span aria-hidden="true">{item.icon}</span>{item.label}
@@ -461,7 +519,7 @@ export default function SettingsCboWorkspace(props: Props) {
       </button>
       <section className="set2-overview" aria-label={de ? "Gerätestatus" : "Tình trạng thiết bị"} data-testid="settings-status-center">
         <h2>{de ? "Ihr Vault im Überblick" : "Tổng quan Vault"}</h2>
-      {priority ? <button type="button" className="set2-priority" data-testid="settings-status-priority" onClick={() => openStatus(priority)}><span className="set2-priority-icon" aria-hidden="true">{priority === "sync" ? <IconSync /> : priority === "mfa" ? <IconShield /> : <IconArchive />}</span><span className="set2-priority-copy"><small>{de ? "Empfohlen · " + pendingChecks + " offene Punkte" : "Đề xuất · " + pendingChecks + " mục cần chú ý"}</small><strong>{priorityText}</strong><span className="set2-priority-reason">{priorityReason}</span></span><IconChevronRight aria-hidden="true" /></button> : null}
+      {priority ? <button type="button" className="set2-priority" data-testid="settings-status-priority" onClick={() => openStatus(priority)}><span className="set2-priority-icon" aria-hidden="true">{priority === "sync" ? <IconSync /> : priority === "mfa" ? <IconShield /> : <IconArchive />}</span><span className="set2-priority-copy"><small>{de ? "Empfohlen · " + pendingChecks + (pendingChecks === 1 ? " offener Punkt" : " offene Punkte") : "Đề xuất · " + pendingChecks + " mục cần chú ý"}</small><strong>{priorityText}</strong><span className="set2-priority-reason">{priorityReason}</span></span><IconChevronRight aria-hidden="true" /></button> : null}
         <div className="set2-status-grid set2-status-actions">
           {statusItems.map(item => {
             const body = <><span className="set2-status-icon" aria-hidden="true">{item.icon}</span><span className="set2-status-copy"><span className="set2-status-label">{item.label}</span><strong>{item.value}</strong></span>{!props.readOnly ? <IconChevronRight aria-hidden="true" /> : null}</>;
@@ -481,11 +539,6 @@ export default function SettingsCboWorkspace(props: Props) {
         <span className="set2-ric" aria-hidden="true"><IconSliders /></span>
         <span className="set2-rtitle">{copy.appearance}</span>
         <span className="set2-rval set2-theme-current">
-          <span className="set2-dots" aria-hidden="true">
-            {themes.map(({ value }) => (
-              <i key={value} style={{ background: THEME_DOT[value] }} className={props.theme === value ? "on" : ""} />
-            ))}
-          </span>
           {themes.find((theme) => theme.value === props.theme)?.label}
         </span>
         <IconChevronRight aria-hidden="true" />
@@ -534,7 +587,7 @@ export default function SettingsCboWorkspace(props: Props) {
       </section>
     ) : null}
 
-    <p className="set2-foot">
+    <p className="set2-foot" hidden={searching}>
       <span className="set2-saved" data-save-error={props.saveFailed ? "true" : "false"} role="status">{props.saveLabel || unknown}</span>
       {props.appVersion ? <span>{copy.versionLabel} {props.appVersion}</span> : null}
     </p>

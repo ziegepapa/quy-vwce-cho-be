@@ -9,6 +9,19 @@ const cases = [
 ] as const;
 test.use({ serviceWorkers: "block", isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 
+async function verifySearchContrast(shortcut: Locator) {
+  await expect.poll(() => shortcut.evaluate(el => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--surface-sunken)";
+    probe.style.color = "var(--text-primary)";
+    el.appendChild(probe);
+    const a = getComputedStyle(el), b = getComputedStyle(probe);
+    const actual = [a.backgroundColor, a.color], expected = [b.backgroundColor, b.color];
+    probe.remove();
+    return { actual, expected, matches: actual.every((v, i) => v === expected[i]) };
+  })).toMatchObject({ matches: true });
+}
+
 async function verifySheet(page: Page, dialog: Locator, action: Locator) {
   await expect(dialog).toBeVisible();
   await expect(dialog).toBeInViewport({ ratio: 1 });
@@ -43,6 +56,7 @@ for (const variant of cases) {
     await start.click();
     await expect(page.locator(".ovb2")).toBeVisible();
     await page.goto("./#/settings");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", variant.theme);
     await expect(page.locator(".set2")).toBeVisible();
     const center = page.getByTestId("settings-status-center");
     if (baseline) await expect(center).toHaveCount(0);
@@ -69,8 +83,22 @@ for (const variant of cases) {
     const close = de ? "Schließen" : "Đóng";
     if (!baseline) {
       const search = page.getByRole("searchbox");
-      await search.fill("mfa");
+      await search.tap();
       const results = page.getByTestId("settings-search-results");
+      await expect(results.getByRole("heading", { name: de ? "Schnellzugriff" : "Truy cập nhanh" })).toBeVisible();
+      await expect(page.locator(".bottom-dock")).not.toBeVisible();
+      if (de) await expect(search).toHaveAttribute("placeholder", "Suchen");
+      const shortcut = results.getByRole("button").first();
+      // Touch emulation does not guarantee a CSS hover state. Verify keyboard focus
+      // on mobile and actual mouse hover separately in the desktop context.
+      await page.keyboard.press("Tab");
+      await shortcut.focus();
+      await expect(shortcut).toBeFocused();
+      await expect.poll(() => shortcut.evaluate(el => el.matches(":focus-visible"))).toBe(true);
+      await verifySearchContrast(shortcut);
+      await search.focus();
+      await page.screenshot({ path: info.outputPath("settings-sheet-search-idle.png"), animations: "disabled" });
+      await search.fill("mfa");
       await expect(results.getByRole("button", { name: de ? /Zwei-Faktor-Auth/ : /Xác thực 2 lớp/ })).toBeVisible();
       await expect(page.locator('[data-settings-group="plan"]')).toBeHidden();
       await page.screenshot({ path: info.outputPath("settings-sheet-search.png"), animations: "disabled" });
@@ -78,7 +106,15 @@ for (const variant of cases) {
       const child = page.locator(".settings-child-sheet");
       await verifySheet(page, child, child.locator(".settings-child-primary"));
       await child.getByRole("button", { name: close, exact: true }).tap();
+      await expect(results).toHaveCount(0);
+      await expect(search).toHaveValue("");
+      await expect(page.locator(".bottom-dock")).toBeVisible();
+      await search.tap();
+      await search.fill("noresult1234");
+      await expect(results.getByText(de ? "Keine passende Einstellung" : "Không tìm thấy cài đặt", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: de ? "Suche löschen" : "Xóa tìm kiếm" }).tap();
+      await expect(results.getByRole("heading", { name: de ? "Schnellzugriff" : "Truy cập nhanh" })).toBeVisible();
+      await page.getByRole("button", { name: de ? "Abbrechen" : "Hủy", exact: true }).tap();
       await expect(results).toHaveCount(0);
       await expect(center).toBeVisible();
     }
@@ -144,7 +180,7 @@ for (const variant of cases) {
 test.describe("desktop Settings overview", () => {
   test.use({ isMobile: false, hasTouch: false, viewport: { width: 1440, height: 900 } });
   test("local status, groups and no horizontal overflow", async ({ page }, info) => {
-    await page.addInitScript(() => { localStorage.setItem("vwce-locale", "de"); localStorage.setItem("vwce-theme", "light"); });
+    await page.addInitScript(() => { localStorage.setItem("vwce-locale", "de"); if (!localStorage.getItem("vwce-theme")) localStorage.setItem("vwce-theme", "light"); });
     await page.goto("./");
     await page.getByRole("button", { name: "Starten", exact: true }).click();
     await expect(page.locator(".ovb2")).toBeVisible();
@@ -160,5 +196,19 @@ test.describe("desktop Settings overview", () => {
     }
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(baseline ? "settings-sheet-desktop-before.png" : "settings-sheet-desktop-after.png"), animations: "disabled", fullPage: true });
+    if (!baseline) {
+      for (const theme of ["light", "dark", "premium"]) {
+        await page.evaluate(value => localStorage.setItem("vwce-theme", value), theme);
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        const search = page.getByRole("searchbox");
+        await search.click();
+        const shortcut = page.getByTestId("settings-search-results").getByRole("button").first();
+        await shortcut.hover();
+        await expect.poll(() => shortcut.evaluate(el => el.matches(":hover"))).toBe(true);
+        await verifySearchContrast(shortcut);
+        await page.screenshot({ path: info.outputPath("settings-sheet-desktop-search-" + theme + ".png"), animations: "disabled" });
+      }
+    }
   });
 });

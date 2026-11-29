@@ -158,6 +158,8 @@ describe("Settings workspace search", () => {
     const onPatchSettings = vi.fn(), onOpenChild = vi.fn();
     renderSettings("vi", { onPatchSettings, onOpenChild });
     const search = screen.getByRole("searchbox", { name: "Tìm cài đặt" });
+    fireEvent.focus(search);
+    expect(within(screen.getByTestId("settings-search-results")).getByRole("heading", { name: "Truy cập nhanh" })).toBeTruthy();
     fireEvent.change(search, { target: { value: "bao mat" } });
     const results = within(screen.getByTestId("settings-search-results"));
     expect(results.getByText("Xác thực 2 lớp")).toBeTruthy();
@@ -165,9 +167,13 @@ describe("Settings workspace search", () => {
     fireEvent.click(results.getByRole("button", { name: /Xác thực 2 lớp/ }));
     expect(onOpenChild.mock.calls).toEqual([["mfa"]]);
     expect(onPatchSettings).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("settings-search-results")).toBeNull();
+    fireEvent.focus(search);
     fireEvent.change(search, { target: { value: "khongco123" } });
-    expect(results.getByText(/Không tìm thấy/)).toBeTruthy();
+    expect(within(screen.getByTestId("settings-search-results")).getByText(/Không tìm thấy/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Xóa tìm kiếm" }));
+    expect(within(screen.getByTestId("settings-search-results")).getByRole("heading", { name: "Truy cập nhanh" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Hủy$/ }));
     expect(screen.queryByTestId("settings-search-results")).toBeNull();
     expect(screen.getByTestId("settings-status-center")).toBeTruthy();
   });
@@ -180,5 +186,21 @@ describe("Settings workspace search", () => {
   it("does not expose search actions in recovery read-only mode", () => {
     renderSettings("de", { readOnly: true });
     expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
+describe("Focused settings search", () => {
+  it("ranks exact labels first, tolerates a one-letter typo and cancels to the original group", () => {
+    renderSettings("de");
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Einstellungsbereiche" })).getByRole("button", { name: "Daten" }));
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "Passwort" } });
+    expect(within(screen.getByTestId("settings-search-results")).getAllByRole("button")[0].textContent).toMatch(/^Passwort/);
+    fireEvent.change(search, { target: { value: "Passwrot" } });
+    expect(within(screen.getByTestId("settings-search-results")).getByRole("button", { name: /Passwort/ })).toBeTruthy();
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(screen.queryByTestId("settings-search-results")).toBeNull();
+    expect(screen.getByRole("heading", { name: "DATEN" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "PLAN" })).toBeNull();
   });
 });
