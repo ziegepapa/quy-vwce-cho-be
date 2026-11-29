@@ -69,8 +69,12 @@ for (const variant of cases) {
     const close = de ? "Schließen" : "Đóng";
     if (!baseline) {
       const search = page.getByRole("searchbox");
-      await search.fill("mfa");
+      await search.tap();
       const results = page.getByTestId("settings-search-results");
+      await expect(results.getByRole("heading", { name: de ? "Schnellzugriff" : "Truy cập nhanh" })).toBeVisible();
+      await expect(page.locator(".bottom-dock")).not.toBeVisible();
+      await page.screenshot({ path: info.outputPath("settings-sheet-search-idle.png"), animations: "disabled" });
+      await search.fill("mfa");
       await expect(results.getByRole("button", { name: de ? /Zwei-Faktor-Auth/ : /Xác thực 2 lớp/ })).toBeVisible();
       await expect(page.locator('[data-settings-group="plan"]')).toBeHidden();
       await page.screenshot({ path: info.outputPath("settings-sheet-search.png"), animations: "disabled" });
@@ -78,7 +82,15 @@ for (const variant of cases) {
       const child = page.locator(".settings-child-sheet");
       await verifySheet(page, child, child.locator(".settings-child-primary"));
       await child.getByRole("button", { name: close, exact: true }).tap();
+      await expect(results).toHaveCount(0);
+      await expect(search).toHaveValue("");
+      await expect(page.locator(".bottom-dock")).toBeVisible();
+      await search.tap();
+      await search.fill("noresult1234");
+      await expect(results.getByText(de ? "Keine passende Einstellung" : "Không tìm thấy cài đặt", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: de ? "Suche löschen" : "Xóa tìm kiếm" }).tap();
+      await expect(results.getByRole("heading", { name: de ? "Schnellzugriff" : "Truy cập nhanh" })).toBeVisible();
+      await page.getByRole("button", { name: de ? "Abbrechen" : "Hủy", exact: true }).tap();
       await expect(results).toHaveCount(0);
       await expect(center).toBeVisible();
     }

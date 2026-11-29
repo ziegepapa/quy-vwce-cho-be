@@ -710,3 +710,31 @@
   .mwj-layout .set2.set2-workspace { gap: 16px; }
   .set2-workspace .set2-plan-grid > .set2-row:nth-child(n+3) { min-height: 108px; display: grid; align-content: center; }
 }
+
+
+/* Focused search is part of Vault navigation, not a second dashboard. */
+.set2-search-v2 .set2-search-toolbar { display: flex; align-items: center; gap: 8px; margin: 0; min-width: 0; }
+.set2-search-v2 .set2-search-field { flex: 1; min-width: 0; padding: 0 10px; border-radius: 12px; background: var(--surface-sunken); }
+.set2-search-v2 .set2-search-field input { min-height: 46px; font-size: 16px; }
+.set2-search-v2 .set2-search-field button { width: 36px; height: 44px; }
+.set2-search-v2 .set2-search-cancel { flex: none; min-height: 44px; padding: 0 5px; border: 0; border-radius: 8px; background: transparent; color: var(--primary-600); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.set2-search-v2 .set2-search-cancel:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.mwj-layout .set2.set2-search-v2.is-searching, .set2.set2-search-v2.is-searching { grid-template-columns: minmax(0,1fr); align-content: start; gap: 10px; }
+.set2-search-v2.is-searching .set2-intro p { display: none; }
+.set2-search-v2 .set2-search-results { padding: 12px 0 0; margin: 0; border: 0; background: transparent; border-radius: 0; }
+.set2-search-v2 .set2-search-results h2 { font-size: 16px; font-weight: 740; color: var(--text-primary); margin: 6px 0 3px; }
+.set2-search-v2 .set2-search-results > p { margin: 0 0 10px; }
+.set2-search-v2 .set2-search-result { min-height: 61px; padding: 9px 10px; background: var(--surface-raised); border: 1px solid var(--border-subtle); border-radius: 0; }
+.set2-search-v2 .set2-search-result:first-of-type { border-radius: 14px 14px 0 0; }
+.set2-search-v2 .set2-search-result:last-of-type { border-radius: 0 0 14px 14px; }
+.set2-search-v2 .set2-search-result:only-of-type { border-radius: 14px; }
+.set2-search-v2 .set2-search-result + .set2-search-result { border-top: 0; }
+.set2-search-v2 .set2-search-result:active { background: var(--surface-sunken); }
+.set2-search-v2 .set2-search-result small { line-height: 1.35; overflow-wrap: anywhere; }
+.set2-search-v2 .set2-search-empty { display: grid; justify-items: center; gap: 8px; padding: 24px 12px; text-align: center; color: var(--text-primary); }
+.set2-search-v2 .set2-search-empty > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-sunken); color: var(--text-secondary); }
+.set2-search-v2 .set2-search-empty p { max-width: 280px; line-height: 1.5; }
+html.vault-settings-search-open .bottom-dock { display: none !important; }
+@media (min-width: 710px) {
+  .mwj-layout .set2.set2-search-v2.is-searching { max-width: 680px; }
+}
