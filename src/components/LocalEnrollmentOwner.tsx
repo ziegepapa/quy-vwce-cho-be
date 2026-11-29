@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { enrollmentRequest, enrollmentUuid, localEnrollmentEnabled } from "../lib/mu4SharedReader";
+import { enrollmentRequest, enrollmentUuid, localEnrollmentEnabled, hostedFamilyRelease, familyRestEndpoint } from "../lib/mu4SharedReader";
 import type { AppLocale } from "../lib/locale";
 import "../styles/mu3-members.css";
 
 type Entry = { member_user_id: string; role: "member"; status: "invited" | "pending" | "active" };
-const endpoint = "http://127.0.0.1:54321/rest/v1/vault_memberships";
+const endpoint = familyRestEndpoint + "vault_memberships";
 export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:string;token:string;locale:AppLocale}) {
   const de=locale==="de";
   const [entries,setEntries]=useState<Entry[]|null>(null);
@@ -44,7 +44,7 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
   }
   if(!localEnrollmentEnabled)return null;
   return <section className="mu3-panel" aria-label={de?"Familienfreigabe":"Chia sẻ gia đình"}>
-    <header><span className="mu3-kicker">{de?"Lokaler Test · keine echten Einladungen":"Thử nghiệm local · không gửi lời mời thật"}</span><h2>{de?"Familienfreigabe":"Chia sẻ gia đình"}</h2><p>{de?"Ein Familienmitglied mit bestätigtem Konto kann nach eigener Zustimmung nur lesen.":"Một thành viên có tài khoản đã xác minh chỉ được xem sau khi tự chấp nhận."}</p></header>
+    <header><span className="mu3-kicker">{hostedFamilyRelease?(de?"Geschützte Familienfreigabe":"Chia sẻ gia đình bảo mật"):(de?"Lokaler Test · keine echten Einladungen":"Thử nghiệm local · không gửi lời mời thật")}</span><h2>{de?"Familienfreigabe":"Chia sẻ gia đình"}</h2><p>{de?"Ein Familienmitglied mit bestätigtem Konto kann nach eigener Zustimmung nur lesen.":"Một thành viên có tài khoản đã xác minh chỉ được xem sau khi tự chấp nhận."}</p></header>
     <label htmlFor="family-own-id">{de?"Meine Konto-ID":"ID tài khoản của tôi"}</label><input id="family-own-id" value={ownerId} readOnly />
     {error?<p role="alert">{de?"Aktion nicht bestätigt. Bitte erneut laden.":"Chưa xác nhận thao tác. Hãy tải lại."}</p>:null}
     <button type="button" disabled={busy} onClick={()=>setReload(n=>n+1)}>{de?"Erneut laden":"Tải lại"}</button>

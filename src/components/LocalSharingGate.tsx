@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "../lib/auth";
 import { useLocale } from "../lib/locale";
-import { enrollmentRequest, resolveMemberScope, type MemberScope } from "../lib/mu4SharedReader";
+import { enrollmentRequest, resolveMemberScope, familyReleaseMode, hostedFamilyRelease, type MemberScope } from "../lib/mu4SharedReader";
 import AuthPage from "../pages/Auth";
 import SharedMemberVault from "./SharedMemberVault";
-const OWNER_BINDING = "mu4-local-owner-binding";
+const OWNER_BINDING = hostedFamilyRelease ? "vault-family-hosted-owner-binding-v1" : "mu4-local-owner-binding";
 type Resolved = { token:string; scope:MemberScope };
 export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   const auth=useAuth(), {locale}=useLocale();
@@ -60,5 +60,5 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
     <button type="button" disabled={accepting} onClick={()=>{setAcceptFailed(false);setAttempt(n=>n+1);}}>{de?"Erneut prüfen":"Kiểm tra lại"}</button>
     <button type="button" disabled={accepting} onClick={()=>void logout()}>{de?"Abmelden":"Đăng xuất"}</button>
   </section></main>;
-  return <main className="mu4-shell"><section className="mu4-card" role="status"><h1>{de?"Vault-Zugriff":"Quyền truy cập quỹ"}</h1><p>{resolved?.kind==="locked"?(de?"Kein freigegebener Zugriff. Verwenden Sie ein separates Browserprofil für einen anderen Eigentümer.":"Không có quyền chia sẻ. Dùng hồ sơ trình duyệt riêng cho chủ quỹ khác."):(de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…")}</p><button type="button" disabled={logoutPending} onClick={()=>setAttempt(n=>n+1)}>{de?"Erneut prüfen":"Kiểm tra lại"}</button><button type="button" disabled={logoutPending} onClick={()=>void logout()}>{de?"Abmelden":"Đăng xuất"}</button></section></main>;
+  return <main className="mu4-shell"><section className="mu4-card" role="status"><h1>{de?"Vault-Zugriff":"Quyền truy cập quỹ"}</h1><p>{resolved?.kind==="locked"?(de?"Kein freigegebener Zugriff. Verwenden Sie ein separates Browserprofil für einen anderen Eigentümer.":"Không có quyền chia sẻ. Dùng hồ sơ trình duyệt riêng cho chủ quỹ khác."):(de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…")}</p>{familyReleaseMode&&resolved?.kind==="locked"?<><label htmlFor="family-waiting-id">{de?"Meine Konto-ID":"ID tài khoản của tôi"}</label><input id="family-waiting-id" value={session.user.id} readOnly/></>:null}<button type="button" disabled={logoutPending} onClick={()=>setAttempt(n=>n+1)}>{de?"Erneut prüfen":"Kiểm tra lại"}</button><button type="button" disabled={logoutPending} onClick={()=>void logout()}>{de?"Abmelden":"Đăng xuất"}</button></section></main>;
 }
