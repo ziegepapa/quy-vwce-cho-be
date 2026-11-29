@@ -67,6 +67,32 @@ for (const variant of cases) {
     }
     await page.screenshot({ path: info.outputPath(baseline ? "settings-sheet-overview-before.png" : "settings-sheet-overview-after.png"), animations: "disabled", fullPage: true });
     const close = de ? "Schließen" : "Đóng";
+    if (!baseline) {
+      const account = center.getByTestId("settings-status-action-account");
+      await account.tap();
+      const accountDialog = page.getByRole("dialog", { name: de ? "Vault-Konto" : "Tài khoản Vault" });
+      await expect(accountDialog).toBeVisible();
+      await accountDialog.getByRole("button", { name: close, exact: true }).tap();
+      await center.getByTestId("settings-status-action-sync").tap();
+      const syncDialog = page.getByRole("dialog", { name: de ? "Synchronisierung" : "Đồng bộ" });
+      await expect(syncDialog).toBeVisible();
+      await syncDialog.getByRole("button", { name: close, exact: true }).tap();
+      for (const id of ["mfa", "backup"]) {
+        await center.getByTestId("settings-status-action-" + id).tap();
+        const child = page.locator(".settings-child-sheet");
+        await verifySheet(page, child, child.locator(".settings-child-primary"));
+        await child.getByRole("button", { name: close, exact: true }).tap();
+        await expect(child).toHaveCount(0);
+      }
+      await center.getByTestId("settings-status-priority").tap();
+      const priorityChild = page.locator(".settings-child-sheet");
+      await verifySheet(page, priorityChild, priorityChild.locator(".settings-child-primary"));
+      await priorityChild.getByRole("button", { name: close, exact: true }).tap();
+      await expect(priorityChild).toHaveCount(0);
+      await expect(center.getByTestId("settings-status-action-account")).toBeVisible();
+      await center.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath("settings-status-actions.png"), animations: "disabled" });
+    }
     for (const [row, title, id] of [
       [de ? "Passwort" : "Mật khẩu", de ? "Passwort ändern" : "Đổi mật khẩu", "change"],
       [de ? "Wiederherstellungslink" : "Link khôi phục", de ? "Passwort vergessen" : "Quên mật khẩu", "reset"],

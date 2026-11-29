@@ -29,6 +29,8 @@ const syncMocks = vi.hoisted(() => ({
 }));
 const authMocks = vi.hoisted(() => ({
   user: null as { id: string; email: string; last_sign_in_at?: string } | null,
+  ready: false,
+  mfaReady: false,
   resetPassword: vi.fn(),
   startMfaEnrollment: vi.fn(),
   verifyMfaEnrollment: vi.fn(),
@@ -37,7 +39,7 @@ const authMocks = vi.hoisted(() => ({
 vi.mock("../lib/db", () => dbMocks);
 vi.mock("../lib/sync/engine", () => syncMocks);
 vi.mock("../lib/auth", () => ({
-  useAuth: () => ({ user: authMocks.user, mfaEnrolled: false, resetPassword: authMocks.resetPassword, startMfaEnrollment: authMocks.startMfaEnrollment, verifyMfaEnrollment: authMocks.verifyMfaEnrollment }),
+  useAuth: () => ({ user: authMocks.user, ready: authMocks.ready, mfaReady: authMocks.mfaReady, mfaEnrolled: false, resetPassword: authMocks.resetPassword, startMfaEnrollment: authMocks.startMfaEnrollment, verifyMfaEnrollment: authMocks.verifyMfaEnrollment }),
 }));
 vi.mock("../lib/recoveryReadOnly", () => ({
   useRecoveryReadOnly: () => ({ readOnly: false, showBlocked: vi.fn() }),
@@ -93,6 +95,8 @@ function renderGermanSettings(path = "/settings") {
 beforeEach(() => {
   vi.clearAllMocks();
   authMocks.user = null;
+  authMocks.ready = false;
+  authMocks.mfaReady = false;
   dbMocks.getSettings.mockResolvedValue(loadedSettings());
   dbMocks.countLocalData.mockResolvedValue({ settings: 1, goals: 0, transactions: 0, annualChecklists: 0, monthlySnapshots: 0, quotes: 0 });
   dbMocks.db.appMetadata.get.mockResolvedValue({ lastBackupAt: "" });
@@ -305,6 +309,19 @@ describe("German Settings and mobile Advanced hierarchy", () => {
     fireEvent.click(mfaDialog.querySelector("button.settings-child-primary") as HTMLButtonElement);
     await waitFor(() => expect(authMocks.startMfaEnrollment).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+
+  it("opens MFA from the signed-in Vault priority without starting enrollment", async () => {
+    authMocks.user = { id: "synthetic-status", email: "status@example.invalid" };
+    authMocks.ready = true;
+    authMocks.mfaReady = true;
+    renderSettings();
+    const priority = await screen.findByTestId("settings-status-priority");
+    expect(priority.textContent).toContain("Thiết lập bảo vệ tài khoản");
+    fireEvent.click(priority);
+    const dialog = await screen.findByRole("dialog", { name: "MFA / TOTP" });
+    expect(dialog.querySelector("button.settings-child-primary")).toBeTruthy();
+    expect(authMocks.startMfaEnrollment).not.toHaveBeenCalled();
   });
 
   it("opens the durable Data tab for the legacy tab=data deep link used by Sync conflict navigation", async () => {

@@ -135,3 +135,20 @@ describe("Settings control hub navigation", () => {
     expect(onPatchSettings).not.toHaveBeenCalled();
   });
 });
+
+describe("Actionable Vault status tiles", () => {
+  it("opens account and sync details and routes security and backup to the existing child views", () => {
+    const onOpenChild = vi.fn();
+    renderSettings("vi", { accountReady: true, signedIn: true, mfaReady: true, online: true, mfaEnrolled: false, syncState: "synced", syncSummaryLabel: "Đã đồng bộ", backupAt: null, onOpenChild });
+    fireEvent.click(screen.getByTestId("settings-status-action-account"));
+    expect(screen.getByRole("dialog", { name: "Tài khoản Vault" })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Đóng" }));
+    fireEvent.click(screen.getByTestId("settings-status-action-sync"));
+    expect(screen.getByRole("dialog", { name: "Đồng bộ" })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Đóng" }));
+    fireEvent.click(screen.getByTestId("settings-status-action-mfa"));
+    fireEvent.click(screen.getByTestId("settings-status-action-backup"));
+    fireEvent.click(screen.getByTestId("settings-status-priority"));
+    expect(onOpenChild.mock.calls).toEqual([["mfa"], ["backup"], ["mfa"]]);
+  });
+});

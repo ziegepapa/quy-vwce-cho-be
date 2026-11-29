@@ -593,3 +593,58 @@
   .set2-control-hub .set2-status-grid > div:nth-child(2) { border-top: 0; }
   .set2-control-hub .set2-area-nav button { font-size: 13px; }
 }
+
+
+/* Actionable Vault health dashboard — all four tiles have visible affordance.
+   Read-only mode uses static cards, not inert-looking buttons. */
+.set2-control-hub .set2-hero { padding: 12px; border-radius: 22px; background: var(--surface-raised); }
+.set2-control-hub .set2-overview { padding-top: 12px; }
+.set2-control-hub .set2-overview h2 { font-size: 14px; color: var(--text-primary); font-weight: 740; letter-spacing: -.01em; margin-bottom: 10px; }
+.set2-control-hub .set2-status-grid.set2-status-actions {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 0;
+}
+.set2-control-hub .set2-status-grid.set2-status-actions > .set2-status-card {
+  position: relative; display: grid; grid-template-columns: minmax(0,1fr) 14px;
+  grid-template-rows: auto auto; align-content: start; align-items: start; gap: 8px 4px;
+  min-width: 0; min-height: 106px; width: 100%; padding: 10px;
+  border: 1px solid var(--border-subtle); border-radius: 15px; background: var(--surface-sunken);
+  color: var(--text-primary); text-align: left; font: inherit; box-sizing: border-box;
+}
+.set2-control-hub button.set2-status-card { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.set2-control-hub .set2-status-card > .set2-status-icon {
+  grid-column: 1; grid-row: 1; width: 28px; height: 28px; border-radius: 9px;
+}
+.set2-control-hub .set2-status-card > svg {
+  grid-column: 2; grid-row: 1; align-self: center; color: var(--text-secondary); width: 14px; height: 14px; pointer-events: none;
+}
+.set2-control-hub .set2-status-copy { grid-column: 1 / -1; grid-row: 2; min-width: 0; display: grid; gap: 4px; }
+.set2-control-hub .set2-status-label { font-size: 11px; line-height: 1.3; color: var(--text-secondary); overflow-wrap: anywhere; }
+.set2-control-hub .set2-status-copy strong { font-size: 13px; line-height: 1.35; font-weight: 690; overflow-wrap: anywhere; }
+.set2-control-hub .set2-status-card[data-tone="attention"] { border-color: color-mix(in srgb,var(--warning-600) 27%,var(--border-subtle)); }
+.set2-control-hub button.set2-status-card:active { background: var(--primary-050); }
+.set2-control-hub button.set2-status-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.set2-control-hub .set2-priority {
+  display: grid; grid-template-columns: 32px minmax(0,1fr) 18px; align-items: center;
+  min-height: 58px; gap: 10px; padding: 10px; border-radius: 15px; cursor: pointer; touch-action: manipulation;
+}
+.set2-control-hub .set2-priority .set2-priority-icon {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  background: var(--surface-raised); color: var(--primary-600);
+}
+.set2-control-hub .set2-priority .set2-priority-icon svg { width: 19px; height: 19px; }
+.set2-control-hub .set2-priority .set2-priority-copy { display: grid; gap: 3px; }
+.set2-account-detail { display: grid; gap: 10px; margin-bottom: 12px; }
+.set2-account-detail > div { display: flex; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 12px; color: var(--text-primary); font-size: 13px; }
+.set2-account-detail > div > span, .set2-account-detail p { color: var(--text-secondary); font-size: 13px; }
+.set2-account-detail > div > strong { text-align: right; overflow-wrap: anywhere; }
+.set2-account-detail p { margin: 2px 0; line-height: 1.45; }
+@media (max-width: 360px) {
+  .set2-control-hub .set2-status-grid.set2-status-actions > .set2-status-card { min-height: 108px; padding: 9px; }
+  .set2-control-hub .set2-status-copy strong { font-size: 12px; }
+}
+@media (min-width: 710px) {
+  .set2-control-hub .set2-status-grid.set2-status-actions { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (hover: hover) {
+  .set2-control-hub button.set2-status-card:hover { border-color: var(--primary-600); background: var(--primary-050); }
+}
