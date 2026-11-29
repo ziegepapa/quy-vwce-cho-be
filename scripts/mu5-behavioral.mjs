@@ -343,6 +343,13 @@ try {
   const accepts=await Promise.all([releaseEnroll(member.token,"accept",owner.id,renewed.data),releaseEnroll(member.token,"accept",owner.id,renewed.data)]);
   check(accepts.every(x=>x.status===200&&x.data===renewed.data),"release concurrent acceptance idempotence");
   rows(await releaseRead(member.token),1,"release accepted projection");
+  // This is a synthetic local Auth session only. Expiry or session removal
+  // must invalidate the old JWT at the projection and consent boundary.
+  fixture("update auth.sessions set not_after=now()-interval '1 second' where user_id='"+member.id+"';");
+  denied(await releaseRead(member.token),"release expired session denies existing JWT");
+  denied(await releaseEnroll(member.token,"accept",owner.id,renewed.data),"release expired session denies consent");
+  fixture("update auth.sessions set not_after=null where user_id='"+member.id+"';");
+  rows(await releaseRead(member.token),1,"release verified session restored for fixture");
   for(const table of tables) rows(await request(member.token,table,{filter:scope(owner)}),0,"release raw "+table+" denied");
   await verifyMemberDenied(owner,member,"release");
   await unchanged(owner,"release");
