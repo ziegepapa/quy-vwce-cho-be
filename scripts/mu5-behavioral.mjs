@@ -305,7 +305,17 @@ try {
   }
   // Fresh forward-only release rehearsal: no raw shared policies, no active pair at install.
   sqlFile("scripts/mu6-release-reset-disposable.sql");
-  sqlFile("scripts/mu6-release-schema-candidate.sql");
+  // PG17 rehearses the exact manual hosted install on the matching local baseline.
+  // The disposable runner already refuses all non-loopback API/DB targets.
+  const hostedRehearsal=String(evidence.postgresMajor)==="17";
+  if(hostedRehearsal){
+    const localCore=readFileSync("scripts/mu6-release-schema-candidate.sql","utf8").split("create schema mu2_private;")[1];
+    const hostedCore=readFileSync("supabase/ops/family-release-install.sql","utf8").split("create schema mu2_private;")[1];
+    check(Boolean(localCore)&&localCore===hostedCore,"release hosted and local SQL core identical");
+    fixture("grant truncate on public.profiles,public.app_settings,public.goals,public.transactions,public.annual_checklists,public.monthly_snapshots to anon,authenticated;");
+    sqlFile("supabase/ops/family-release-install.sql");
+    record("release exact manual hosted install rehearsed on disposable PG17");
+  } else sqlFile("scripts/mu6-release-schema-candidate.sql");
   // The release intentionally grants no service-role access to memberships.
   let releaseReady=false;
   for(let i=0;i<30;i++){
@@ -370,7 +380,7 @@ try {
   fixture("update mu2_private.family_release set enabled=true;");
   rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"release owner revokes");
   denied(await releaseRead(member.token),"release revoked projection denied");
-  sqlFile("scripts/mu6-release-shutdown-candidate.sql");
+  sqlFile(hostedRehearsal?"supabase/ops/family-release-shutdown.sql":"scripts/mu6-release-shutdown-candidate.sql");
   denied(await releaseRead(member.token),"release shutdown denies projection");
   await unchanged(owner,"release shutdown");
   await ownerCrud(owner,"release shutdown");

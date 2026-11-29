@@ -19,6 +19,15 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   useEffect(()=>{setAcceptFailed(false);},[session?.user.id]);
   useEffect(()=>{
     if(!session||!auth.vaultReady||!auth.ready){setResult(null);return;}
+    // A previously server-verified owner may keep the existing local vault
+    // offline on this device. Never use this binding for a different account
+    // or fall back to it on an online authorization failure.
+    if(familyReleaseMode&&!navigator.onLine){
+      let bound=false;
+      try{bound=localStorage.getItem(OWNER_BINDING)===session.user.id;}catch{/* fail closed */}
+      setResult({token:session.access_token,scope:{kind:bound?"owner":"locked"}});
+      return;
+    }
     const controller=new AbortController();
     const timeout=setTimeout(()=>{controller.abort();setResult({token:session.access_token,scope:{kind:"locked"}});},12000);
     setResult(null);
