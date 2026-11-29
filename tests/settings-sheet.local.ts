@@ -56,6 +56,7 @@ for (const variant of cases) {
     await start.click();
     await expect(page.locator(".ovb2")).toBeVisible();
     await page.goto("./#/settings");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", variant.theme);
     await expect(page.locator(".set2")).toBeVisible();
     const center = page.getByTestId("settings-status-center");
     if (baseline) await expect(center).toHaveCount(0);
@@ -179,7 +180,7 @@ for (const variant of cases) {
 test.describe("desktop Settings overview", () => {
   test.use({ isMobile: false, hasTouch: false, viewport: { width: 1440, height: 900 } });
   test("local status, groups and no horizontal overflow", async ({ page }, info) => {
-    await page.addInitScript(() => { localStorage.setItem("vwce-locale", "de"); localStorage.setItem("vwce-theme", "light"); });
+    await page.addInitScript(() => { localStorage.setItem("vwce-locale", "de"); if (!localStorage.getItem("vwce-theme")) localStorage.setItem("vwce-theme", "light"); });
     await page.goto("./");
     await page.getByRole("button", { name: "Starten", exact: true }).click();
     await expect(page.locator(".ovb2")).toBeVisible();
@@ -199,6 +200,7 @@ test.describe("desktop Settings overview", () => {
       for (const theme of ["light", "dark", "premium"]) {
         await page.evaluate(value => localStorage.setItem("vwce-theme", value), theme);
         await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         const search = page.getByRole("searchbox");
         await search.click();
         const shortcut = page.getByTestId("settings-search-results").getByRole("button").first();
