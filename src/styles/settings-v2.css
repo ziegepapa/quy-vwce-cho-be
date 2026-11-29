@@ -228,9 +228,6 @@
   letter-spacing: -.04em;
   line-height: 1.12;
 }
-.set2-profile {
-  margin-bottom: 3px;
-}
 
 .set2-group > .set2-row + .set2-row,
 .set2-group > .set2-row + .set2-legacy-item,
@@ -300,7 +297,6 @@
 .set2-priority {
   justify-content: space-between;
   width: 100%;
-  margin-top: 12px;
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
   text-align: left;
@@ -632,9 +628,7 @@
   background: transparent;
 }
 .set2-workspace .set2-search-field button svg { width: 18px; height: 18px; }
-.set2-workspace .set2-search-results {
-  margin-top: 8px;
-}
+
 .set2-workspace .set2-search-results p { margin: 5px 0 10px; font-size: 12px; color: var(--text-secondary); }
 .set2-workspace .set2-search-result {
   display: grid;

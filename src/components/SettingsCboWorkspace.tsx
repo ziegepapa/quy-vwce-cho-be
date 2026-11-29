@@ -257,13 +257,11 @@ function normalizeSearch(value: string): string {
 // substitution or adjacent transposition only for longer individual words.
 function nearSearchWord(a: string, b: string): boolean {
   if (a.length < 5 || b.length < 4 || Math.abs(a.length - b.length) > 1) return false;
-  if (a.length === b.length) {
-    const differences = [...a].map((c, i) => c !== b[i] ? i : -1).filter(i => i >= 0);
-    return differences.length === 1 || (differences.length === 2 && differences[1] === differences[0] + 1 && a[differences[0]] === b[differences[1]] && a[differences[1]] === b[differences[0]]);
-  }
-  const [longer, shorter] = a.length > b.length ? [a, b] : [b, a];
-  for (let i = 0; i < longer.length; i++) if (longer.slice(0, i) + longer.slice(i + 1) === shorter) return true;
-  return false;
+  if (a.length < b.length) [a, b] = [b, a];
+  let i = 0;
+  while (i < b.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.slice(i + 1) === b.slice(i);
+  return i < a.length && (a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)));
 }
 
 function searchScore(query: string, label: string, aliases: string): number {
