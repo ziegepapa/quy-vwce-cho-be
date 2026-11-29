@@ -251,6 +251,45 @@ try {
   const revoked=await projection(member.token,"transactions");
   check(revoked.status===403 && revoked.data?.code==="42501","projection revoked same JWT denied");
   await unchanged(owner,"projection");
+  // Consent milestone: replace fixture-only activation with verified two-party enrollment.
+  sqlFile("scripts/mu6-enrollment-candidate.sql");
+  const enroll=(token,action,peer,invitation=null)=>request(token,"rpc/vault_enrollment",{method:"POST",body:{p_action:action,p_peer:peer,p_invitation:invitation}});
+  let invite;
+  for(let i=0;i<30;i++){
+    invite=await enroll(owner.token,"invite",member.id);
+    if(invite.data?.code!=="PGRST202") break;
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  check(invite.status===200 && typeof invite.data==="string","consent verified owner invitation");
+  const invitation=invite.data;
+  check((await enroll(owner.token,"invite",member.id)).data===invitation,"consent idempotent invitation retry");
+  denied(await enroll(owner.token,"invite",owner.id),"consent no self invite");
+  denied(await enroll(owner.token,"invite",stranger.id),"consent one live recipient");
+  anonymousDenied(await enroll(anon,"accept",owner.id,invitation),"consent anonymous denied");
+  denied(await enroll(stranger.token,"accept",owner.id,invitation),"consent unrelated recipient denied");
+  denied(await enroll(member.token,"accept",owner.id,randomUUID()),"consent wrong invitation denied");
+  denied(await enroll(owner.token,"accept",member.id,invitation),"consent owner cannot accept for recipient");
+  denied(await request(service,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"active",activated_at:new Date().toISOString()}}),"consent fixture service activation removed");
+  denied(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"active"}}),"consent owner raw activation denied");
+  denied(await projection(member.token,"transactions"),"consent invitation grants no read");
+  const accepted=await enroll(member.token,"accept",owner.id,invitation);
+  check(accepted.status===200 && accepted.data===invitation,"consent recipient accepts");
+  check((await enroll(member.token,"accept",owner.id,invitation)).data===invitation,"consent acceptance retry idempotent");
+  rows(await projection(member.token,"transactions"),1,"consent active projection");
+  await verifyMemberDenied(owner,member,"consent");
+  rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"consent owner revokes");
+  denied(await projection(member.token,"transactions"),"consent same JWT loses read");
+  denied(await enroll(member.token,"accept",owner.id,invitation),"consent revoked invitation cannot replay");
+  for(let i=0;i<2;i++){
+    const newer=await enroll(owner.token,"invite",member.id);
+    check(newer.status===200 && newer.data!==invitation,"consent fresh invitation "+i);
+    denied(await enroll(member.token,"accept",owner.id,invitation),"consent previous invitation invalid "+i);
+    rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"consent cancel invitation "+i);
+  }
+  check((await enroll(owner.token,"invite",member.id)).status===429,"consent invitation rate limit");
+  await unchanged(owner,"consent");
+  sqlFile("scripts/mu6-enrollment-rollback-candidate.sql");
+  record("consent rollback closes enrollment without broad grants");
   sqlFile("scripts/mu5-projection-rollback-candidate.sql");
   record("projection removed without reopening raw shared access");
   sqlFile("scripts/mu2-rollback-candidate.sql");
