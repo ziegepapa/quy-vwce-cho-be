@@ -73,6 +73,21 @@ for (const variant of cases) {
       const results = page.getByTestId("settings-search-results");
       await expect(results.getByRole("heading", { name: de ? "Schnellzugriff" : "Truy cập nhanh" })).toBeVisible();
       await expect(page.locator(".bottom-dock")).not.toBeVisible();
+      if (de) await expect(search).toHaveAttribute("placeholder", "Suchen");
+      const shortcut = results.getByRole("button").first();
+      if (info.project.name.includes("chromium")) {
+        await shortcut.hover();
+        const contrastState = await shortcut.evaluate(el => {
+          const probe = document.createElement("span");
+          probe.style.backgroundColor = "var(--surface-sunken)";
+          probe.style.color = "var(--text-primary)";
+          el.appendChild(probe);
+          const a = getComputedStyle(el), b = getComputedStyle(probe);
+          const matches = a.backgroundColor === b.backgroundColor && a.color === b.color;
+          probe.remove(); return matches;
+        });
+        expect(contrastState).toBe(true);
+      }
       await page.screenshot({ path: info.outputPath("settings-sheet-search-idle.png"), animations: "disabled" });
       await search.fill("mfa");
       await expect(results.getByRole("button", { name: de ? /Zwei-Faktor-Auth/ : /Xác thực 2 lớp/ })).toBeVisible();

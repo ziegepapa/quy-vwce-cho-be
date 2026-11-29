@@ -695,7 +695,8 @@
 .set2-workspace .set2-search-result:last-of-type { border-radius: 0 0 14px 14px; }
 .set2-workspace .set2-search-result:only-of-type { border-radius: 14px; }
 .set2-workspace .set2-search-result + .set2-search-result { border-top: 0; }
-.set2-workspace .set2-search-result:active { background: var(--surface-sunken); }
+.set2-workspace .set2-search-result:is(:hover,:active,:focus-visible) { background: var(--surface-sunken) !important; color: var(--text-primary) !important; }
+.set2-workspace .set2-search-cancel:is(:hover,:active) { background: transparent !important; color: var(--primary-600) !important; }
 .set2-workspace .set2-search-result small { line-height: 1.35; overflow-wrap: anywhere; }
 .set2-workspace .set2-search-empty { display: grid; justify-items: center; gap: 8px; padding: 24px 12px; text-align: center; color: var(--text-primary); }
 .set2-workspace .set2-search-empty > span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--surface-sunken); color: var(--text-secondary); }
