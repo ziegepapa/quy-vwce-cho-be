@@ -358,34 +358,39 @@ export default function SettingsCboWorkspace(props: Props) {
     : priority === "mfa" ? (de ? "Kontoschutz einrichten" : "Thiết lập bảo vệ tài khoản")
     : (de ? "Lokale Sicherung erstellen" : "Tạo bản sao lưu cục bộ");
 
-  return <div className="set2">
+  return <div className="set2 set2-studio">
     <header className="mwj-page-head mwj-settings-head">
-    <h1 className="set2-title">{copy.title}</h1>
-    <button type="button" className="set2-profile" onClick={() => setSheet("profile")}>
-      <span className="set2-avatar" aria-hidden="true">{avatarInitial}</span>
-      <span className="set2-ptext">
-        <strong>{planName}</strong>
-        <small>{copy.profileSub}</small>
-      </span>
-      <IconChevronRight aria-hidden="true" />
-    </button>
+      <div className="set2-intro">
+        <h1 className="set2-title">{copy.title}</h1>
+        <p>{de ? "Ihr Plan, Ihre Daten, Ihr Gerät." : "Kế hoạch, dữ liệu và thiết bị của bạn."}</p>
+      </div>
     </header>
-    <section className="set2-overview" aria-label={de ? "Gerätestatus" : "Tình trạng thiết bị"} data-testid="settings-status-center">
-      <h2>{de ? "Ihr Vault im Überblick" : "Tổng quan Vault"}</h2>
-      <dl className="set2-status-grid">
-        <div><dt>{de ? "Konto" : "Tài khoản"}</dt><dd>{accountStatus}</dd></div>
-        <div><dt>{de ? "Abgleich" : "Đồng bộ"}</dt><dd>{syncStatus}</dd></div>
-        <div><dt>{de ? "Kontoschutz" : "Bảo vệ tài khoản"}</dt><dd>{securityStatus}</dd></div>
-        <div><dt>{de ? "Letzter lokaler Export" : "Bản xuất cục bộ gần nhất"}</dt><dd>{backupStatus}</dd></div>
-      </dl>
+    <div className="set2-hero">
+      <button type="button" className="set2-profile" onClick={() => setSheet("profile")}>
+        <span className="set2-avatar" aria-hidden="true">{avatarInitial}</span>
+        <span className="set2-ptext">
+          <strong>{planName}</strong>
+          <small>{copy.profileSub}</small>
+        </span>
+        <IconChevronRight aria-hidden="true" />
+      </button>
+      <section className="set2-overview" aria-label={de ? "Gerätestatus" : "Tình trạng thiết bị"} data-testid="settings-status-center">
+        <h2>{de ? "Ihr Vault im Überblick" : "Tổng quan Vault"}</h2>
+        <dl className="set2-status-grid">
+          <div data-tone={props.accountReady && props.signedIn ? "accent" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconLock /></span><dt>{de ? "Konto" : "Tài khoản"}</dt><dd>{accountStatus}</dd></div>
+          <div data-tone={syncNeedsAttention ? "attention" : props.syncState === "synced" ? "positive" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconSync /></span><dt>{de ? "Abgleich" : "Đồng bộ"}</dt><dd>{syncStatus}</dd></div>
+          <div data-tone={props.accountReady && props.signedIn && props.mfaReady ? (props.mfaEnrolled ? "positive" : "attention") : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconShield /></span><dt>{de ? "Kontoschutz" : "Bảo vệ tài khoản"}</dt><dd>{securityStatus}</dd></div>
+          <div data-tone={props.backupAt === null ? "attention" : "neutral"}><span className="set2-status-icon" aria-hidden="true"><IconArchive /></span><dt>{de ? "Letzter lokaler Export" : "Bản xuất cục bộ gần nhất"}</dt><dd>{backupStatus}</dd></div>
+        </dl>
       {priority ? <button type="button" className="set2-priority" onClick={() => {
         if (priority === "sync") setSheet("sync");
         else props.onOpenChild(priority);
       }}><span><small>{de ? "Nächster Schritt" : "Việc nên làm tiếp"}</small><strong>{priorityText}</strong></span><IconChevronRight aria-hidden="true" /></button> : null}
       {props.readOnly ? <p>{de ? "Nur Lesen – Änderungen sind gesperrt." : "Chỉ đọc – không thể thay đổi dữ liệu."}</p> : null}
-    </section>
+      </section>
+    </div>
 
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="plan">
     <h2 className="set2-gtitle">{copy.planGroup}</h2>
     <div className="set2-group">
       <SetRow icon={<IconCash />} label={copy.contribution} value={contribution != null ? money(contribution, props.locale) : "—"} onClick={() => { setPlanFocus("contribution"); setSheet("plan"); }} />
@@ -395,7 +400,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="display">
     <h2 className="set2-gtitle">{copy.displayGroup}</h2>
     <div className="set2-group">
       <button type="button" className="set2-row" onClick={() => setSheet("theme")}>
@@ -415,7 +420,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="data">
     <h2 className="set2-gtitle">{copy.dataGroup}</h2>
     <div className="set2-group">
       <SetRow icon={<IconArchive />} label={copy.backupRestore} onClick={() => setSheet("transfers")} />
@@ -425,7 +430,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="security">
     <h2 className="set2-gtitle">{copy.securityGroup}</h2>
     <div className="set2-group">
       <SetRow icon={<IconLock />} label={copy.passwordRow} onClick={() => props.onOpenChild("password-change")} />
@@ -441,7 +446,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group">
+    <section className="mwj-settings-group" data-settings-group="advanced">
       <h2 className="set2-gtitle">{de ? "ERWEITERT" : "NÂNG CAO"}</h2>
       <div className="set2-group">
         <SetRow icon={<IconSliders />} label={copy.diagnostics} onClick={() => props.onOpenChild("diagnostics")} />
@@ -456,7 +461,7 @@ export default function SettingsCboWorkspace(props: Props) {
     ) : null}
 
     <p className="set2-foot">
-      <span className="set2-saved" role="status">{props.saveLabel || unknown}</span>
+      <span className="set2-saved" data-save-error={props.saveFailed ? "true" : "false"} role="status">{props.saveLabel || unknown}</span>
       {props.appVersion ? <span>{copy.versionLabel} {props.appVersion}</span> : null}
     </p>
 

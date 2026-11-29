@@ -46,7 +46,12 @@ for (const variant of cases) {
     await expect(page.locator(".set2")).toBeVisible();
     const center = page.getByTestId("settings-status-center");
     if (baseline) await expect(center).toHaveCount(0);
-    else await expect(center).toBeVisible();
+    else {
+      await expect(center).toBeVisible();
+      await expect(page.locator(".set2-hero .set2-profile")).toBeVisible();
+      await expect(center.locator(".set2-status-icon")).toHaveCount(4);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    }
     await page.screenshot({ path: info.outputPath(baseline ? "settings-sheet-overview-before.png" : "settings-sheet-overview-after.png"), animations: "disabled", fullPage: true });
     const close = de ? "Schließen" : "Đóng";
     for (const [row, title, id] of [
