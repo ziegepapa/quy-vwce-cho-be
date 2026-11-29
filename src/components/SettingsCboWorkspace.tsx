@@ -438,7 +438,7 @@ export default function SettingsCboWorkspace(props: Props) {
   };
   const entries: { id: string; area: SettingsArea; label: string; keywords: string; icon: ReactNode; open: () => void }[] = [
     { id: "profile", area: "all", label: copy.profile, keywords: "ho so ten be family profil name kind", icon: <IconLock />, open: () => setSheet("profile") },
-    { id: "contribution", area: "plan", label: copy.contribution, keywords: "sparplan rate beitrag monatlich contribution tiet kiem 120 gop hang thang", icon: <IconCash />, open: () => { setPlanFocus("contribution"); setSheet("plan"); } },
+    { id: "contribution", area: "plan", label: copy.contribution, keywords: "sparplan rate beitrag monatlich contribution tiet kiem gop hang thang", icon: <IconCash />, open: () => { setPlanFocus("contribution"); setSheet("plan"); } },
     { id: "goal", area: "plan", label: copy.goalRow, keywords: "ziel termin datum goal muc tieu nam", icon: <IconGoal />, open: () => { setPlanFocus("goal"); setSheet("plan"); } },
     { id: "simulation", area: "plan", label: copy.simulation, keywords: "mo phong loi suat lam phat rendite inflation prognose", icon: <IconSim />, open: () => { setSimReturn(null); setSheet("simulation"); } },
     { id: "yearplan", area: "plan", label: copy.yearPlanTitle, keywords: "jahresplan ke hoach tung nam annual", icon: <IconArchive />, open: () => { setPlanFocus("yearplan"); setSheet("plan"); } },
@@ -541,11 +541,6 @@ export default function SettingsCboWorkspace(props: Props) {
         <span className="set2-ric" aria-hidden="true"><IconSliders /></span>
         <span className="set2-rtitle">{copy.appearance}</span>
         <span className="set2-rval set2-theme-current">
-          <span className="set2-dots" aria-hidden="true">
-            {themes.map(({ value }) => (
-              <i key={value} style={{ background: THEME_DOT[value] }} className={props.theme === value ? "on" : ""} />
-            ))}
-          </span>
           {themes.find((theme) => theme.value === props.theme)?.label}
         </span>
         <IconChevronRight aria-hidden="true" />
