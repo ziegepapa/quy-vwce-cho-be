@@ -303,6 +303,52 @@ try {
     rows(await request(owner.token, table, { method: "PATCH", filter: scope(owner, id), body: { data: { id, edited: true } } }), 1, "rollback owner " + table + " UPDATE");
     rows(await request(owner.token, table, { method: "DELETE", filter: scope(owner, id) }), 1, "rollback owner " + table + " DELETE");
   }
+  // Fresh forward-only release rehearsal: no raw shared policies, no active pair at install.
+  sqlFile("scripts/mu6-release-reset-disposable.sql");
+  sqlFile("scripts/mu6-release-schema-candidate.sql");
+  await waitForMembershipApi();
+  const releaseEnroll=(token,action,peer,invitation=null)=>request(token,"rpc/vault_enrollment",{method:"POST",body:{p_action:action,p_peer:peer,p_invitation:invitation}});
+  const releaseRead=(token)=>request(token,"rpc/vault_member_projection",{method:"POST",body:{p_owner:owner.id,p_domain:"transactions",p_offset:0,p_limit:500}});
+  let unavailable;
+  for(let i=0;i<30;i++){unavailable=await releaseEnroll(owner.token,"invite",member.id);if(unavailable.data?.code!=="PGRST202")break;await new Promise(resolve=>setTimeout(resolve,500));}
+  denied(unavailable,"release dormant install denies invitations");
+  denied(await releaseRead(member.token),"release dormant install denies projection");
+  const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  assert.ok(uuid.test(owner.id)&&uuid.test(member.id),"synthetic UUIDs");
+  function fixture(sql){
+    execFileSync("docker",["exec","-i","supabase_db_vwce-vault-local-h4h5","psql","-U","supabase_admin","-d","postgres","-X","-v","ON_ERROR_STOP=1"],{input:sql,stdio:["pipe","ignore","pipe"]});
+  }
+  fixture("insert into mu2_private.family_release(owner_id,member_id,enabled) values ('"+owner.id+"','"+member.id+"',false);");
+  denied(await releaseEnroll(owner.token,"invite",member.id),"release disabled pair denies invite");
+  fixture("update mu2_private.family_release set enabled=true;");
+  denied(await releaseEnroll(owner.token,"invite",stranger.id),"release exact recipient only");
+  denied(await releaseEnroll(stranger.token,"invite",member.id),"release exact owner only");
+  const parallel=await Promise.all([releaseEnroll(owner.token,"invite",member.id),releaseEnroll(owner.token,"invite",member.id)]);
+  check(parallel.every(x=>x.status===200&&typeof x.data==="string")&&parallel[0].data===parallel[1].data,"release concurrent invitation idempotence");
+  const oldInvite=parallel[0].data;
+  fixture("update public.vault_memberships set expires_at=now()-interval '1 second';");
+  denied(await releaseEnroll(member.token,"accept",owner.id,oldInvite),"release expired invitation denied");
+  const renewed=await releaseEnroll(owner.token,"invite",member.id);
+  check(renewed.status===200&&typeof renewed.data==="string"&&renewed.data!==oldInvite,"release expired invite can renew");
+  denied(await releaseEnroll(member.token,"accept",owner.id,oldInvite),"release old invitation denied");
+  denied(await releaseRead(member.token),"release consent required before projection");
+  denied(await releaseEnroll(stranger.token,"accept",owner.id,renewed.data),"release third party cannot consent");
+  const accepts=await Promise.all([releaseEnroll(member.token,"accept",owner.id,renewed.data),releaseEnroll(member.token,"accept",owner.id,renewed.data)]);
+  check(accepts.every(x=>x.status===200&&x.data===renewed.data),"release concurrent acceptance idempotence");
+  rows(await releaseRead(member.token),1,"release accepted projection");
+  for(const table of tables) rows(await request(member.token,table,{filter:scope(owner)}),0,"release raw "+table+" denied");
+  await verifyMemberDenied(owner,member,"release");
+  await unchanged(owner,"release");
+  fixture("update mu2_private.family_release set enabled=false;");
+  denied(await releaseRead(member.token),"release kill switch denies existing JWT");
+  denied(await releaseEnroll(member.token,"accept",owner.id,renewed.data),"release kill switch denies consent");
+  fixture("update mu2_private.family_release set enabled=true;");
+  rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"release owner revokes");
+  denied(await releaseRead(member.token),"release revoked projection denied");
+  sqlFile("scripts/mu6-release-shutdown-candidate.sql");
+  denied(await releaseRead(member.token),"release shutdown denies projection");
+  await unchanged(owner,"release shutdown");
+  await ownerCrud(owner,"release shutdown");
   evidence.result = "PASS";
 } catch (error) {
   // Only assertion labels; do not print credentials, raw responses or SQL error content.
