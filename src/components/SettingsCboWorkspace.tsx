@@ -11,6 +11,7 @@ import type { SyncHealthState } from "./syncHealth";
 const CONTRIBUTION_PRESETS = [100, 120, 150, 200, 300] as const;
 
 type CboTab = "general" | "prices" | "data";
+type SettingsArea = "all" | "plan" | "data" | "security" | "display" | "advanced";
 type ChildAction = "password-change" | "password-reset" | "mfa" | "diagnostics" | "backup" | "restore";
 type SettingsSheet = "profile" | "plan" | "simulation" | "theme" | "language" | "prices" | "vall" | "sync" | "transfers" | null;
 type HorizonPhase = "accumulate" | "transition" | "protect" | "use";
@@ -275,6 +276,7 @@ function SetRow({ icon, label, value, onClick, danger }: {
 export default function SettingsCboWorkspace(props: Props) {
   const copy = copyFor(props.locale);
   const [sheet, setSheet] = useState<SettingsSheet>(null);
+  const [area, setArea] = useState<SettingsArea>("all");
   const [planFocus, setPlanFocus] = useState<"contribution" | "goal" | "yearplan" | null>(null);
   const [simReturn, setSimReturn] = useState<SettingsSheet>(null);
   const [deRiskYears, setDeRiskYears] = useState(5);
@@ -358,14 +360,39 @@ export default function SettingsCboWorkspace(props: Props) {
     : priority === "mfa" ? (de ? "Kontoschutz einrichten" : "Thiết lập bảo vệ tài khoản")
     : (de ? "Lokale Sicherung erstellen" : "Tạo bản sao lưu cục bộ");
 
-  return <div className="set2 set2-studio">
+  const areas: { id: SettingsArea; label: string; icon: ReactNode }[] = [
+    { id: "all", label: de ? "Alle" : "Tất cả", icon: <IconSliders /> },
+    { id: "plan", label: copy.plan, icon: <IconGoal /> },
+    { id: "data", label: de ? "Daten" : "Dữ liệu", icon: <IconArchive /> },
+    { id: "security", label: copy.security, icon: <IconShield /> },
+    { id: "display", label: de ? "Anzeige" : "Hiển thị", icon: <IconLanguage /> },
+    { id: "advanced", label: de ? "Erweitert" : "Nâng cao", icon: <IconSliders /> },
+  ];
+  const visible = (id: SettingsArea) => area === "all" || area === id;
+
+  return <div className="set2 set2-studio set2-control-hub">
     <header className="mwj-page-head mwj-settings-head">
       <div className="set2-intro">
         <h1 className="set2-title">{copy.title}</h1>
-        <p>{de ? "Ihr Plan, Ihre Daten, Ihr Gerät." : "Kế hoạch, dữ liệu và thiết bị của bạn."}</p>
+        <p>{de ? "Ihr Vault auf einen Blick verwalten." : "Quản lý quỹ và thiết bị ở một nơi."}</p>
       </div>
     </header>
-    <div className="set2-hero">
+    <nav className="set2-area-nav" aria-label={de ? "Einstellungsbereiche" : "Nhóm cài đặt"}>
+      {areas.map(item => <button key={item.id} type="button" aria-pressed={area === item.id} onClick={() => setArea(item.id)}>
+        <span aria-hidden="true">{item.icon}</span>{item.label}
+      </button>)}
+    </nav>
+    <section className="mwj-settings-group" data-settings-group="plan" hidden={!visible("plan")}>
+    <h2 className="set2-gtitle">{copy.planGroup}</h2>
+    <div className="set2-group set2-plan-grid">
+      <SetRow icon={<IconCash />} label={copy.contribution} value={contribution != null ? money(contribution, props.locale) : "—"} onClick={() => { setPlanFocus("contribution"); setSheet("plan"); }} />
+      <SetRow icon={<IconGoal />} label={copy.goalRow} value={targetYear || "—"} onClick={() => { setPlanFocus("goal"); setSheet("plan"); }} />
+      <SetRow icon={<IconSim />} label={copy.simulation} onClick={() => { setSimReturn(null); setSheet("simulation"); }} />
+      <SetRow icon={<IconArchive />} label={copy.yearPlanTitle} onClick={() => { setPlanFocus("yearplan"); setSheet("plan"); }} />
+    </div>
+
+    </section>
+    <div className="set2-hero" hidden={area !== "all"}>
       <button type="button" className="set2-profile" onClick={() => setSheet("profile")}>
         <span className="set2-avatar" aria-hidden="true">{avatarInitial}</span>
         <span className="set2-ptext">
@@ -390,17 +417,7 @@ export default function SettingsCboWorkspace(props: Props) {
       </section>
     </div>
 
-    <section className="mwj-settings-group" data-settings-group="plan">
-    <h2 className="set2-gtitle">{copy.planGroup}</h2>
-    <div className="set2-group">
-      <SetRow icon={<IconCash />} label={copy.contribution} value={contribution != null ? money(contribution, props.locale) : "—"} onClick={() => { setPlanFocus("contribution"); setSheet("plan"); }} />
-      <SetRow icon={<IconGoal />} label={copy.goalRow} value={targetYear || "—"} onClick={() => { setPlanFocus("goal"); setSheet("plan"); }} />
-      <SetRow icon={<IconSim />} label={copy.simulation} onClick={() => { setSimReturn(null); setSheet("simulation"); }} />
-      <SetRow icon={<IconArchive />} label={copy.yearPlanTitle} onClick={() => { setPlanFocus("yearplan"); setSheet("plan"); }} />
-    </div>
-
-    </section>
-    <section className="mwj-settings-group" data-settings-group="display">
+    <section className="mwj-settings-group" data-settings-group="display" hidden={!visible("display")}>
     <h2 className="set2-gtitle">{copy.displayGroup}</h2>
     <div className="set2-group">
       <button type="button" className="set2-row" onClick={() => setSheet("theme")}>
@@ -420,7 +437,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group" data-settings-group="data">
+    <section className="mwj-settings-group" data-settings-group="data" hidden={!visible("data")}>
     <h2 className="set2-gtitle">{copy.dataGroup}</h2>
     <div className="set2-group">
       <SetRow icon={<IconArchive />} label={copy.backupRestore} onClick={() => setSheet("transfers")} />
@@ -430,7 +447,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group" data-settings-group="security">
+    <section className="mwj-settings-group" data-settings-group="security" hidden={!visible("security")}>
     <h2 className="set2-gtitle">{copy.securityGroup}</h2>
     <div className="set2-group">
       <SetRow icon={<IconLock />} label={copy.passwordRow} onClick={() => props.onOpenChild("password-change")} />
@@ -446,7 +463,7 @@ export default function SettingsCboWorkspace(props: Props) {
     </div>
 
     </section>
-    <section className="mwj-settings-group" data-settings-group="advanced">
+    <section className="mwj-settings-group" data-settings-group="advanced" hidden={!visible("advanced")}>
       <h2 className="set2-gtitle">{de ? "ERWEITERT" : "NÂNG CAO"}</h2>
       <div className="set2-group">
         <SetRow icon={<IconSliders />} label={copy.diagnostics} onClick={() => props.onOpenChild("diagnostics")} />
@@ -454,7 +471,7 @@ export default function SettingsCboWorkspace(props: Props) {
       </div>
     </section>
     {props.dangerAction ? (
-      <section className="mwj-settings-group set2-danger">
+      <section className="mwj-settings-group set2-danger" hidden={!visible("advanced")}>
         <h2 className="set2-gtitle">{props.locale === "de" ? "Daten löschen" : "Xóa dữ liệu"}</h2>
         <div className="set2-group set2-legacy">{props.dangerAction}</div>
       </section>
