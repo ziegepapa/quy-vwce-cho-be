@@ -34,7 +34,7 @@ declare
   result uuid;
   affected integer;
   current_row public.vault_memberships%rowtype;
-  owner_id uuid;
+  lock_owner_id uuid;
 begin
   if actor is null or p_peer is null or actor=p_peer
     or not exists(select 1 from auth.users u where u.id=actor and u.email_confirmed_at is not null)
@@ -45,8 +45,8 @@ begin
   if p_action not in ('invite','accept') or p_action is null then
     raise exception 'invalid enrollment action' using errcode='22023';
   end if;
-  owner_id := case when p_action='invite' then actor else p_peer end;
-  perform pg_advisory_xact_lock(hashtextextended(owner_id::text, 615));
+  lock_owner_id := case when p_action='invite' then actor else p_peer end;
+  perform pg_advisory_xact_lock(hashtextextended(lock_owner_id::text, 615));
   if p_action='invite' then
     if p_invitation is not null then raise exception 'invalid invitation request' using errcode='22023'; end if;
     select * into current_row from public.vault_memberships
