@@ -124,3 +124,16 @@ export async function readSharedSnapshot(session: Session, ownerId: string, sign
     quotes, readAt: new Date().toISOString(),
   };
 }
+
+// Called only by the online gate, after a fresh verified server scope lookup.
+export async function resolveBoundMemberScope(session: Session, signal: AbortSignal, binding: string): Promise<MemberScope> {
+  const result=await resolveMemberScope(session,signal);
+  if(signal.aborted)throw new Error("aborted");
+  if(result.kind!=="owner")return result;
+  try {
+    const previous=localStorage.getItem(binding);
+    if(previous&&previous!==session.user.id)return {kind:"locked"};
+    localStorage.setItem(binding,session.user.id);
+    return result;
+  } catch {return {kind:"locked"};}
+}
