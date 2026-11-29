@@ -6,6 +6,7 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(url!=="http://127.0.0.1:54321"||!anon||!service||process.env.CI!=="true")throw new Error("MU4 refuses non-local test");
   const projected=process.env.VITE_MU5_PROJECTED_READER==="true";
+  const consent=process.env.VITE_MU6_ENROLLMENT_REHEARSAL==="true";
   const opts={auth:{persistSession:false,autoRefreshToken:false}};
   const privileged=createClient(url,service,opts);
   const stamp=randomUUID(),password=randomUUID()+"Aa!9";
@@ -32,16 +33,18 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   await seed("monthly_snapshots","mu4-month",{year:2026,month:11,totalValue:250,vwceValue:250,cashValue:0,contributed:250,withdrawn:0,createdAt:now,updatedAt:now});
   await seed("annual_checklists","mu4-check",{year:2026,items:[],createdAt:now,updatedAt:now});
   const membership={owner_user_id:owner.id,member_user_id:member.id};
-  expect((await privileged.from("vault_memberships").insert({...membership,role:"member",status:"active",activated_at:now})).error).toBeNull();
+  if(consent){const invite=await owner.client.rpc("vault_enrollment",{p_action:"invite",p_peer:member.id});expect(invite.error).toBeNull();expect(typeof invite.data).toBe("string");}
+  else expect((await privileged.from("vault_memberships").insert({...membership,role:"member",status:"active",activated_at:now})).error).toBeNull();
   const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
   await ctx.addInitScript(()=>{if(!localStorage.getItem("vwce-locale"))localStorage.setItem("vwce-locale","de");});
   await ctx.route("**/data/quotes.json",r=>r.fulfill({json:{schemaVersion:2,generatedAt:now,quotes:[{instrumentIsin:"IE00BK5BQT80",currency:"EUR",price:100,asOf:date},{instrumentIsin:"IE000VAHT5T0",currency:"EUR",price:5,asOf:date}]}}));
   const page=await ctx.newPage();
   const writes:string[]=[];
+  const consentWrites:string[]=[];
   const projectedReads:string[]=[];
   const rawReads:string[]=[];
   page.on("request",r=>{const path=new URL(r.url()).pathname; if(r.method()==="GET" && path==="/rest/v1/rpc/vault_member_projection")projectedReads.push(path); if(r.method()==="GET" && /\/rest\/v1\/(app_settings|goals|transactions|annual_checklists|monthly_snapshots)$/.test(path))rawReads.push(path);});
-  page.on("request",r=>{if(r.url().includes("/rest/v1/")&&r.method()!=="GET"&&r.method()!=="HEAD"&&r.method()!=="OPTIONS")writes.push(r.method());});
+  page.on("request",r=>{if(r.url().includes("/rest/v1/")&&r.method()!=="GET"&&r.method()!=="HEAD"&&r.method()!=="OPTIONS"){if(consent&&new URL(r.url()).pathname==="/rest/v1/rpc/vault_enrollment"&&r.method()==="POST")consentWrites.push(r.method());else writes.push(r.method());}});
   async function signIn(p:Page,email:string){
     await p.goto(base);
     // The dev-only exception must be present before a real browser Auth request.
@@ -63,6 +66,18 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   page.on("console",m=>{if(/Content Security Policy/i.test(m.text())&&m.text().includes("127.0.0.1:54321"))failures.push("local Auth/REST blocked by CSP");});
   try {
     await signIn(page,member.email);
+    if(consent){
+      await expect(page.getByRole("heading",{name:"Familieneinladung",exact:true})).toBeVisible();
+      await expect(page.getByText(owner.id,{exact:true})).toBeVisible();
+      await expect(page.locator(".mu4-total,.set-wrap,.bottom-dock")).toHaveCount(0);
+      expect(projectedReads).toEqual([]);expect(consentWrites).toEqual([]);expect(writes).toEqual([]);
+      expect(await page.evaluate(async()=> (await indexedDB.databases()).some(db=>db.name==="quy_vwce_cho_be"||db.name==="quy_vwce_mu4_local_owner"))).toBe(false);
+      await page.screenshot({path:info.outputPath("mu4-member-consent.png")});
+      await page.getByRole("button",{name:"Einladung annehmen",exact:true}).click();
+      await expect(page.getByText("Nur Lesen",{exact:true})).toBeVisible();
+      expect(consentWrites).toEqual(["POST"]);
+      console.log("PASS actual recipient explicitly accepts before read-only app");
+    }
     await expect(page.getByText("Nur Lesen",{exact:true})).toBeVisible();
     console.log("PASS real browser password Auth HTTP 200 and German member view");
   } catch(e) {
@@ -170,5 +185,25 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   await expect(page.getByText("Nur Lesen",{exact:true})).toHaveCount(0);
   expect((await owner.client.from("transactions").select("id").eq("user_id",owner.id)).data).toHaveLength(3);
   console.log("PASS owner normal app mounts after member logout; owner three transactions preserved");
+  if(consent){
+    const start=page.getByRole("button",{name:"Starten",exact:true});
+    if(await start.isVisible())await start.click();
+    await page.goto(base+"#/settings");
+    const panel=page.getByRole("region",{name:"Familienfreigabe"});
+    await expect(panel).toBeVisible({timeout:15000});
+    await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
+    await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
+    await panel.getByRole("button",{name:"Einladung erstellen"}).click();
+    await expect(panel.getByText("Zustimmung ausstehend")).toBeVisible();
+    await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
+    const invited=await owner.client.from("vault_memberships").select("status").match(membership).single();
+    expect(invited.data?.status).toBe("invited");
+    await panel.getByRole("button",{name:"Zugriff widerrufen"}).click();
+    await panel.getByRole("button",{name:"Widerruf bestätigen"}).click();
+    await expect(panel.getByText("Zustimmung ausstehend")).toHaveCount(0);
+    const revoked=await owner.client.from("vault_memberships").select("status").match(membership).single();
+    expect(revoked.data?.status).toBe("revoked");
+    console.log("PASS actual owner creates and revokes invitation in Settings");
+  }
   await ctx.close();
 });

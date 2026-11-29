@@ -7,11 +7,12 @@ export const localSharingEnabled = import.meta.env.VITE_MU3_LOCAL_REHEARSAL === 
   import.meta.env.VITE_SUPABASE_URL === "http://127.0.0.1:54321";
 // Projected reads are a local-only rehearsal until hosted release is approved.
 const projectedReaderEnabled = localSharingEnabled && import.meta.env.VITE_MU5_PROJECTED_READER === "true";
+export const localEnrollmentEnabled = projectedReaderEnabled && import.meta.env.VITE_MU6_ENROLLMENT_REHEARSAL === "true";
 const endpoint = "http://127.0.0.1:54321/rest/v1/";
-type Membership = { owner_user_id: string; member_user_id: string; role: "member" | "admin"; status: "invited" | "pending" | "active" | "revoked" };
+type Membership = { owner_user_id: string; member_user_id: string; role: "member" | "admin"; status: "invited" | "pending" | "active" | "revoked"; invitation_id?: string | null };
 type Row = { id: string; data: Record<string, unknown> };
 type Scope = { id: string; token: string };
-export type MemberScope = { kind: "owner" } | { kind: "locked" } | { kind: "member"; ownerId: string };
+export type MemberScope = { kind: "owner" } | { kind: "locked" } | { kind: "member"; ownerId: string } | { kind: "invited"; ownerId: string; invitationId: string };
 export type SharedSnapshot = {
   transactions: Transaction[];
   settings: Pick<AppSettings, "planName" | "contributionY2" | "vwceReturn" | "endDate" | "trackInAppCash"> | null;
@@ -32,14 +33,28 @@ async function getRows<T>(session: Scope, table: string, params: Record<string,s
   if (!Array.isArray(body)) throw new Error("invalid response");
   return body as T[];
 }
+export const enrollmentUuid = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+export async function enrollmentRequest(token: string, action: "invite" | "accept", peer: string, invitation: string | null = null): Promise<string> {
+  if (!localEnrollmentEnabled || !navigator.onLine || !enrollmentUuid(peer) || (action === "accept" && !enrollmentUuid(invitation))) throw new Error("enrollment unavailable");
+  const response = await fetch(endpoint + "rpc/vault_enrollment", {
+    method: "POST", headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_action: action, p_peer: peer, p_invitation: invitation }),
+    cache: "no-store", signal: AbortSignal.timeout(12000),
+  });
+  const body: unknown = await response.json();
+  if (!response.ok || !enrollmentUuid(body) || (action === "accept" && body !== invitation)) throw new Error("enrollment denied");
+  return body;
+}
 export async function resolveMemberScope(session: Session, signal: AbortSignal): Promise<MemberScope> {
   const rows = await getRows<Membership>(scope(session), "vault_memberships", {
-    select: "owner_user_id,member_user_id,role,status", member_user_id: "eq." + session.user.id, limit: "2",
+    select: "owner_user_id,member_user_id,role,status" + (localEnrollmentEnabled ? ",invitation_id" : ""), member_user_id: "eq." + session.user.id, limit: "2",
   }, signal);
   if (!rows.length) return { kind: "owner" };
   // First release is one shared vault per member. Never guess which vault to show.
   if (rows.length !== 1 || rows[0].member_user_id !== session.user.id ||
-    rows[0].owner_user_id === session.user.id || rows[0].status !== "active" || rows[0].role !== "member") return { kind: "locked" };
+    rows[0].owner_user_id === session.user.id || rows[0].role !== "member") return { kind: "locked" };
+  if (localEnrollmentEnabled && rows[0].status === "invited" && enrollmentUuid(rows[0].owner_user_id) && enrollmentUuid(rows[0].invitation_id)) return { kind: "invited", ownerId: rows[0].owner_user_id, invitationId: rows[0].invitation_id };
+  if (rows[0].status !== "active") return { kind: "locked" };
   return { kind: "member", ownerId: rows[0].owner_user_id };
 }
 async function entityRows(session: Scope, table: string, ownerId: string, signal: AbortSignal): Promise<Row[]> {

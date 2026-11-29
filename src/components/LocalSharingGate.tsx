@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "../lib/auth";
 import { useLocale } from "../lib/locale";
-import { resolveMemberScope, type MemberScope } from "../lib/mu4SharedReader";
+import { enrollmentRequest, resolveMemberScope, type MemberScope } from "../lib/mu4SharedReader";
 import AuthPage from "../pages/Auth";
 import SharedMemberVault from "./SharedMemberVault";
 const OWNER_BINDING = "mu4-local-owner-binding";
@@ -13,6 +13,10 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   const [attempt,setAttempt]=useState(0);
   const [logoutPending,setLogoutPending]=useState(false);
   const de=locale==="de";
+  const [accepting,setAccepting]=useState(false);
+  const [acceptFailed,setAcceptFailed]=useState(false);
+  const acceptLock=useRef(false);
+  useEffect(()=>{setAcceptFailed(false);},[session?.user.id]);
   useEffect(()=>{
     if(!session||!auth.vaultReady||!auth.ready){setResult(null);return;}
     const controller=new AbortController();
@@ -41,5 +45,20 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   const resolved=result?.token===session.access_token?result.scope:null;
   if(!logoutPending&&resolved?.kind==="owner")return <>{ownerApp}</>;
   if(!logoutPending&&resolved?.kind==="member")return <SharedMemberVault key={session.user.id+":"+resolved.ownerId} session={session} ownerId={resolved.ownerId} locale={locale} onLogout={logout}/>;
+  if(!logoutPending&&resolved?.kind==="invited")return <main className="mu4-shell"><section className="mu4-card" aria-label={de?"Familieneinladung":"Lời mời gia đình"}>
+    <h1>{de?"Familieneinladung":"Lời mời gia đình"}</h1>
+    <p>{de?"Nur Lesezugriff. Prüfen Sie die Konto-ID des Eigentümers vor der Annahme.":"Chỉ có quyền xem. Hãy đối chiếu ID tài khoản chủ quỹ trước khi chấp nhận."}</p>
+    <small>{de?"Eigentümer-ID":"ID chủ quỹ"}</small><p>{resolved.ownerId}</p>
+    {acceptFailed?<p role="alert">{de?"Annahme nicht bestätigt. Prüfen Sie die Einladung erneut.":"Chưa xác nhận được lời mời. Hãy kiểm tra lại."}</p>:null}
+    <button type="button" disabled={accepting} onClick={async()=>{
+      if(acceptLock.current)return;
+      acceptLock.current=true;setAccepting(true);setAcceptFailed(false);
+      try{await enrollmentRequest(session.access_token,"accept",resolved.ownerId,resolved.invitationId);setResult(null);setAttempt(n=>n+1);}
+      catch{setAcceptFailed(true);}
+      finally{acceptLock.current=false;setAccepting(false);}
+    }}>{de?"Einladung annehmen":"Chấp nhận lời mời"}</button>
+    <button type="button" disabled={accepting} onClick={()=>{setAcceptFailed(false);setAttempt(n=>n+1);}}>{de?"Erneut prüfen":"Kiểm tra lại"}</button>
+    <button type="button" disabled={accepting} onClick={()=>void logout()}>{de?"Abmelden":"Đăng xuất"}</button>
+  </section></main>;
   return <main className="mu4-shell"><section className="mu4-card" role="status"><h1>{de?"Vault-Zugriff":"Quyền truy cập quỹ"}</h1><p>{resolved?.kind==="locked"?(de?"Kein freigegebener Zugriff. Verwenden Sie ein separates Browserprofil für einen anderen Eigentümer.":"Không có quyền chia sẻ. Dùng hồ sơ trình duyệt riêng cho chủ quỹ khác."):(de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…")}</p><button type="button" disabled={logoutPending} onClick={()=>setAttempt(n=>n+1)}>{de?"Erneut prüfen":"Kiểm tra lại"}</button><button type="button" disabled={logoutPending} onClick={()=>void logout()}>{de?"Abmelden":"Đăng xuất"}</button></section></main>;
 }
