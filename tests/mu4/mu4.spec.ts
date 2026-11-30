@@ -7,6 +7,7 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   if(url!=="http://127.0.0.1:54321"||!anon||!service||process.env.CI!=="true")throw new Error("MU4 refuses non-local test");
   const projected=process.env.VITE_MU5_PROJECTED_READER==="true";
   const consent=process.env.VITE_MU6_ENROLLMENT_REHEARSAL==="true";
+  const release=process.env.VITE_MU6_RELEASE_REHEARSAL==="true";
   const opts={auth:{persistSession:false,autoRefreshToken:false}};
   const privileged=createClient(url,service,opts);
   const stamp=randomUUID(),password=randomUUID()+"Aa!9";
@@ -20,6 +21,13 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     return {id:login.data.user!.id,email,client,token:login.data.session!.access_token};
   }
   const owner=await identity("owner"),member=await identity("member");
+  if(release){
+    const pair=await privileged.rpc("mu6_test_pair",{p_owner:owner.id,p_member:member.id});
+    expect(pair.error).toBeNull();
+    const pending=await member.client.rpc("vault_family_scope");
+    expect(pending.data?.[0]?.kind).toBe("locked");
+    console.log("PASS exact release pair blocks member before invitation");
+  }
   const now=new Date().toISOString(),date=now.slice(0,10);
   const seed=async(table:string,id:string,data:object)=>{
     const result=await owner.client.from(table).insert({id,user_id:owner.id,version:1,data:{id,...data}});

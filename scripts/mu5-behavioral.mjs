@@ -305,7 +305,17 @@ try {
   }
   // Fresh forward-only release rehearsal: no raw shared policies, no active pair at install.
   sqlFile("scripts/mu6-release-reset-disposable.sql");
-  sqlFile("scripts/mu6-release-schema-candidate.sql");
+  // PG17 rehearses the exact manual hosted install on the matching local baseline.
+  // The disposable runner already refuses all non-loopback API/DB targets.
+  const hostedRehearsal=String(evidence.postgresMajor)==="17";
+  if(hostedRehearsal){
+    const localCore=readFileSync("scripts/mu6-release-schema-candidate.sql","utf8").split("create schema mu2_private;")[1];
+    const hostedCore=readFileSync("supabase/ops/family-release-install.sql","utf8").split("create schema mu2_private;")[1];
+    check(Boolean(localCore)&&localCore===hostedCore,"release hosted and local SQL core identical");
+    fixture("grant truncate on public.profiles,public.app_settings,public.goals,public.transactions,public.annual_checklists,public.monthly_snapshots to anon,authenticated;");
+    sqlFile("supabase/ops/family-release-install.sql");
+    record("release exact manual hosted install rehearsed on disposable PG17");
+  } else sqlFile("scripts/mu6-release-schema-candidate.sql");
   // The release intentionally grants no service-role access to memberships.
   let releaseReady=false;
   for(let i=0;i<30;i++){
@@ -320,6 +330,9 @@ try {
   for(let i=0;i<30;i++){unavailable=await releaseEnroll(owner.token,"invite",member.id);if(unavailable.data?.code!=="PGRST202")break;await new Promise(resolve=>setTimeout(resolve,500));}
   denied(unavailable,"release dormant install denies invitations");
   denied(await releaseRead(member.token),"release dormant install denies projection");
+  const familyScope=(token)=>request(token,"rpc/vault_family_scope",{method:"GET"});
+  rows(await familyScope(owner.token),0,"release dormant scope locks");
+  anonymousDenied(await familyScope(anon),"release anonymous scope denied");
   const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   assert.ok(uuid.test(owner.id)&&uuid.test(member.id),"synthetic UUIDs");
   function fixture(sql){
@@ -327,6 +340,9 @@ try {
   }
   fixture("insert into mu2_private.family_release(owner_id,member_id,enabled) values ('"+owner.id+"','"+member.id+"',false);");
   denied(await releaseEnroll(owner.token,"invite",member.id),"release disabled pair denies invite");
+  check((await familyScope(owner.token)).data?.[0]?.kind==="owner","release disabled owner keeps owner scope");
+  check((await familyScope(member.token)).data?.[0]?.kind==="locked","release disabled member locked");
+  rows(await familyScope(stranger.token),0,"release third account has no scope");
   fixture("update mu2_private.family_release set enabled=true;");
   denied(await releaseEnroll(owner.token,"invite",stranger.id),"release exact recipient only");
   denied(await releaseEnroll(stranger.token,"invite",member.id),"release exact owner only");
@@ -339,14 +355,18 @@ try {
   check(renewed.status===200&&typeof renewed.data==="string"&&renewed.data!==oldInvite,"release expired invite can renew");
   denied(await releaseEnroll(member.token,"accept",owner.id,oldInvite),"release old invitation denied");
   denied(await releaseRead(member.token),"release consent required before projection");
+  const invitedScope=await familyScope(member.token);
+  check(invitedScope.data?.[0]?.kind==="invited"&&invitedScope.data?.[0]?.invitation_id===renewed.data,"release exact member receives invitation scope");
   denied(await releaseEnroll(stranger.token,"accept",owner.id,renewed.data),"release third party cannot consent");
   const accepts=await Promise.all([releaseEnroll(member.token,"accept",owner.id,renewed.data),releaseEnroll(member.token,"accept",owner.id,renewed.data)]);
   check(accepts.every(x=>x.status===200&&x.data===renewed.data),"release concurrent acceptance idempotence");
   rows(await releaseRead(member.token),1,"release accepted projection");
+  check((await familyScope(member.token)).data?.[0]?.kind==="member","release accepted member scope");
   // This is a synthetic local Auth session only. Expiry or session removal
   // must invalidate the old JWT at the projection and consent boundary.
   fixture("update auth.sessions set not_after=now()-interval '1 second' where user_id='"+member.id+"';");
   denied(await releaseRead(member.token),"release expired session denies existing JWT");
+  rows(await familyScope(member.token),0,"release expired session has no scope");
   denied(await releaseEnroll(member.token,"accept",owner.id,renewed.data),"release expired session denies consent");
   fixture("update auth.sessions set not_after=null where user_id='"+member.id+"';");
   rows(await releaseRead(member.token),1,"release verified session restored for fixture");
@@ -355,11 +375,12 @@ try {
   await unchanged(owner,"release");
   fixture("update mu2_private.family_release set enabled=false;");
   denied(await releaseRead(member.token),"release kill switch denies existing JWT");
+  check((await familyScope(member.token)).data?.[0]?.kind==="locked","release kill switch member locked");
   denied(await releaseEnroll(member.token,"accept",owner.id,renewed.data),"release kill switch denies consent");
   fixture("update mu2_private.family_release set enabled=true;");
   rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"release owner revokes");
   denied(await releaseRead(member.token),"release revoked projection denied");
-  sqlFile("scripts/mu6-release-shutdown-candidate.sql");
+  sqlFile(hostedRehearsal?"supabase/ops/family-release-shutdown.sql":"scripts/mu6-release-shutdown-candidate.sql");
   denied(await releaseRead(member.token),"release shutdown denies projection");
   await unchanged(owner,"release shutdown");
   await ownerCrud(owner,"release shutdown");

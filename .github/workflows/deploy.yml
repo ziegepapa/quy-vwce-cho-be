@@ -49,6 +49,17 @@ jobs:
           name: site-dist
           path: dist
           retention-days: 2
+      - name: Verify opt-in hosted family build (no network calls)
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 450
+        env:
+          VITE_SUPABASE_URL: "https://gylultvdyakhgjtyatbz.supabase.co"
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_FAMILY_RELEASE_ENABLED: "true"
+        run: |
+          npm run build
+          npm run check:bundle
+          npm run test:release
+          node scripts/check-family-release-precache.mjs
   # Deno edge checks stay on the host runner (setup-deno fails inside the
   # Playwright container). Browser smoke uses the prebuilt image below so we
   # never run `playwright install --with-deps` / apt in CI.

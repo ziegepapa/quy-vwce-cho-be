@@ -210,5 +210,28 @@ returns uuid language sql volatile security invoker set search_path=''
 as $fn$ select mu2_private.enrollment(p_action,p_peer,p_invitation) $fn$;
 revoke all on function public.vault_enrollment(text,uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.vault_enrollment(text,uuid,uuid) to authenticated;
+-- Scope lookup is independent of membership existence. A configured recipient
+-- must never fall back to the writable owner app before an invite or after revoke.
+create function mu2_private.family_scope()
+returns table(kind text,owner_id uuid,invitation_id uuid)
+language sql stable security definer set search_path=''
+as $fn$
+ select case when f.owner_id=auth.uid() then 'owner'
+             when f.enabled and m.status='active' then 'member'
+             when f.enabled and m.status='invited' and m.expires_at>now() then 'invited'
+             else 'locked' end,
+        f.owner_id,case when f.enabled and m.status='invited' and m.expires_at>now() then m.invitation_id else null end
+ from mu2_private.family_release f
+ left join public.vault_memberships m on m.owner_user_id=f.owner_id and m.member_user_id=f.member_id
+ where mu2_private.verified_session() and auth.uid() in (f.owner_id,f.member_id)
+ $fn$;
+revoke all on function mu2_private.family_scope() from public,anon,authenticated,service_role;
+grant execute on function mu2_private.family_scope() to authenticated;
+create function public.vault_family_scope()
+returns table(kind text,owner_id uuid,invitation_id uuid)
+language sql stable security invoker set search_path=''
+as $fn$ select * from mu2_private.family_scope() $fn$;
+revoke all on function public.vault_family_scope() from public,anon,authenticated,service_role;
+grant execute on function public.vault_family_scope() to authenticated;
 commit;
 notify pgrst,'reload schema';

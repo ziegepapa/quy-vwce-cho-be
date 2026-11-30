@@ -3,12 +3,9 @@ import type { AppSettings, Transaction, MonthlySnapshot, Goal, Quote } from "./t
 import { isValidAsOfDate, quoteId } from "./instrument";
 import { VALL_ISIN, VWCE_ISIN } from "./types";
 
-export const localSharingEnabled = import.meta.env.VITE_MU3_LOCAL_REHEARSAL === "true" &&
-  import.meta.env.VITE_SUPABASE_URL === "http://127.0.0.1:54321";
-// Projected reads are a local-only rehearsal until hosted release is approved.
-const projectedReaderEnabled = localSharingEnabled && import.meta.env.VITE_MU5_PROJECTED_READER === "true";
-export const localEnrollmentEnabled = projectedReaderEnabled && import.meta.env.VITE_MU6_ENROLLMENT_REHEARSAL === "true";
-const endpoint = "http://127.0.0.1:54321/rest/v1/";
+import { familyReleaseMode, localSharingEnabled, localEnrollmentEnabled, familyRestEndpoint, projectedReaderEnabled } from "./familyReleaseConfig";
+export { familyReleaseMode, hostedFamilyRelease, localSharingEnabled, localEnrollmentEnabled, familyRestEndpoint } from "./familyReleaseConfig";
+const endpoint = familyRestEndpoint;
 type Membership = { owner_user_id: string; member_user_id: string; role: "member" | "admin"; status: "invited" | "pending" | "active" | "revoked"; invitation_id?: string | null };
 type Row = { id: string; data: Record<string, unknown> };
 type Scope = { id: string; token: string };
@@ -46,6 +43,16 @@ export async function enrollmentRequest(token: string, action: "invite" | "accep
   return body;
 }
 export async function resolveMemberScope(session: Session, signal: AbortSignal): Promise<MemberScope> {
+  if (familyReleaseMode) {
+    const rows = await getRows<{kind: string; owner_id: string | null; invitation_id: string | null}>(scope(session), "rpc/vault_family_scope", {}, signal);
+    if (rows.length !== 1) return { kind: "locked" };
+    const row = rows[0];
+    if (row.kind === "owner" && row.owner_id === session.user.id) return { kind: "owner" };
+    if (!enrollmentUuid(row.owner_id) || row.owner_id === session.user.id) return { kind: "locked" };
+    if (row.kind === "member") return { kind: "member", ownerId: row.owner_id };
+    if (row.kind === "invited" && enrollmentUuid(row.invitation_id)) return { kind: "invited", ownerId: row.owner_id, invitationId: row.invitation_id };
+    return { kind: "locked" };
+  }
   const rows = await getRows<Membership>(scope(session), "vault_memberships", {
     select: "owner_user_id,member_user_id,role,status" + (localEnrollmentEnabled ? ",invitation_id" : ""), member_user_id: "eq." + session.user.id, limit: "2",
   }, signal);
@@ -116,4 +123,17 @@ export async function readSharedSnapshot(session: Session, ownerId: string, sign
     goals: goals.flatMap(({id,data}) => typeof data.name === "string" && typeof data.dueDate === "string" && finite(data.amount) ? [{id,name:data.name,dueDate:data.dueDate,amount:data.amount}] : []),
     quotes, readAt: new Date().toISOString(),
   };
+}
+
+// Called only by the online gate, after a fresh verified server scope lookup.
+export async function resolveBoundMemberScope(session: Session, signal: AbortSignal, binding: string): Promise<MemberScope> {
+  const result=await resolveMemberScope(session,signal);
+  if(signal.aborted)throw new Error("aborted");
+  if(result.kind!=="owner")return result;
+  try {
+    const previous=localStorage.getItem(binding);
+    if(previous&&previous!==session.user.id)return {kind:"locked"};
+    localStorage.setItem(binding,session.user.id);
+    return result;
+  } catch {return {kind:"locked"};}
 }

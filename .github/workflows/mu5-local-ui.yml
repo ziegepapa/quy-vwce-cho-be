@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        reader: [legacy, projected, consent]
+        reader: [legacy, projected, consent, release]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -53,13 +53,18 @@ jobs:
           src=supabase_db_vwce-vault-local-h4h5
           sp() { docker exec -i "$src" psql -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 "$@"; }
           sp -c 'create role mu2_disposable_marker nologin'
-          sp < scripts/mu2-membership-candidate.sql
-          sp < scripts/mu2-catalog-check.sql
-          if [ "${{ matrix.reader }}" != legacy ]; then
-            sp < scripts/mu5-projection-candidate.sql
-          fi
-          if [ "${{ matrix.reader }}" = consent ]; then
-            sp < scripts/mu6-enrollment-candidate.sql
+          if [ "${{ matrix.reader }}" = release ]; then
+            sp < scripts/mu6-release-schema-candidate.sql
+            sp < scripts/mu6-release-test-pair.sql
+          else
+            sp < scripts/mu2-membership-candidate.sql
+            sp < scripts/mu2-catalog-check.sql
+            if [ "${{ matrix.reader }}" != legacy ]; then
+              sp < scripts/mu5-projection-candidate.sql
+            fi
+            if [ "${{ matrix.reader }}" = consent ]; then
+              sp < scripts/mu6-enrollment-candidate.sql
+            fi
           fi
           test "$(psql "$DB_URL" -XAt -c "select current_setting('server_version_num')::int/10000")" = 17
       - name: Actual app and synthetic two-account RLS test
@@ -74,8 +79,10 @@ jobs:
           export VITE_MU5_PROJECTED_READER=false
           if [ "${{ matrix.reader }}" != legacy ]; then export VITE_MU5_PROJECTED_READER=true; fi
           export VITE_MU6_ENROLLMENT_REHEARSAL=false
-          if [ "${{ matrix.reader }}" = consent ]; then export VITE_MU6_ENROLLMENT_REHEARSAL=true; fi
-          docker run --rm --network host -v "$PWD:/work" -w /work -e CI=true -e SUPABASE_URL -e SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY -e VITE_SUPABASE_URL -e VITE_SUPABASE_ANON_KEY -e VITE_MU3_LOCAL_REHEARSAL -e VITE_MU5_PROJECTED_READER -e VITE_MU6_ENROLLMENT_REHEARSAL mcr.microsoft.com/playwright:v1.65.1-jammy npx playwright test --config playwright.mu4.config.ts | tee mu4-test.log
+          if [ "${{ matrix.reader }}" = consent ] || [ "${{ matrix.reader }}" = release ]; then export VITE_MU6_ENROLLMENT_REHEARSAL=true; fi
+          export VITE_MU6_RELEASE_REHEARSAL=false
+          if [ "${{ matrix.reader }}" = release ]; then export VITE_MU6_RELEASE_REHEARSAL=true; fi
+          docker run --rm --network host -v "$PWD:/work" -w /work -e CI=true -e SUPABASE_URL -e SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY -e VITE_SUPABASE_URL -e VITE_SUPABASE_ANON_KEY -e VITE_MU3_LOCAL_REHEARSAL -e VITE_MU5_PROJECTED_READER -e VITE_MU6_ENROLLMENT_REHEARSAL -e VITE_MU6_RELEASE_REHEARSAL mcr.microsoft.com/playwright:v1.65.1-jammy npx playwright test --config playwright.mu4.config.ts | tee mu4-test.log
           grep -F 'PASS owner normal app mounts after member logout; owner three transactions preserved' mu4-test.log
       - name: Verify projected reader evidence
         if: matrix.reader != 'legacy'
@@ -83,7 +90,7 @@ jobs:
           grep -F 'PASS projected member UI used GET RPC only; no raw owner entity reads' mu4-test.log
           grep -F 'PASS projected RPC failure clears UI without raw fallback' mu4-test.log
       - name: Verify consent evidence
-        if: matrix.reader == 'consent'
+        if: matrix.reader == 'consent' || matrix.reader == 'release'
         run: |
           grep -F 'PASS actual recipient explicitly accepts before read-only app' mu4-test.log
           grep -F 'PASS actual owner creates and revokes invitation in Settings' mu4-test.log
