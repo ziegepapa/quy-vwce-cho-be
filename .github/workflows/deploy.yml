@@ -37,11 +37,17 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_AI_TRACE_ENABLED: ${{ vars.VITE_AI_TRACE_ENABLED }}
-        run: npm run build
+          VITE_FAMILY_RELEASE_ENABLED: "true"
+        run: |
+          test "$VITE_SUPABASE_URL" = "https://gylultvdyakhgjtyatbz.supabase.co"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          npm run build
       - name: Enforce initial bundle budget
         run: npm run check:bundle
       - name: Verify release artifact
         run: npm run test:release
+      - name: Verify hosted family precache on actual release artifact
+        run: node scripts/check-family-release-precache.mjs
       - name: Upload dist for deploy job
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
@@ -49,17 +55,6 @@ jobs:
           name: site-dist
           path: dist
           retention-days: 2
-      - name: Verify opt-in hosted family build (no network calls)
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 450
-        env:
-          VITE_SUPABASE_URL: "https://gylultvdyakhgjtyatbz.supabase.co"
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_FAMILY_RELEASE_ENABLED: "true"
-        run: |
-          npm run build
-          npm run check:bundle
-          npm run test:release
-          node scripts/check-family-release-precache.mjs
   # Deno edge checks stay on the host runner (setup-deno fails inside the
   # Playwright container). Browser smoke uses the prebuilt image below so we
   # never run `playwright install --with-deps` / apt in CI.
@@ -109,7 +104,11 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_AI_TRACE_ENABLED: ${{ vars.VITE_AI_TRACE_ENABLED }}
-        run: npm run build
+          VITE_FAMILY_RELEASE_ENABLED: "true"
+        run: |
+          test "$VITE_SUPABASE_URL" = "https://gylultvdyakhgjtyatbz.supabase.co"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          npm run build
       - name: Run browser preview smoke test
         run: npm run test:preview
       - name: Upload retained UI screenshots
