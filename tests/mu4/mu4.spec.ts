@@ -107,6 +107,10 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   }
   await expect(page.getByText("Synthetischer Familienplan",{exact:true})).toBeVisible();
   await expect(page.locator(".mu4-total")).toContainText("250,00");
+  await expect(page.locator(".ovb2-summary .ovb2-hero .mu4-total")).toBeVisible();
+  await expect(page.locator(".ovb2-comp")).toContainText("Eingezahlt");
+  await expect(page.locator(".ovb2-comp")).toContainText("250,00");
+  await expect(page.locator(".mu4-tabs button svg")).toHaveCount(4);
   if(projected){
     // Regression: hold a periodic projection response open and verify the
     // previously authorized view remains mounted, including navigation.
