@@ -54,7 +54,7 @@ async function identity(label) {
   const login = await client.auth.signInWithPassword({ email, password });
   assert.ok(!login.error && login.data.session && login.data.user?.id === created.data.user.id, label + " sign in");
   record(label + " synthetic Auth sign-in");
-  return { id: created.data.user.id, token: login.data.session.access_token, client };
+  return { id: created.data.user.id, email, token: login.data.session.access_token, client };
 }
 function sqlFile(path) {
   try {
@@ -389,6 +389,41 @@ try {
   fixture("update mu2_private.family_release set enabled=true;");
   rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"release owner revokes");
   denied(await releaseRead(member.token),"release revoked projection denied");
+  // Rehearse the exact additive hosted installer after the existing release,
+  // preserving the preceding regression matrix and testing the old API bypass.
+  sqlFile("supabase/ops/family-email-link-install.sql");
+  const emailInvite=(token,email)=>request(token,"rpc/vault_email_invite",{method:"POST",body:{p_email:email}});
+  const emailAccept=(token,secret)=>request(token,"rpc/vault_accept_email_link",{method:"POST",body:{p_owner:owner.id,p_secret:secret}});
+  let emailReady;
+  for(let i=0;i<30;i++){
+    emailReady=await emailInvite(owner.token,stranger.email);
+    if(emailReady.data?.code!=="PGRST202")break;
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  denied(emailReady,"email link refuses unconfigured recipient");
+  const anonymousInvite=await emailInvite(anon,member.email);
+  check([401,403].includes(anonymousInvite.status)&&anonymousInvite.data?.code==="42501","email link anonymous issue denied");
+  denied(await emailInvite(member.token,owner.email),"email link member cannot issue");
+  // Reset only the synthetic rate fixture so this matrix can exercise renewal.
+  fixture("delete from mu2_private.enrollment_rate;");
+  const firstLink=await emailInvite(owner.token,member.email);
+  check(firstLink.status===200&&/^[0-9a-f]{64}$/.test(firstLink.data),"email link issued for exact verified recipient");
+  const linkScope=await familyScope(member.token);
+  check(linkScope.data?.[0]?.kind==="invited"&&uuid.test(linkScope.data[0].invitation_id),"email link pending scope is not a secret");
+  denied(await releaseEnroll(member.token,"accept",owner.id,linkScope.data[0].invitation_id),"email link legacy acceptance denied");
+  denied(await emailAccept(member.token,"0".repeat(64)),"email link incorrect proof denied");
+  denied(await emailAccept(stranger.token,firstLink.data),"email link forwarded to other account denied");
+  denied(await releaseRead(member.token),"email link no read before acceptance");
+  fixture("update mu2_private.family_link_proofs set issued_at=now()-interval '11 seconds';");
+  const secondLink=await emailInvite(owner.token,member.email);
+  check(secondLink.status===200&&/^[0-9a-f]{64}$/.test(secondLink.data)&&secondLink.data!==firstLink.data,"email link resend rotates secret");
+  denied(await emailAccept(member.token,firstLink.data),"email link old proof denied");
+  const redeemed=await emailAccept(member.token,secondLink.data);
+  check(redeemed.status===200&&redeemed.data===linkScope.data[0].invitation_id,"email link verified recipient accepts once");
+  denied(await emailAccept(member.token,secondLink.data),"email link replay denied");
+  rows(await releaseRead(member.token),1,"email link read-only access works after consent");
+  rows(await request(owner.token,"vault_memberships",{method:"PATCH",filter:ms,body:{status:"revoked"}}),1,"email link owner revokes");
+  denied(await releaseRead(member.token),"email link revoke blocks projection");
   sqlFile(hostedRehearsal?"supabase/ops/family-release-shutdown.sql":"scripts/mu6-release-shutdown-candidate.sql");
   denied(await releaseRead(member.token),"release shutdown denies projection");
   await unchanged(owner,"release shutdown");
