@@ -29,3 +29,5 @@
 .family-sheet-content form:empty{display:none}
 .family-sheet-content [role=status]{min-height:44px;display:flex;align-items:center}
 .family-sheet-content .mu3-primary{width:100%}
+
+.family-sheet-content .family-mail{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;border-radius:10px;font-weight:650;padding:9px 12px;box-sizing:border-box}
