@@ -26,6 +26,12 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     expect(pair.error).toBeNull();
     const pending=await member.client.rpc("vault_family_scope");
     expect(pending.data?.[0]?.kind).toBe("locked");
+    const peer=await owner.client.rpc("vault_family_peer");
+    expect(peer.error).toBeNull();expect(peer.data).toBe(member.id);
+    const forbidden=await member.client.rpc("vault_family_peer");
+    expect(forbidden.error).toBeNull();expect(forbidden.data).toBeNull();
+    const anonymous=createClient(url,anon,opts);
+    expect((await anonymous.rpc("vault_family_peer")).error).not.toBeNull();
     console.log("PASS exact release pair blocks member before invitation");
   }
   const now=new Date().toISOString(),date=now.slice(0,10);
@@ -197,10 +203,16 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     const start=page.getByRole("button",{name:"Starten",exact:true});
     if(await start.isVisible())await start.click();
     await page.goto(base+"#/settings");
+    await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
     const panel=page.getByRole("region",{name:"Familienfreigabe"});
     await expect(panel).toBeVisible({timeout:15000});
-    await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
-    await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
+    if(release){
+      await expect(panel.getByText("Bestätigtes, zugeordnetes Konto")).toBeVisible();
+      await expect(panel.getByLabel("Konto-ID des Mitglieds")).toHaveCount(0);
+    }else{
+      await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
+      await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
+    }
     await panel.getByRole("button",{name:"Einladung erstellen"}).click();
     await expect(panel.getByText("Zustimmung ausstehend")).toBeVisible();
     await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
