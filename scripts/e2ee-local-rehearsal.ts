@@ -14,7 +14,7 @@ async function identity(){
   const client=createClient(url!,anon!,opts);
   const login=await client.auth.signInWithPassword({email,password});
   assert.equal(login.error,null,"authenticate synthetic account");
-  return {client,id:login.data.user!.id};
+  return {client,id:login.data.user!.id,email};
 }
 const owner=await identity(),member=await identity(),stranger=await identity();
 assert.equal((await admin.rpc("mu6_test_pair",{p_owner:owner.id,p_member:member.id})).error,null);
@@ -35,12 +35,21 @@ assert.equal((await owner.client.schema("mu2_private").from("e2ee_revisions").se
 const stored=await ot.readOwner();
 assert.ok(stored&&!JSON.stringify(stored).includes("private-only"));
 assert.deepEqual(await readEncryptedOwner(ot,owner.id,1,1,await recoverOwnerKeys(binding,k.recoveryCode,k.ownerEnvelope)),{revision:1,data:ownerData});
-const invite=await owner.client.rpc("vault_enrollment",{p_action:"invite",p_peer:member.id});
+// Match the released family email-link enrollment, not the retired ID-only RPC.
+const invite=await owner.client.rpc("vault_email_invite",{p_email:member.email});
 assert.equal(invite.error,null);
+assert.match(invite.data as string,/^[0-9a-f]{64}$/);
 assert.equal(await mt.readMember(),null);
-const consent=await member.client.rpc("vault_enrollment",{p_action:"accept",p_peer:owner.id,p_invitation:invite.data});
+assert.equal((await stranger.client.rpc("vault_accept_email_link",{p_owner:owner.id,p_secret:invite.data})).error?.code,"42501");
+const pending=await member.client.rpc("vault_family_scope");
+assert.equal(pending.error,null);
+assert.equal(pending.data?.[0]?.kind,"invited");
+assert.equal((await member.client.rpc("vault_enrollment",{p_action:"accept",p_peer:owner.id,p_invitation:pending.data?.[0]?.invitation_id})).error?.code,"42501");
+const consent=await member.client.rpc("vault_accept_email_link",{p_owner:owner.id,p_secret:invite.data});
 assert.equal(consent.error,null);
-const pair={...binding,memberId:member.id,invitationId:invite.data as string};
+assert.equal((await member.client.rpc("vault_accept_email_link",{p_owner:owner.id,p_secret:invite.data})).error?.code,"42501");
+assert.equal(consent.data,pending.data?.[0]?.invitation_id);
+const pair={...binding,memberId:member.id,invitationId:consent.data as string};
 const p=await createMemberPairing(pair,k.recoveryCode,k.ownerEnvelope);
 const memberKey=await openMemberPairing(pair,p.pairingCode,p.memberEnvelope);
 assert.deepEqual(await readEncryptedMember(mt,owner.id,1,1,memberKey),{revision:1,data:memberData});
