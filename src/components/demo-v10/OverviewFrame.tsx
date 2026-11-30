@@ -101,13 +101,7 @@ type OverviewFrameProps = {
   /** Formatted gain pct, e.g. "+1,5%", null when unavailable. */
   gainPctLabel: string | null;
   gainPositive: boolean;
-  /** Formatted latest quote date, e.g. "16/10/2026". */
-  priceDateLabel: string | null;
-  stale: boolean;
   fundCount: number;
-  /** Formatted pace, e.g. "120,00 €/tháng". */
-  paceLabel: string | null;
-  daysToNext: number | null;
   milestone: { targetLabel: string; progressPct: number; remainingLabel: string } | null;
   allocation: AllocationSlice[];
   valueHistory: ValueHistoryPoint[] | null;
@@ -320,7 +314,7 @@ function AllocationDonut({ allocation, totalLabel, totalSub }: {
 
 export default function OverviewFrame(props: OverviewFrameProps) {
   const {
-    assetsLabel, assets, valueComplete, contributedLabel, gainLabel, gainPctLabel, gainPositive,
+    assets,
     fundCount, milestone,
     allocation, valueHistory, updates, heartbeat, dataHealth,
     yearInReview, yearReviewYears, onYearReviewYearChange,
@@ -391,7 +385,7 @@ export default function OverviewFrame(props: OverviewFrameProps) {
     <div className="ovb2" role="region" aria-label={text.pageLabel}>
       <div className="ovb2-grid">
         <div className="ovb2-main">
-          <PortfolioSummary assetsLabel={assetsLabel} assets={assets} valueComplete={valueComplete} contributedLabel={contributedLabel} gainLabel={gainLabel} gainPctLabel={gainPctLabel} gainPositive={gainPositive} text={text} />
+          <PortfolioSummary {...props} text={text} />
 
           <div className="ovb2-mid">
             <section className="ovb2-card ovb2-chart-card" aria-label={text.valueVsContributed}>
