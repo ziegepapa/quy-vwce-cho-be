@@ -28,21 +28,28 @@ export default function SharedMemberVault({session,ownerId,locale,onLogout}: {se
     let alive=true;
     let controller:AbortController|undefined;
     let timer:ReturnType<typeof setTimeout>|undefined;
-    const hide=()=>{
+    const stop=()=>{
       ++generation.current;controller?.abort();clearTimeout(timer);
+    };
+    const hide=()=>{
+      stop();
       setData(null);setState("locked");
     };
     const load=async()=>{
-      hide();
-      if(!navigator.onLine||document.visibilityState==="hidden")return;
-      setState("loading");
+      // Keep the last authorized snapshot on screen during an online check.
+      // Abort superseded reads; errors, offline, hiding and revocation still
+      // clear it. Never write the shared snapshot into the owner database.
+      if(!navigator.onLine||document.visibilityState==="hidden"){hide();return;}
+      stop();
+      setState(previous=>previous==="ready"?"ready":"loading");
       const current=++generation.current;
       const requestController=new AbortController();
       controller=requestController;
       const deadline=setTimeout(()=>requestController.abort(),12000);
       try {
         const snapshot=await readSharedSnapshot(session,ownerId,requestController.signal);
-        if(!alive||current!==generation.current||requestController.signal.aborted)return;
+        if(!alive||current!==generation.current)return;
+        if(requestController.signal.aborted)throw new Error("shared refresh timed out");
         setData(snapshot);setState("ready");
       }catch{if(alive&&current===generation.current){setData(null);setState("locked");}}
       finally{clearTimeout(deadline);if(alive&&current===generation.current)timer=setTimeout(()=>void load(),5000);}

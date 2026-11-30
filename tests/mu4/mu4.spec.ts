@@ -108,6 +108,20 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   await expect(page.getByText("Synthetischer Familienplan",{exact:true})).toBeVisible();
   await expect(page.locator(".mu4-total")).toContainText("250,00");
   if(projected){
+    // Regression: hold a periodic projection response open and verify the
+    // previously authorized view remains mounted, including navigation.
+    const projectionPattern="**/rest/v1/rpc/vault_member_projection?*";
+    let releaseRefresh:()=>void=()=>{};
+    const holdRefresh=new Promise<void>(resolve=>{releaseRefresh=resolve;});
+    await ctx.route(projectionPattern,async route=>{await holdRefresh;await route.continue();});
+    try{
+      await page.waitForRequest(r=>new URL(r.url()).pathname==="/rest/v1/rpc/vault_member_projection",{timeout:10000});
+      // Let the browser render while the automatic read is still in flight.
+      await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      await expect(page.locator(".mu4-total")).toContainText("250,00");
+      await expect(page.locator(".mu4-tabs")).toBeVisible();
+    }finally{releaseRefresh();await ctx.unroute(projectionPattern);}
+    console.log("PASS automatic revalidation preserves the authorized snapshot");
     // A missing/failed RPC may not silently fall back to broad raw owner data.
     await ctx.route("**/rest/v1/rpc/vault_member_projection?*",r=>r.fulfill({status:403,json:{code:"42501"}}));
     await page.getByRole("button",{name:"Erneut prüfen",exact:true}).click();
