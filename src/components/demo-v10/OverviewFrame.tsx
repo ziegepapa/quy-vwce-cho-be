@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLocale } from "../../lib/locale";
 import { formatMoney } from "../../lib/calc";
-import { IconCoins, IconDeposit, IconInfo, IconShield, IconTrend } from "../Icons";
+import { IconInfo } from "../Icons";
+import PortfolioSummary from "./PortfolioSummary";
 import type { PortfolioHeartbeat } from "../../pages/portfolioHeartbeat";
 import type { PortfolioDataHealth, PortfolioDataHealthIssue } from "../../pages/portfolioDataHealth";
 import type { YearInReview } from "../../pages/yearInReview";
@@ -398,30 +399,7 @@ export default function OverviewFrame(props: OverviewFrameProps) {
     <div className="ovb2" role="region" aria-label={text.pageLabel}>
       <div className="ovb2-grid">
         <div className="ovb2-main">
-          <div className="ovb2-summary">
-            <section className="ovb2-card ovb2-hero" aria-label={assetsLabel}>
-              <div className="ovb2-k"><IconShield />{assetsLabel}</div>
-              <div className="ovb2-big">{assets}</div>
-              {gainLabel ? (
-                <div className="ovb2-pnl-row">
-                  <span className={gainPositive ? "ovb2-pnl-pill mwj-hero-pill up" : "ovb2-pnl-pill mwj-hero-pill down"}>
-                    {gainLabel}{gainPctLabel ? <> <span>{gainPctLabel}</span></> : null}
-                  </span>
-                </div>
-              ) : null}
-            </section>
-            <dl className="ovb2-comp mwj-portfolio-stats">
-              <div><IconDeposit /><dt>{text.contributedByYou}</dt><dd>{contributedLabel}</dd></div>
-              <div><IconCoins /><dt>{text.currentValue}</dt><dd>{valueComplete ? assets : "—"}</dd></div>
-              <div>
-                <IconTrend />
-                <dt>{text.realGain}</dt>
-                <dd className={gainLabel ? (gainPositive ? "up" : "down") : undefined}>
-                  {gainLabel ?? text.gainUnavailable}
-                </dd>
-              </div>
-            </dl>
-          </div>
+          <PortfolioSummary assetsLabel={assetsLabel} assets={assets} valueComplete={valueComplete} contributedLabel={contributedLabel} gainLabel={gainLabel} gainPctLabel={gainPctLabel} gainPositive={gainPositive} text={text} />
 
           <div className="ovb2-mid">
             <section className="ovb2-card ovb2-chart-card" aria-label={text.valueVsContributed}>
