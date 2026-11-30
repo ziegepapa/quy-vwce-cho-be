@@ -40,6 +40,7 @@ jobs:
           sp -c 'create role mu2_disposable_marker nologin'
           sp < scripts/mu6-release-schema-candidate.sql
           sp < scripts/mu6-release-test-pair.sql
+          sp < supabase/ops/family-email-link-install.sql
           sp < scripts/e2ee-transport-candidate.sql
       - name: Real Auth and encrypted transport rehearsal
         run: |
