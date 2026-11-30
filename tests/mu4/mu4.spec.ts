@@ -8,6 +8,7 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   const projected=process.env.VITE_MU5_PROJECTED_READER==="true";
   const consent=process.env.VITE_MU6_ENROLLMENT_REHEARSAL==="true";
   const release=process.env.VITE_MU6_RELEASE_REHEARSAL==="true";
+  const automatic=process.env.VITE_FAMILY_EMAIL_AUTOSEND_ENABLED==="true";
   const opts={auth:{persistSession:false,autoRefreshToken:false}};
   const privileged=createClient(url,service,opts);
   const stamp=randomUUID(),password=randomUUID()+"Aa!9";
@@ -235,8 +236,26 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
       await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
       await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
     }
-    await panel.getByRole("button",{name:release?"Einladungslink erstellen":"Einladung erstellen",exact:true}).click();
-    if(release){
+    let mailCalls=0;
+    if(automatic){
+      await ctx.route("**/functions/v1/family-invite-mail",async route=>{
+        const cors={"access-control-allow-origin":"http://127.0.0.1:4173","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"POST, OPTIONS"};
+        if(route.request().method()==="OPTIONS"){await route.fulfill({status:204,headers:cors});return;}
+        expect(route.request().postDataJSON()).toEqual({email:member.email,locale:"de"});
+        expect(route.request().headers().authorization).toMatch(/^Bearer /);
+        mailCalls++;
+        const result=await owner.client.rpc("vault_email_invite",{p_email:member.email});
+        expect(result.error).toBeNull();
+        await route.fulfill({status:200,headers:cors,json:{accepted:true}});
+      });
+    }
+    await panel.getByRole("button",{name:automatic?"Einladung senden":release?"Einladungslink erstellen":"Einladung erstellen",exact:true}).click();
+    if(automatic){
+      await expect(panel.getByText("Versand angenommen",{exact:true})).toBeVisible();
+      await expect(panel.getByRole("link",{name:"Mail öffnen",exact:true})).toHaveCount(0);
+      expect(mailCalls).toBe(1);
+      console.log("PASS automatic invitation UI with mocked mail transport and real local invite RPC");
+    }else if(release){
       const mail=panel.getByRole("link",{name:"Mail öffnen",exact:true});
       await expect(mail).toBeVisible();
       const href=await mail.getAttribute("href");
