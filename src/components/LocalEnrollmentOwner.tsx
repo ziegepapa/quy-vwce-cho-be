@@ -36,7 +36,9 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
     try{
       if(action==="invite"){await enrollmentRequest(token,"invite",id);setPeer("");}
       else{
-        const params=new URLSearchParams({owner_user_id:"eq."+ownerId,member_user_id:"eq."+id,status:"in.(invited,pending,active)"});
+        const expected=entries.find(entry=>entry.member_user_id===id)?.status;
+        if(!expected)throw new Error("membership state unknown");
+        const params=new URLSearchParams({owner_user_id:"eq."+ownerId,member_user_id:"eq."+id,status:"eq."+expected});
         const r=await fetch(endpoint+"?"+params,{method:"PATCH",headers:{...headers,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({status:"revoked"}),cache:"no-store",signal:AbortSignal.timeout(12000)});
         const rows=await r.json();
         if(!r.ok||!Array.isArray(rows)||rows.length!==1||rows[0].status!=="revoked"||rows[0].member_user_id!==id)throw new Error("revoke not confirmed");
@@ -59,7 +61,7 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
       {(!entry||expired||!familyReleaseMode)?<button type="submit" className="mu3-primary" disabled={busy||!enrollmentUuid(target)||target.toLowerCase()===ownerId||entry?.status==="active"}>{expired?(de?"Einladung erneuern":"Gia hạn lời mời"):(de?"Einladung erstellen":"Tạo lời mời")}</button>:null}
     </form>
     {entries.map(item=><div key={item.member_user_id} className="mu3-confirm">{!familyReleaseMode?<p>{item.member_user_id}</p>:null}<strong>{item.status==="active"?(de?"Aktiv · Nur lesen":"Đang hoạt động · Chỉ xem"):expired?(de?"Einladung abgelaufen":"Lời mời hết hạn"):(de?"Zustimmung ausstehend":"Chờ chấp nhận")}</strong>
-      {item.status!=="active"&&!expired?<p>{de?"Einladung in der App, keine E-Mail. Das Mitglied meldet sich mit dem oben angezeigten Konto an und bestätigt.":"Lời mời nằm trong App, không gửi email. Thành viên đăng nhập bằng tài khoản phía trên và chấp nhận."}</p>:null}
+      {item.status!=="active"&&!expired?<p>{de?"Einladung in der App, keine E-Mail. Das Mitglied meldet sich mit dem eigenen Konto an und bestätigt.":"Lời mời nằm trong App, không gửi email. Thành viên đăng nhập bằng tài khoản riêng và chấp nhận."}</p>:null}
       {item.status!=="active"&&item.expires_at&&Number.isFinite(Date.parse(item.expires_at))?<small>{de?"Gültig bis: ":"Hết hạn: "}{new Date(item.expires_at).toLocaleString(de?"de-DE":"vi-VN",{dateStyle:"short",timeStyle:"short"})}</small>:null}
       {confirm===item.member_user_id?<><p>{item.status==="active"?(de?"Bereits kopierte Daten können nicht entfernt werden.":"Không thể xóa dữ liệu đã sao chép."):(de?"Die Einladung wird ungültig.":"Lời mời sẽ bị hủy.")}</p><button type="button" disabled={busy} onClick={()=>void mutate("revoke",item.member_user_id)}>{item.status==="active"?(de?"Widerruf bestätigen":"Xác nhận thu hồi"):(de?"Stornierung bestätigen":"Xác nhận hủy lời mời")}</button><button type="button" onClick={()=>setConfirm(null)}>{de?"Abbrechen":"Hủy"}</button></>:<button type="button" disabled={busy} onClick={()=>setConfirm(item.member_user_id)}>{item.status==="active"?(de?"Zugriff widerrufen":"Thu hồi quyền"):(de?"Einladung stornieren":"Hủy lời mời")}</button>}
     </div>)}</>:null}
