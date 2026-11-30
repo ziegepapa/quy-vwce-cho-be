@@ -311,9 +311,12 @@ try {
   if(hostedRehearsal){
     const localCore=readFileSync("scripts/mu6-release-schema-candidate.sql","utf8").split("create schema mu2_private;")[1];
     const hostedCore=readFileSync("supabase/ops/family-release-install.sql","utf8").split("create schema mu2_private;")[1];
-    check(Boolean(localCore)&&localCore===hostedCore,"release hosted and local SQL core identical");
+    const peerInstall=readFileSync("supabase/ops/family-peer-install.sql","utf8");
+    const peerCore=peerInstall.slice(peerInstall.indexOf("create function mu2_private.family_peer()"),peerInstall.indexOf("commit;"));
+    check(Boolean(localCore)&&Boolean(peerCore)&&localCore===hostedCore.replace("commit;\nnotify pgrst",peerCore+"commit;\nnotify pgrst"),"release hosted and local SQL core identical");
     fixture("grant truncate on public.profiles,public.app_settings,public.goals,public.transactions,public.annual_checklists,public.monthly_snapshots to anon,authenticated;");
     sqlFile("supabase/ops/family-release-install.sql");
+    sqlFile("supabase/ops/family-peer-install.sql");
     record("release exact manual hosted install rehearsed on disposable PG17");
   } else sqlFile("scripts/mu6-release-schema-candidate.sql");
   // The release intentionally grants no service-role access to memberships.
@@ -331,6 +334,9 @@ try {
   denied(unavailable,"release dormant install denies invitations");
   denied(await releaseRead(member.token),"release dormant install denies projection");
   const familyScope=(token)=>request(token,"rpc/vault_family_scope",{method:"GET"});
+  const familyPeer=(token)=>request(token,"rpc/vault_family_peer",{method:"GET"});
+  anonymousDenied(await familyPeer(anon),"release anonymous peer denied");
+  check((await familyPeer(owner.token)).data===null,"release dormant peer hidden");
   rows(await familyScope(owner.token),0,"release dormant scope locks");
   anonymousDenied(await familyScope(anon),"release anonymous scope denied");
   const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -344,6 +350,9 @@ try {
   check((await familyScope(member.token)).data?.[0]?.kind==="locked","release disabled member locked");
   rows(await familyScope(stranger.token),0,"release third account has no scope");
   fixture("update mu2_private.family_release set enabled=true;");
+  check((await familyPeer(owner.token)).data===member.id,"release verified owner receives exact peer");
+  check((await familyPeer(member.token)).data===null,"release member cannot look up peer");
+  check((await familyPeer(stranger.token)).data===null,"release stranger cannot look up peer");
   denied(await releaseEnroll(owner.token,"invite",stranger.id),"release exact recipient only");
   denied(await releaseEnroll(stranger.token,"invite",member.id),"release exact owner only");
   const parallel=await Promise.all([releaseEnroll(owner.token,"invite",member.id),releaseEnroll(owner.token,"invite",member.id)]);
