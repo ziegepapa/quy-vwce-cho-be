@@ -4,11 +4,11 @@
   "ticker": "VWCE",
   "venue": "XETRA",
   "currency": "EUR",
-  "price": 165.46,
-  "asOf": "2026-11-27",
-  "fetchedAt": "2026-11-27T17:28:27.562Z",
+  "price": 167.84,
+  "asOf": "2026-11-30",
+  "fetchedAt": "2026-11-30T20:15:31.505Z",
   "provider": "yahoo_finance_chart",
   "providerUrl": "https://finance.yahoo.com/quote/VWCE.DE",
   "crossCheckedWith": "onvista",
-  "crossCheckDifferencePct": 0.0121
+  "crossCheckDifferencePct": 0.1311
 }
