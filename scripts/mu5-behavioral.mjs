@@ -339,8 +339,17 @@ try {
   const familyScope=(token)=>request(token,"rpc/vault_family_scope",{method:"GET"});
   const familyPeer=(token)=>request(token,"rpc/vault_family_peer",{method:"GET"});
   const familyIdentity=(token)=>request(token,"rpc/vault_family_peer_identity",{method:"GET"});
-  anonymousDenied(await familyIdentity(anon),"release anonymous identity denied");
-  check((await familyIdentity(owner.token)).data===null,"release dormant identity hidden");
+  // Three additive installers notify PostgREST independently. Wait for the
+  // final RPC to be visible before testing ACLs, never accept a missing RPC.
+  let identityReady;
+  for(let i=0;i<30;i++){
+    identityReady=await familyIdentity(owner.token);
+    if(identityReady.data?.code!=="PGRST202")break;
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  check(identityReady.status===200&&identityReady.data===null,"release dormant identity hidden (RPC ready)");
+  const anonymousIdentity=await familyIdentity(anon);
+  check([401,403].includes(anonymousIdentity.status)&&anonymousIdentity.data?.code==="42501","release anonymous identity denied (HTTP "+anonymousIdentity.status+", code "+String(anonymousIdentity.data?.code??"none")+")");
   anonymousDenied(await familyPeer(anon),"release anonymous peer denied");
   check((await familyPeer(owner.token)).data===null,"release dormant peer hidden");
   rows(await familyScope(owner.token),0,"release dormant scope locks");
