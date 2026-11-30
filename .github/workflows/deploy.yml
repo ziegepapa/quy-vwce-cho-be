@@ -34,7 +34,7 @@ jobs:
         run: npm run audit:locale
       - name: Build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_URL: "https://gylultvdyakhgjtyatbz.supabase.co"
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_AI_TRACE_ENABLED: ${{ vars.VITE_AI_TRACE_ENABLED }}
           VITE_FAMILY_RELEASE_ENABLED: "true"
@@ -101,7 +101,7 @@ jobs:
       # package-lock pins @playwright/test 1.65.1, matching the browser image above.
       - name: Build production preview
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_URL: "https://gylultvdyakhgjtyatbz.supabase.co"
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_AI_TRACE_ENABLED: ${{ vars.VITE_AI_TRACE_ENABLED }}
           VITE_FAMILY_RELEASE_ENABLED: "true"
