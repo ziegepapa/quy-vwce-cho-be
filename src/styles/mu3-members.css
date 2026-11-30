@@ -29,3 +29,7 @@
 .family-sheet-content form:empty{display:none}
 .family-sheet-content [role=status]{min-height:44px;display:flex;align-items:center}
 .family-sheet-content .mu3-primary{width:100%}
+
+.family-sheet-content .family-email{font-size:.94rem;font-weight:650;opacity:1;overflow-wrap:anywhere;word-break:normal}
+.family-sheet-content .family-refresh{border-color:transparent;font-size:.88rem;color:var(--text-secondary,inherit)}
+.family-sheet-content .mu3-confirm small{font-size:.8rem;opacity:.75}
