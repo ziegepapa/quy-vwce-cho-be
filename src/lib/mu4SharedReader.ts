@@ -42,6 +42,12 @@ export async function enrollmentRequest(token: string, action: "invite" | "accep
   if (!response.ok || !enrollmentUuid(body) || (action === "accept" && body !== invitation)) throw new Error("enrollment denied");
   return body;
 }
+export async function acceptFamilyEmailLink(token:string,owner:string,secret:string):Promise<void>{
+  if(!familyReleaseMode||!navigator.onLine||!enrollmentUuid(owner)||! /^[0-9a-f]{64}$/.test(secret))throw new Error("invite link unavailable");
+  const response=await fetch(endpoint+"rpc/vault_accept_email_link",{method:"POST",headers:{apikey:import.meta.env.VITE_SUPABASE_ANON_KEY as string,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({p_owner:owner,p_secret:secret}),cache:"no-store",signal:AbortSignal.timeout(12000)});
+  const body:unknown=await response.json();
+  if(!response.ok||!enrollmentUuid(body))throw new Error("invite link denied");
+}
 export async function resolveMemberScope(session: Session, signal: AbortSignal): Promise<MemberScope> {
   if (familyReleaseMode) {
     const rows = await getRows<{kind: string; owner_id: string | null; invitation_id: string | null}>(scope(session), "rpc/vault_family_scope", {}, signal);
