@@ -27,11 +27,13 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
       return;
     }
     const controller=new AbortController();
-    const timeout=setTimeout(()=>{controller.abort();setResult({token:session.access_token,scope:{kind:"locked"}});},12000);
+    const save=(scope:MemberScope)=>setResult({token:session.access_token,scope});
+    const lock=()=>save({kind:"locked"});
+    const timeout=setTimeout(()=>{controller.abort();lock();},12000);
     setResult(null);
     void import("../lib/mu4SharedReader").then(reader=>reader.resolveBoundMemberScope(session,controller.signal,OWNER_BINDING))
-      .then(scope=>{if(!controller.signal.aborted)setResult({token:session.access_token,scope});})
-      .catch(()=>{if(!controller.signal.aborted)setResult({token:session.access_token,scope:{kind:"locked"}});})
+      .then(scope=>{if(!controller.signal.aborted)save(scope);})
+      .catch(()=>{if(!controller.signal.aborted)lock();})
       .finally(()=>clearTimeout(timeout));
     return()=>{controller.abort();clearTimeout(timeout);};
   },[session,auth.ready,auth.vaultReady,attempt]);
@@ -45,10 +47,9 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   const resolved=result?.token===session.access_token?result.scope:null;
   if(!logoutPending&&resolved?.kind==="owner")return <>{ownerApp}</>;
   const refresh=()=>setAttempt(n=>n+1);
-  const waiting=<main className="app-layout"><div className="app-shell"><p role="status">{status}</p></div></main>;
-  // Online-only presentation chunks are never needed to boot the owner vault
-  // offline. A member without a network connection sees no shared data.
-  if(!navigator.onLine && resolved?.kind!=="member")return <main className="app-layout"><div className="app-shell"><p role="status">{de?"Offline gesperrt.":"Đã khóa ngoại tuyến."}</p><button type="button" onClick={refresh}>{de?"Erneut prüfen":"Kiểm tra lại"}</button><button type="button" disabled={logoutPending} onClick={()=>void logout()}>{de?"Abmelden":"Đăng xuất"}</button></div></main>;
+  // The owner shell is already precached; never load online-only screens on an offline cold start.
+  const waiting=<main className="app-layout"><p role="status">{status}</p></main>;
+  if(!navigator.onLine && resolved?.kind!=="member")return <main className="app-layout"><p role="status">{de?"Offline":"Ngoại tuyến"}</p><button onClick={refresh}>{de?"Erneut prüfen":"Kiểm tra lại"}</button><button disabled={logoutPending} onClick={logout}>{de?"Abmelden":"Đăng xuất"}</button></main>;
   if(!resolved)return waiting;
   return <Suspense fallback={waiting}><FamilyAccessScreen key={session.user.id} session={session} resolved={resolved} locale={locale} logoutPending={logoutPending} logout={logout} onRefresh={refresh}/></Suspense>;
 }
