@@ -32,6 +32,10 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     expect(forbidden.error).toBeNull();expect(forbidden.data).toBeNull();
     const anonymous=createClient(url,anon,opts);
     expect((await anonymous.rpc("vault_family_peer")).error).not.toBeNull();
+    const identityHint=await owner.client.rpc("vault_family_peer_identity");
+    expect(identityHint.error).toBeNull();expect(identityHint.data).toEqual({id:member.id,email_hint:"mu***@example.invalid"});
+    expect((await member.client.rpc("vault_family_peer_identity")).data).toBeNull();
+    expect((await anonymous.rpc("vault_family_peer_identity")).error).not.toBeNull();
     console.log("PASS exact release pair blocks member before invitation");
   }
   const now=new Date().toISOString(),date=now.slice(0,10);
@@ -208,6 +212,8 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     await expect(panel).toBeVisible({timeout:15000});
     if(release){
       await expect(panel.getByText("Bestätigtes, zugeordnetes Konto")).toBeVisible();
+      await expect(panel.getByText("mu***@example.invalid",{exact:true})).toBeVisible();
+      await expect(panel.getByText(member.email,{exact:true})).toHaveCount(0);
       await expect(panel.getByLabel("Konto-ID des Mitglieds")).toHaveCount(0);
     }else{
       await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
@@ -218,8 +224,8 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
     const invited=await owner.client.from("vault_memberships").select("status").match(membership).single();
     expect(invited.data?.status).toBe("invited");
-    await panel.getByRole("button",{name:"Zugriff widerrufen"}).click();
-    await panel.getByRole("button",{name:"Widerruf bestätigen"}).click();
+    await panel.getByRole("button",{name:"Einladung stornieren"}).click();
+    await panel.getByRole("button",{name:"Stornierung bestätigen"}).click();
     await expect(panel.getByText("Zustimmung ausstehend")).toHaveCount(0);
     const revoked=await owner.client.from("vault_memberships").select("status").match(membership).single();
     expect(revoked.data?.status).toBe("revoked");
