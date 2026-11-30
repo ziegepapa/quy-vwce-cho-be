@@ -313,10 +313,13 @@ try {
     const hostedCore=readFileSync("supabase/ops/family-release-install.sql","utf8").split("create schema mu2_private;")[1];
     const peerInstall=readFileSync("supabase/ops/family-peer-install.sql","utf8");
     const peerCore=peerInstall.slice(peerInstall.indexOf("create function mu2_private.family_peer()"),peerInstall.indexOf("commit;"));
-    check(Boolean(localCore)&&Boolean(peerCore)&&localCore===hostedCore.replace("commit;\nnotify pgrst",peerCore+"commit;\nnotify pgrst"),"release hosted and local SQL core identical");
+    const identityInstall=readFileSync("supabase/ops/family-peer-identity-install.sql","utf8");
+    const identityCore=identityInstall.slice(identityInstall.indexOf("create function mu2_private.family_peer_identity()"),identityInstall.indexOf("commit;"));
+    check(Boolean(localCore)&&Boolean(peerCore)&&Boolean(identityCore)&&localCore===hostedCore.replace("commit;\nnotify pgrst",peerCore+identityCore+"commit;\nnotify pgrst"),"release hosted and local SQL core identical");
     fixture("grant truncate on public.profiles,public.app_settings,public.goals,public.transactions,public.annual_checklists,public.monthly_snapshots to anon,authenticated;");
     sqlFile("supabase/ops/family-release-install.sql");
     sqlFile("supabase/ops/family-peer-install.sql");
+    sqlFile("supabase/ops/family-peer-identity-install.sql");
     record("release exact manual hosted install rehearsed on disposable PG17");
   } else sqlFile("scripts/mu6-release-schema-candidate.sql");
   // The release intentionally grants no service-role access to memberships.
@@ -335,6 +338,9 @@ try {
   denied(await releaseRead(member.token),"release dormant install denies projection");
   const familyScope=(token)=>request(token,"rpc/vault_family_scope",{method:"GET"});
   const familyPeer=(token)=>request(token,"rpc/vault_family_peer",{method:"GET"});
+  const familyIdentity=(token)=>request(token,"rpc/vault_family_peer_identity",{method:"GET"});
+  anonymousDenied(await familyIdentity(anon),"release anonymous identity denied");
+  check((await familyIdentity(owner.token)).data===null,"release dormant identity hidden");
   anonymousDenied(await familyPeer(anon),"release anonymous peer denied");
   check((await familyPeer(owner.token)).data===null,"release dormant peer hidden");
   rows(await familyScope(owner.token),0,"release dormant scope locks");
@@ -351,6 +357,10 @@ try {
   rows(await familyScope(stranger.token),0,"release third account has no scope");
   fixture("update mu2_private.family_release set enabled=true;");
   check((await familyPeer(owner.token)).data===member.id,"release verified owner receives exact peer");
+  const hint=(await familyIdentity(owner.token)).data;
+  check(hint?.id===member.id&&typeof hint.email_hint==="string"&&hint.email_hint.includes("***@")&&Object.keys(hint).sort().join(",")==="email_hint,id","release owner receives masked exact recipient only");
+  check((await familyIdentity(member.token)).data===null,"release member cannot enumerate identity");
+  check((await familyIdentity(stranger.token)).data===null,"release stranger cannot enumerate identity");
   check((await familyPeer(member.token)).data===null,"release member cannot look up peer");
   check((await familyPeer(stranger.token)).data===null,"release stranger cannot look up peer");
   denied(await releaseEnroll(owner.token,"invite",stranger.id),"release exact recipient only");
