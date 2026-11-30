@@ -14,6 +14,23 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   const [attempt,setAttempt]=useState(0);
   const [logoutPending,setLogoutPending]=useState(false);
   const de=locale==="de";
+  useEffect(()=>{
+    if(!familyReleaseMode)return;
+    const capture=()=>{
+      const hash=window.location.hash;
+      if(!hash.startsWith("#family-invite="))return;
+      const secret=hash.slice(15);
+      try{
+        sessionStorage.removeItem("vwce-family-link");
+        if(/^[0-9a-f]{64}$/.test(secret))sessionStorage.setItem("vwce-family-link",secret);
+      }catch{/* fail closed */}
+      window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search+"#/");
+      window.dispatchEvent(new Event("vwce-family-link"));
+    };
+    capture();
+    window.addEventListener("hashchange",capture);
+    return()=>window.removeEventListener("hashchange",capture);
+  },[]);
 
   useEffect(()=>{
     if(!session||!auth.vaultReady||!auth.ready){setResult(null);return;}
@@ -39,6 +56,7 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   },[session,auth.ready,auth.vaultReady,attempt]);
   async function logout(){
     setLogoutPending(true);
+    try{sessionStorage.removeItem("vwce-family-link");}catch{/* storage unavailable */}
     try{await auth.signOut();}finally{setLogoutPending(false);setResult(null);setAttempt(n=>n+1);}
   }
   const status=de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…";
