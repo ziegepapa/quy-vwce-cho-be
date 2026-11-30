@@ -23,7 +23,7 @@ function aad(c: VaultCipherContext) {
 function b64(bytes: Uint8Array) {
   let s = "";
   for (let i=0;i<bytes.length;i+=8192) s+=String.fromCharCode(...bytes.subarray(i,i+8192));
-  return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");
+  return btoa(s).split("+").join("-").split("/").join("_").replace(/=+$/g,"");
 }
 function unb64(value: string, max: number): Uint8Array<ArrayBuffer> {
   if (typeof value !== "string" || value.length > Math.ceil(max * 4 / 3) || !/^[A-Za-z0-9_-]+$/.test(value) || value.length % 4 === 1) throw new Error("Invalid vault envelope");
