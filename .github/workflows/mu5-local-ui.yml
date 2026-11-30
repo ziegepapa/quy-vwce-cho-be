@@ -56,6 +56,7 @@ jobs:
           if [ "${{ matrix.reader }}" = release ]; then
             sp < scripts/mu6-release-schema-candidate.sql
             sp < scripts/mu6-release-test-pair.sql
+            sp < supabase/ops/family-email-link-install.sql
           else
             sp < scripts/mu2-membership-candidate.sql
             sp < scripts/mu2-catalog-check.sql
