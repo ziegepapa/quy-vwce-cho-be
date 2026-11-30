@@ -1,0 +1,54 @@
+name: E2EE Disposable Transport
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/e2ee/**'
+      - 'scripts/e2ee-*'
+      - '.github/workflows/e2ee-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.119.0
+      - run: npm ci
+      - name: Start disposable PG17 baseline
+        run: |
+          set -euo pipefail
+          node scripts/h5-migration-guard.mjs
+          sed -i 's/^major_version = 15$/major_version = 17/' supabase/config.toml
+          supabase start -x studio,imgproxy,logflare,vector,supavisor
+          bash scripts/h5-materialize-003.sh
+          bash scripts/h5-003-apply.sh reset
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/h4-rls-catalog-check.sql
+          src=supabase_db_vwce-vault-local-h4h5
+          sp() { docker exec -i "$src" psql -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 "$@"; }
+          if sp < scripts/e2ee-transport-candidate.sql >"$RUNNER_TEMP/e2ee-guard.log" 2>&1; then exit 1; fi
+          grep -F 'E2EE refuses non-rehearsal execution' "$RUNNER_TEMP/e2ee-guard.log"
+          sp -c 'create role mu2_disposable_marker nologin'
+          sp < scripts/mu6-release-schema-candidate.sql
+          sp < scripts/mu6-release-test-pair.sql
+          sp < scripts/e2ee-transport-candidate.sql
+      - name: Real Auth and encrypted transport rehearsal
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          test "$API_URL" = http://127.0.0.1:54321
+          echo "::add-mask::$ANON_KEY"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npx vite-node scripts/e2ee-local-rehearsal.ts
+      - name: Stop disposable stack
+        if: always()
+        run: supabase stop --no-backup
