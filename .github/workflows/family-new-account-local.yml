@@ -1,0 +1,63 @@
+name: Invite-only New Account Rehearsal
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/family-new-account-*'
+      - '.github/workflows/family-new-account-local.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.119.0
+      - run: npm ci
+      - name: Disposable PG17 with public signup disabled
+        run: |
+          set -euo pipefail
+          node scripts/h5-migration-guard.mjs
+          sed -i 's/^major_version = 15$/major_version = 17/' supabase/config.toml
+          sed -i 's/^enable_signup = true$/enable_signup = false/; s/^enable_confirmations = false$/enable_confirmations = true/' supabase/config.toml
+          sed -i '/^\[inbucket\]/,/^\[/s/^enabled = true$/enabled = false/' supabase/config.toml
+          supabase start -x studio,imgproxy,logflare,vector,supavisor
+          bash scripts/h5-materialize-003.sh
+          bash scripts/h5-003-apply.sh reset
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/h4-rls-catalog-check.sql
+          src=supabase_db_vwce-vault-local-h4h5
+          sp() { docker exec -i "$src" psql -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 "$@"; }
+          if sp < scripts/family-new-account-candidate.sql >"$RUNNER_TEMP/new-account-guard.log" 2>&1; then exit 1; fi
+          grep -F 'new-account invitation refuses hosted execution' "$RUNNER_TEMP/new-account-guard.log"
+          sp -c 'create role mu2_disposable_marker nologin'
+          sp < scripts/mu6-release-schema-candidate.sql
+          sp < scripts/mu6-release-test-pair.sql
+          sp < supabase/ops/family-email-link-install.sql
+          sp < scripts/family-new-account-candidate.sql
+      - name: Actual new-account Auth and family authorization test
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          test "$API_URL" = http://127.0.0.1:54321
+          echo "::add-mask::$ANON_KEY"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npx vite-node scripts/family-new-account-rehearsal.ts | tee new-account-evidence.log
+          grep -F 'PASS invitation-only new Auth account' new-account-evidence.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: new-account-evidence
+          path: new-account-evidence.log
+          retention-days: 14
+      - name: Stop disposable stack
+        if: always()
+        run: supabase stop --no-backup
