@@ -233,9 +233,14 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     const panel=page.getByRole("region",{name:"Familienfreigabe"});
     await expect(panel).toBeVisible({timeout:15000});
     if(release){
-      await expect(panel.getByText("Bestätigtes, zugeordnetes Konto")).toBeVisible();
+      await expect(panel.getByText("Zugeordnetes Konto")).toBeVisible();
       await expect(panel.getByLabel("Konto-ID des Mitglieds")).toHaveCount(0);
-      await panel.getByLabel("E-Mail des Mitglieds").fill(member.email);
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue(member.email);
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).not.toBeEditable();
+      expect((await owner.client.rpc("vault_assigned_recipient_email")).data).toBe(member.email);
+      expect((await member.client.rpc("vault_assigned_recipient_email")).data).toBeNull();
+      expect((await privileged.rpc("vault_assigned_recipient_email")).error).not.toBeNull();
+      console.log("PASS assigned recipient auto-filled for owner; member cannot retrieve recipient");
     }else{
       await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
       await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
