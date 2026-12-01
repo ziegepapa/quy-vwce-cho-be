@@ -253,18 +253,41 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
         await route.fulfill({status:200,headers:cors,json:{accepted:true}});
       });
     }
-    await panel.getByRole("button",{name:automatic?"Einladung senden":release?"Einladungslink erstellen":"Einladung erstellen",exact:true}).click();
+    const sendButton=panel.getByRole("button",{name:automatic?"Einladung senden":release?"Einladungslink erstellen":"Einladung erstellen",exact:true});
+    if(release&&!automatic){
+      await ctx.route("**/rest/v1/rpc/vault_email_invite",r=>r.fulfill({status:429,json:{code:"PT429"}}));
+      await sendButton.click();
+      await expect(panel.getByRole("alert")).toContainText("10 Sekunden");
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue(member.email);
+      await expect(sendButton).toBeEnabled();
+      await ctx.unroute("**/rest/v1/rpc/vault_email_invite");
+      console.log("PASS HTTP 429 keeps invitation form and recipient available");
+    }
+    await sendButton.click();
     if(automatic){
       await expect(panel.getByText("Versand angenommen",{exact:true})).toBeVisible();
       await expect(panel.getByRole("link",{name:"Mail öffnen",exact:true})).toHaveCount(0);
       expect(mailCalls).toBe(1);
       console.log("PASS automatic invitation UI with mocked mail transport and real local invite RPC");
     }else if(release){
-      const mail=panel.getByRole("link",{name:"Mail öffnen",exact:true});
-      await expect(mail).toBeVisible();
-      const href=await mail.getAttribute("href");
-      expect(href?.startsWith("mailto:"+encodeURIComponent(member.email)+"?")).toBe(true);
-      expect(new URL(href!).searchParams.get("body")).toMatch(/#family-invite=[0-9a-f]{64}/);
+      const link=panel.getByLabel("Einladungslink",{exact:true});
+      await expect(link).toBeVisible();
+      const href=await link.inputValue();
+      expect(href).toMatch(/#family-invite=[0-9a-f]{64}$/);
+      await expect(panel.getByRole("button",{name:"Link kopieren",exact:true})).toBeVisible();
+      await expect(panel.locator('a[href^="mailto:"]')).toHaveCount(0);
+      await expect(panel.getByRole("button",{name:"Neuen Einladungslink erstellen",exact:true})).toBeDisabled();
+      const recipientContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try{
+        await recipientContext.addInitScript(()=>localStorage.setItem("vwce-locale","de"));
+        const recipientPage=await recipientContext.newPage();
+        await recipientPage.goto(href);
+        await recipientPage.locator("#email").fill(member.email);
+        await recipientPage.locator("#password").fill(password);
+        await recipientPage.locator("form").getByRole("button",{name:"Anmelden",exact:true}).click();
+        await expect(recipientPage.getByRole("button",{name:"Einladung annehmen",exact:true})).toBeEnabled({timeout:15000});
+        console.log("PASS owner-generated personal link survives fresh-device login");
+      }finally{await recipientContext.close();}
     }
     await expect(panel.getByText("Zustimmung ausstehend")).toBeVisible();
     await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
