@@ -213,3 +213,34 @@ describe("runSync hydrate order (Notfallmappe data-safety)", () => {
     expect(firstPull).toBeGreaterThan(firstPush);
   });
 });
+
+describe("first cloud hydration recovery state",()=>{
+  it("records a successful verified empty-device pull as no local recovery needed",async()=>{
+    setRemote("goals","cloud-only",{id:"cloud-only",name:"Cloud",version:1},1);
+    await withBrowserLockPath(()=>runSync(USER_ID));
+    expect(await db.goals.get("cloud-only")).toBeTruthy();
+    expect(await getSyncMeta(USER_ID)).toMatchObject({migrateWizardDone:true,migrateWizardSkipped:false,recoveryState:"complete"});
+    expect(remoteMock.upserts).toHaveLength(0);
+  });
+  it("does not mark local business data as reviewed merely because cloud pull succeeds",async()=>{
+    await db.goals.put({id:"local-only",name:"Local only",version:1} as never);
+    await withBrowserLockPath(()=>runSync(USER_ID));
+    expect(await getSyncMeta(USER_ID)).toMatchObject({migrateWizardDone:false,recoveryState:"required"});
+    expect(await db.goals.get("local-only")).toBeTruthy();
+  });
+  it("does not mark a failed first pull complete",async()=>{
+    remoteMock.failFetch=true;
+    await expect(withBrowserLockPath(()=>runSync(USER_ID))).rejects.toThrow();
+    expect(await getSyncMeta(USER_ID)).toMatchObject({migrateWizardDone:false,recoveryState:"required",lastPulledAt:""});
+  });
+  it("does not mark an unverified account complete",async()=>{
+    remoteMock.authError=true;
+    await withBrowserLockPath(()=>runSync(USER_ID));
+    expect(await getSyncMeta(USER_ID)).toMatchObject({migrateWizardDone:false,recoveryState:"required"});
+  });
+  it("keeps an existing recovery session pending even with empty business tables",async()=>{
+    await saveSyncMeta({userId:USER_ID,recoverySessionId:"pending-session",recoveryState:"queued",migrateWizardDone:false});
+    await withBrowserLockPath(()=>runSync(USER_ID));
+    expect(await getSyncMeta(USER_ID)).toMatchObject({migrateWizardDone:false,recoveryState:"queued",recoverySessionId:"pending-session"});
+  });
+});

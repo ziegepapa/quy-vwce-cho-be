@@ -251,6 +251,10 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
       expect((await member.client.rpc("vault_family_scope")).data).toEqual([]);
       expect((await owner.client.rpc("vault_family_scope")).data?.[0]?.kind).toBe("owner");
       await page.reload();
+      await expect(page.locator(".app-layout")).toBeVisible({timeout:20000});
+      try{await expect(page.getByRole("button",{name:"Familienfreigabe",exact:true})).toBeVisible({timeout:15000});}catch(error){
+        console.log("Family reload diagnostic",JSON.stringify({route:new URL(page.url()).hash,body:(await page.locator("body").innerText()).slice(0,2500)}));throw error;
+      }
       await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
       await expect(panel.getByText("Kein Mitglied",{exact:true})).toBeVisible();
       await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue("");
@@ -301,7 +305,10 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
         expect((await replacement.client.rpc("vault_member_projection",{p_owner:owner.id,p_domain:"transactions",p_offset:0,p_limit:10})).error?.code).toBe("42501");
         expect((await replacement.client.rpc("vault_accept_email_link",{p_owner:owner.id,p_secret:href.split("=").at(-1)})).error?.code).toBe("42501");
       }finally{await recipientContext.close();}
-      await page.reload();await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
+      await page.reload();
+      await expect(page.locator(".app-layout")).toBeVisible({timeout:20000});
+      await expect(page.getByRole("button",{name:"Familienfreigabe",exact:true})).toBeVisible({timeout:15000});
+      await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
       await expect(panel.getByText("Kein Mitglied",{exact:true})).toBeVisible();
       await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue("");
       await page.screenshot({path:info.outputPath("mu4-member-after-active-remove-reload.png")});

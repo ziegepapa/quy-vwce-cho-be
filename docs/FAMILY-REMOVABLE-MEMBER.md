@@ -9,3 +9,5 @@ The current production family_release.member_id is NOT NULL and references a pre
 
 ## Release gate
 The SQL intentionally refuses hosted execution. No production migration, merge, or deployment until a separately reviewed staging/physical iPhone acceptance path and explicit real-device evidence. Do not reopen #461/#453 or enable any mail sending. Keep the existing MU4 owner/member read path unchanged.
+
+Reload regression: empty-device first cloud hydration must persist completed recovery metadata only after verified successful pull. Existing pending recovery stays guarded; no weakening of Settings or member permissions. CI has a bounded retry for transient Docker port collision.
