@@ -80,7 +80,7 @@ export default defineConfig({
           // Keep the offline authorization gate precached;
           // do not make the existing owner offline vault depend on these chunks.
           "**/assets/LocalMemberManagement-*.js", "**/assets/LocalMemberManagement-*.css",
-          "**/assets/SharedMemberVault-*.js", "**/assets/SharedMemberVault-*.css", "**/assets/FamilyAccessScreen-*.js", "**/assets/FamilyAccessScreen-*.css", "**/assets/mu4SharedReader-*.js"],
+          "**/assets/SharedMemberVault-*.js", "**/assets/SharedMemberVault-*.css", "**/assets/NewAccountInvite-*.js", "**/assets/FamilyAccessScreen-*.js", "**/assets/FamilyAccessScreen-*.css", "**/assets/mu4SharedReader-*.js"],
         navigateFallback: "/quy-vwce-cho-be/index.html",
         cleanupOutdatedCaches: true,
         clientsClaim: true,

@@ -3,14 +3,7 @@ import {supabase} from "../lib/supabase";
 import {MIN_PASSWORD_LENGTH,passwordPolicyError} from "../lib/auth";
 import type {Session} from "@supabase/supabase-js";
 import type {AppLocale} from "../lib/locale";
-export const NEW_INVITE_KEY="vwce-family-new-proof";
-export type NewInvite={proof:string;authHash:string;userId?:string};
-export function readNewInvite():NewInvite|null{
- const match=/^#family-new=([0-9a-f]{64})&auth=([A-Za-z0-9_-]{32,160})$/.exec(location.hash);
- if(match)return {proof:match[1],authHash:match[2]};
- try{const x=JSON.parse(sessionStorage.getItem(NEW_INVITE_KEY)??"null");if(x&&/^[0-9a-f]{64}$/.test(x.proof)&&typeof x.userId==="string")return {proof:x.proof,authHash:"",userId:x.userId};}catch{/* fail closed */}
- return null;
-}
+import {NEW_INVITE_KEY,type NewInvite} from "../lib/familyInviteState";
 export default function NewAccountInvite({invite,session,locale,onDone}:{invite:NewInvite;session:Session|null;locale:AppLocale;onDone:()=>void}){
  const de=locale==="de",lock=useRef(false);
  const [userId,setUserId]=useState(()=>{if(invite.userId)return invite.userId;try{const stored=JSON.parse(sessionStorage.getItem(NEW_INVITE_KEY)??"null");if(stored?.proof===invite.proof&&typeof stored.userId==="string")return stored.userId;}catch{/* fail closed */}return "";});

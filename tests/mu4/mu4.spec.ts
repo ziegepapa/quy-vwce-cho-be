@@ -250,10 +250,21 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
       await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
     }
     let mailCalls=0;
+    const newAddress="new-"+stamp+"@example.invalid";
+    let newLink="";
     if(automatic){
       await ctx.route("**/functions/v1/family-invite-mail",async route=>{
         const cors={"access-control-allow-origin":"http://127.0.0.1:4173","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"POST, OPTIONS"};
         if(route.request().method()==="OPTIONS"){await route.fulfill({status:204,headers:cors});return;}
+        if(route.request().postDataJSON()?.newAccount===true){
+          expect(route.request().postDataJSON()).toEqual({email:newAddress,locale:"de",newAccount:true});
+          const reserved=await owner.client.rpc("vault_reserve_new_account",{p_email:newAddress});
+          expect(reserved.error).toBeNull();
+          const created=await privileged.auth.admin.generateLink({type:"invite",email:newAddress});
+          expect(created.error).toBeNull();
+          newLink=base+"#family-new="+reserved.data+"&auth="+created.data.properties.hashed_token;
+          await route.fulfill({status:200,headers:cors,json:{accepted:true}});return;
+        }
         expect(route.request().postDataJSON()).toEqual({email:member.email,locale:"de"});
         expect(route.request().headers().authorization).toMatch(/^Bearer /);
         mailCalls++;
@@ -309,6 +320,26 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     const revoked=await owner.client.from("vault_memberships").select("status").match(membership).single();
     expect(revoked.data?.status).toBe("revoked");
     console.log("PASS actual owner creates and revokes invitation in Settings");
+    if(automatic){
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toBeEditable();
+      await panel.getByLabel("E-Mail des Mitglieds").fill(newAddress);
+      await expect(sendButton).toBeEnabled({timeout:15000});
+      await sendButton.click();
+      await expect(panel.getByText("Zustimmung ausstehend")).toBeVisible();
+      expect(newLink).toMatch(/#family-new=/);
+      const nc=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+      try{
+        await nc.addInitScript(()=>localStorage.setItem("vwce-locale","de"));
+        const np=await nc.newPage();await np.goto(newLink);
+        await np.getByRole("button",{name:"E-Mail bestätigen",exact:true}).click();
+        await np.locator("#new-member-pw").fill(password);
+        await np.locator("#new-member-confirm").fill(password);
+        await np.getByRole("button",{name:"Passwort festlegen und Einladung annehmen",exact:true}).click();
+        await expect(np.getByText("Nur Lesen",{exact:true})).toBeVisible({timeout:20000});
+        expect(await np.evaluate(async()=> (await indexedDB.databases()).some(db=>db.name==="quy_vwce_cho_be"||db.name==="quy_vwce_mu4_local_owner"))).toBe(false);
+        console.log("PASS changed email creates a new account through the actual browser and opens read-only vault");
+      }finally{await nc.close();}
+    }
   }
   await ctx.close();
 });

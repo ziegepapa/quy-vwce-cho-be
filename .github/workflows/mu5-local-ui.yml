@@ -57,6 +57,7 @@ jobs:
             sp < scripts/mu6-release-schema-candidate.sql
             sp < scripts/mu6-release-test-pair.sql
             sp < supabase/ops/family-email-link-install.sql
+            if [ "${{ matrix.reader }}" = release-auto ]; then sp < scripts/family-new-account-candidate.sql; fi
           else
             sp < scripts/mu2-membership-candidate.sql
             sp < scripts/mu2-catalog-check.sql

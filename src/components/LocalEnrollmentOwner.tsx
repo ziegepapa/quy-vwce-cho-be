@@ -41,7 +41,7 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
       const rows:unknown=await r.json();
       if(!r.ok||!Array.isArray(rows)||rows.length>1||rows.some(row=>!row||!enrollmentUuid(row.member_user_id)||row.role!=="member"||!["invited","pending","active"].includes(row.status)))throw new Error("invalid member list");
       if(configured && (rows as Entry[]).some(row=>row.member_user_id!==configured))throw new Error("unexpected peer");
-      if(!controller.signal.aborted){setEntries(rows as Entry[]);setConfiguredPeer(configured);setConfigured(mailReady?.configured===true);setNewReady(mailReady?.newAccount===true);setAssignedEmail(assigned);if(assigned)setEmail(previous=>previous||assigned);}
+      if(!controller.signal.aborted){setEntries(rows as Entry[]);setConfiguredPeer(configured);setConfigured(mailReady?.configured===true);setNewReady(mailReady?.newAccount===true||(!hostedFamilyRelease&&familyReleaseMode&&import.meta.env.VITE_FAMILY_EMAIL_AUTOSEND_ENABLED==="true"));setAssignedEmail(assigned);if(assigned)setEmail(previous=>previous||assigned);}
     }).catch(()=>{if(!controller.signal.aborted)setError(true);});
     return()=>controller.abort();
   },[ownerId,token,reload]);

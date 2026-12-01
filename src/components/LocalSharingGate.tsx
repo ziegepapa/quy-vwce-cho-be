@@ -4,7 +4,8 @@ import { useLocale } from "../lib/locale";
 import { familyReleaseMode, hostedFamilyRelease } from "../lib/familyReleaseConfig";
 import type { MemberScope } from "../lib/mu4SharedReader";
 import AuthPage from "../pages/Auth";
-import NewAccountInvite,{readNewInvite,type NewInvite} from "./NewAccountInvite";
+import {readNewInvite,type NewInvite} from "../lib/familyInviteState";
+const NewAccountInvite=lazy(()=>import("./NewAccountInvite"));
 const FamilyAccessScreen=lazy(()=>import("./FamilyAccessScreen"));
 const OWNER_BINDING = hostedFamilyRelease ? "vault-family-hosted-owner-binding-v1" : "mu4-local-owner-binding";
 type Resolved = { token:string; scope:MemberScope };
@@ -64,7 +65,7 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   }
   const status=de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…";
   if(!auth.ready)return <main role="status">{status}</main>;
-  if(newInvite&&(!session||auth.vaultReady))return <NewAccountInvite invite={newInvite} session={session} locale={locale} onDone={()=>{setNewInvite(null);setResult(null);setAttempt(n=>n+1);}}/>;
+  if(newInvite&&(!session||auth.vaultReady))return navigator.onLine?<Suspense fallback={<main role="status">{status}</main>}><NewAccountInvite invite={newInvite} session={session} locale={locale} onDone={()=>{setNewInvite(null);setResult(null);setAttempt(n=>n+1);}}/></Suspense>:<main role="status">{de?"Offline":"Ngoại tuyến"}<button onClick={()=>setNewInvite(null)}>{de?"Schließen":"Đóng"}</button></main>;
   if(!session||!auth.vaultReady)return <AuthPage/>;
   const resolved=result?.token===session.access_token?result.scope:null;
   if(!logoutPending&&resolved?.kind==="owner")return <>{ownerApp}</>;
