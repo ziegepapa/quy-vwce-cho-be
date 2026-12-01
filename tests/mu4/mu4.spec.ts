@@ -236,7 +236,11 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
       await expect(panel.getByText("Zugeordnetes Konto")).toBeVisible();
       await expect(panel.getByLabel("Konto-ID des Mitglieds")).toHaveCount(0);
       await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue(member.email);
-      await expect(panel.getByLabel("E-Mail des Mitglieds")).not.toBeEditable();
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toBeEditable();
+      await panel.getByLabel("E-Mail des Mitglieds").fill("new-"+stamp+"@example.invalid");
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue("new-"+stamp+"@example.invalid");
+      await panel.getByLabel("E-Mail des Mitglieds").fill(member.email);
+      console.log("PASS owner can edit invitation email before creating an invitation");
       expect((await owner.client.rpc("vault_assigned_recipient_email")).data).toBe(member.email);
       expect((await member.client.rpc("vault_assigned_recipient_email")).data).toBeNull();
       expect((await privileged.rpc("vault_assigned_recipient_email")).error).not.toBeNull();
