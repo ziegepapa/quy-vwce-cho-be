@@ -71,3 +71,56 @@ export function createEncryptedTransport(rpc:Rpc):EncryptedRevisionTransport {
   };
 }
 export type EncryptedKeyPackages = { owner:OwnerKeyEnvelope; member?:MemberKeyEnvelope };
+
+// Disposable candidate key-package API. Recovery and pairing codes stay on devices.
+export function createEncryptedKeyTransport(rpc:Rpc){
+  async function call(name:string,params:Record<string,unknown>={}){
+    const {data,error}=await rpc(name,params);
+    if(error)throw new Error("Encrypted key request failed");
+    return data;
+  }
+  async function booleanResult(name:string,params:Record<string,unknown>){
+    const result=await call(name,params);
+    if(typeof result!=="boolean")throw new Error("Invalid encrypted key response");
+    return result;
+  }
+  function object(value:unknown,keys:string):Record<string,unknown>|null{
+    if(value===null)return null;
+    if(!value||typeof value!=="object"||Array.isArray(value)||Object.keys(value).sort().join(",")!==keys)throw new Error("Invalid key package");
+    return value as Record<string,unknown>;
+  }
+  function epoch(value:unknown):number{
+    if(typeof value!=="number"||!Number.isSafeInteger(value)||value<1||value>2147483647)throw new Error("Invalid key epoch");
+    return value;
+  }
+  return {
+    // Bootstrap (revision 0, epoch 1) or rotate (revision >0, next epoch).
+    // Caller must verify the new recovery code and durable snapshot first.
+    async commitEpoch(vaultId:string,newEpoch:number,expectedRevision:number,keys:OwnerKeys,ownerEnvelope:OwnerKeyEnvelope,ownerData:unknown,memberData:unknown){
+      epoch(newEpoch);
+      if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision>=Number.MAX_SAFE_INTEGER||(expectedRevision===0)!==(newEpoch===1))throw new Error("Invalid epoch transition");
+      const revision=expectedRevision+1;
+      const [owner,projection]=await Promise.all([
+        sealVaultJson(keys.owner,context(vaultId,newEpoch,revision,false),ownerData),
+        sealVaultJson(keys.projection,context(vaultId,newEpoch,revision,true),memberData)
+      ]);
+      if(!await booleanResult("vault_e2ee_commit_epoch",{p_expected:expectedRevision,p_epoch:newEpoch,p_owner:owner,p_projection:projection,p_keys:ownerEnvelope}))throw new VaultRevisionConflict();
+      return revision;
+    },
+    pair:(newEpoch:number,memberId:string,invitationId:string,keys:MemberKeyEnvelope)=>booleanResult("vault_e2ee_pair",{p_epoch:epoch(newEpoch),p_member:memberId,p_invitation:invitationId,p_keys:keys}),
+    async readOwnerKeys(){
+      const value=object(await call("vault_e2ee_owner_keys"),"epoch,keys");
+      if(!value)return null;
+      const keys=object(value.keys,"owner,projection,v");
+      if(!keys||keys.v!==1)throw new Error("Invalid owner package");
+      return {epoch:epoch(value.epoch),keys:keys as OwnerKeyEnvelope};
+    },
+    async readMemberKeys(){
+      const value=object(await call("vault_e2ee_member_keys"),"epoch,invitationId,keys,memberId,vaultId");
+      if(!value)return null;
+      const keys=object(value.keys,"projection,v");
+      if(!keys||keys.v!==1||typeof value.vaultId!=="string"||typeof value.memberId!=="string"||typeof value.invitationId!=="string")throw new Error("Invalid member package");
+      return {epoch:epoch(value.epoch),vaultId:value.vaultId,memberId:value.memberId,invitationId:value.invitationId,keys:keys as MemberKeyEnvelope};
+    }
+  };
+}
