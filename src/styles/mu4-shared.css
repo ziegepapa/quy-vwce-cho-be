@@ -12,3 +12,16 @@
 .mu4-rows{list-style:none;padding:0;margin:0;display:grid;gap:4px}.mu4-rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.25))}
 .mu4-rows span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.mu4-rows strong{white-space:nowrap}.mu4-footer small{opacity:.75}
 @media(max-width:350px){.mu4-holdings{grid-template-columns:1fr}.mu4-head{align-items:flex-start}.mu4-shell{padding-inline:12px}}
+
+/* Family view shares the owner summary and design tokens, but remains isolated from writable routes. */
+.mu4-shell{font-family:var(--font-sans);max-width:var(--content-max,42rem);padding-top:calc(18px + var(--safe-top,0px));padding-bottom:calc(30px + var(--safe-bottom,0px));color:var(--text-primary)}
+.mu4-shell .mu4-card{border-color:var(--border-subtle);border-radius:var(--r-card);box-shadow:var(--shadow-raised)}
+.mu4-shell .mu4-readonly{background:var(--primary-050);color:var(--primary-600)}
+.mu4-shell button{border-color:var(--border-subtle);border-radius:var(--r-control)}
+.mu4-shell .mu4-tabs{grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;border:1px solid var(--border-subtle);border-radius:var(--r-dock);background:var(--color-surface-translucent);box-shadow:var(--shadow-dock);gap:3px}
+.mu4-shell .mu4-tabs button{border:0;display:grid;justify-items:center;gap:4px;padding:8px 2px;font-size:clamp(10px,2.7vw,12px);color:var(--text-secondary);min-width:0}
+.mu4-shell .mu4-tabs button[aria-pressed=true]{background:var(--primary-050);color:var(--primary-600)}
+.mu4-tabs svg{width:21px;height:21px;display:block}
+.mu4-plan{margin:0 0 8px;color:var(--text-secondary);font-size:var(--t-caption)}
+.mu4-summary .ovb2-summary{display:grid;gap:8px}
+.mu4-summary .ovb2-big{font-size:clamp(29px,8vw,36px)}

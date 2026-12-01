@@ -26,6 +26,12 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     expect(pair.error).toBeNull();
     const pending=await member.client.rpc("vault_family_scope");
     expect(pending.data?.[0]?.kind).toBe("locked");
+    const peer=await owner.client.rpc("vault_family_peer");
+    expect(peer.error).toBeNull();expect(peer.data).toBe(member.id);
+    const forbidden=await member.client.rpc("vault_family_peer");
+    expect(forbidden.error).toBeNull();expect(forbidden.data).toBeNull();
+    const anonymous=createClient(url,anon,opts);
+    expect((await anonymous.rpc("vault_family_peer")).error).not.toBeNull();
     console.log("PASS exact release pair blocks member before invitation");
   }
   const now=new Date().toISOString(),date=now.slice(0,10);
@@ -41,7 +47,9 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   await seed("monthly_snapshots","mu4-month",{year:2026,month:11,totalValue:250,vwceValue:250,cashValue:0,contributed:250,withdrawn:0,createdAt:now,updatedAt:now});
   await seed("annual_checklists","mu4-check",{year:2026,items:[],createdAt:now,updatedAt:now});
   const membership={owner_user_id:owner.id,member_user_id:member.id};
-  if(consent){const invite=await owner.client.rpc("vault_enrollment",{p_action:"invite",p_peer:member.id});expect(invite.error).toBeNull();expect(typeof invite.data).toBe("string");}
+  let releaseLink:string|null=null;
+  if(release){const invite=await owner.client.rpc("vault_email_invite",{p_email:member.email});expect(invite.error).toBeNull();expect(invite.data).toMatch(/^[0-9a-f]{64}$/);releaseLink=invite.data as string;}
+  else if(consent){const invite=await owner.client.rpc("vault_enrollment",{p_action:"invite",p_peer:member.id});expect(invite.error).toBeNull();expect(typeof invite.data).toBe("string");}
   else expect((await privileged.from("vault_memberships").insert({...membership,role:"member",status:"active",activated_at:now})).error).toBeNull();
   const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
   await ctx.addInitScript(()=>{if(!localStorage.getItem("vwce-locale"))localStorage.setItem("vwce-locale","de");});
@@ -52,7 +60,7 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   const projectedReads:string[]=[];
   const rawReads:string[]=[];
   page.on("request",r=>{const path=new URL(r.url()).pathname; if(r.method()==="GET" && path==="/rest/v1/rpc/vault_member_projection")projectedReads.push(path); if(r.method()==="GET" && /\/rest\/v1\/(app_settings|goals|transactions|annual_checklists|monthly_snapshots)$/.test(path))rawReads.push(path);});
-  page.on("request",r=>{if(r.url().includes("/rest/v1/")&&r.method()!=="GET"&&r.method()!=="HEAD"&&r.method()!=="OPTIONS"){if(consent&&new URL(r.url()).pathname==="/rest/v1/rpc/vault_enrollment"&&r.method()==="POST")consentWrites.push(r.method());else writes.push(r.method());}});
+  page.on("request",r=>{if(r.url().includes("/rest/v1/")&&r.method()!=="GET"&&r.method()!=="HEAD"&&r.method()!=="OPTIONS"){if(consent&&["/rest/v1/rpc/vault_enrollment","/rest/v1/rpc/vault_accept_email_link"].includes(new URL(r.url()).pathname)&&r.method()==="POST")consentWrites.push(r.method());else writes.push(r.method());}});
   async function signIn(p:Page,email:string){
     await p.goto(base);
     // The dev-only exception must be present before a real browser Auth request.
@@ -76,7 +84,12 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     await signIn(page,member.email);
     if(consent){
       await expect(page.getByRole("heading",{name:"Familieneinladung",exact:true})).toBeVisible();
-      await expect(page.getByText(owner.id,{exact:true})).toBeVisible();
+      if(release){
+        await expect(page.getByRole("button",{name:"Einladung annehmen",exact:true})).toBeDisabled();
+        await page.goto(base+"#family-invite="+releaseLink);
+        await expect(page.getByRole("button",{name:"Einladung annehmen",exact:true})).toBeEnabled();
+        expect(await page.evaluate(()=>location.hash)).not.toContain("family-invite=");
+      }else await expect(page.getByText(owner.id,{exact:true})).toBeVisible();
       await expect(page.locator(".mu4-total,.set-wrap,.bottom-dock")).toHaveCount(0);
       expect(projectedReads).toEqual([]);expect(consentWrites).toEqual([]);expect(writes).toEqual([]);
       expect(await page.evaluate(async()=> (await indexedDB.databases()).some(db=>db.name==="quy_vwce_cho_be"||db.name==="quy_vwce_mu4_local_owner"))).toBe(false);
@@ -94,7 +107,25 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   }
   await expect(page.getByText("Synthetischer Familienplan",{exact:true})).toBeVisible();
   await expect(page.locator(".mu4-total")).toContainText("250,00");
+  await expect(page.locator(".ovb2-summary .ovb2-hero .mu4-total")).toBeVisible();
+  await expect(page.locator(".ovb2-comp")).toContainText("Eingezahlt");
+  await expect(page.locator(".ovb2-comp")).toContainText("250,00");
+  await expect(page.locator(".mu4-tabs button svg")).toHaveCount(4);
   if(projected){
+    // Regression: hold a periodic projection response open and verify the
+    // previously authorized view remains mounted, including navigation.
+    const projectionPattern="**/rest/v1/rpc/vault_member_projection?*";
+    let releaseRefresh:()=>void=()=>{};
+    const holdRefresh=new Promise<void>(resolve=>{releaseRefresh=resolve;});
+    await ctx.route(projectionPattern,async route=>{await holdRefresh;await route.continue();});
+    try{
+      await page.waitForRequest(r=>new URL(r.url()).pathname==="/rest/v1/rpc/vault_member_projection",{timeout:10000});
+      // Let the browser render while the automatic read is still in flight.
+      await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      await expect(page.locator(".mu4-total")).toContainText("250,00");
+      await expect(page.locator(".mu4-tabs")).toBeVisible();
+    }finally{releaseRefresh();await ctx.unroute(projectionPattern);}
+    console.log("PASS automatic revalidation preserves the authorized snapshot");
     // A missing/failed RPC may not silently fall back to broad raw owner data.
     await ctx.route("**/rest/v1/rpc/vault_member_projection?*",r=>r.fulfill({status:403,json:{code:"42501"}}));
     await page.getByRole("button",{name:"Erneut prüfen",exact:true}).click();
@@ -197,17 +228,31 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     const start=page.getByRole("button",{name:"Starten",exact:true});
     if(await start.isVisible())await start.click();
     await page.goto(base+"#/settings");
+    await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
     const panel=page.getByRole("region",{name:"Familienfreigabe"});
     await expect(panel).toBeVisible({timeout:15000});
-    await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
-    await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
-    await panel.getByRole("button",{name:"Einladung erstellen"}).click();
+    if(release){
+      await expect(panel.getByText("Bestätigtes, zugeordnetes Konto")).toBeVisible();
+      await expect(panel.getByLabel("Konto-ID des Mitglieds")).toHaveCount(0);
+      await panel.getByLabel("E-Mail des Mitglieds").fill(member.email);
+    }else{
+      await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
+      await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
+    }
+    await panel.getByRole("button",{name:release?"Einladungslink erstellen":"Einladung erstellen",exact:true}).click();
+    if(release){
+      const mail=panel.getByRole("link",{name:"Mail öffnen",exact:true});
+      await expect(mail).toBeVisible();
+      const href=await mail.getAttribute("href");
+      expect(href?.startsWith("mailto:"+encodeURIComponent(member.email)+"?")).toBe(true);
+      expect(new URL(href!).searchParams.get("body")).toMatch(/#family-invite=[0-9a-f]{64}/);
+    }
     await expect(panel.getByText("Zustimmung ausstehend")).toBeVisible();
     await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
     const invited=await owner.client.from("vault_memberships").select("status").match(membership).single();
     expect(invited.data?.status).toBe("invited");
-    await panel.getByRole("button",{name:"Zugriff widerrufen"}).click();
-    await panel.getByRole("button",{name:"Widerruf bestätigen"}).click();
+    await panel.getByRole("button",{name:"Einladung stornieren",exact:true}).click();
+    await panel.getByRole("button",{name:"Stornierung bestätigen",exact:true}).click();
     await expect(panel.getByText("Zustimmung ausstehend")).toHaveCount(0);
     const revoked=await owner.client.from("vault_memberships").select("status").match(membership).single();
     expect(revoked.data?.status).toBe("revoked");

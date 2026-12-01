@@ -29,7 +29,6 @@
     radial-gradient(70% 95% at 100% 0%,color-mix(in srgb,var(--primary-600) 11%,transparent),transparent 72%),
     linear-gradient(145deg,var(--surface-raised),color-mix(in srgb,var(--primary-050) 20%,var(--surface-raised)));
 }
-.ovb2-art {position:absolute;top:0;right:0;width:45%;height:61%;pointer-events:none;opacity:.46}
 .ovb2-k {position:relative;color:var(--text-secondary);font-size:13px;font-weight:650}
 .ovb2-big {
   position:relative;margin:8px 0;color:var(--text-primary);font-size:clamp(32px,3vw,44px);
@@ -39,19 +38,6 @@
 .ovb2-comp .up {color:var(--success-600);font-weight:720}
 .ovb2-comp .down {color:var(--danger-600);font-weight:720}
 .ovb2-comp .muted {color:var(--text-tertiary)}
-.ovb2-ministats {
-  position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;
-  margin:auto -20px 0;padding:15px 8px;
-  background:color-mix(in srgb,var(--surface-raised) 88%,var(--surface-sunken));
-  border-top:1px solid var(--command-hairline,var(--border-subtle));
-}
-.ovb2-ministats>div {min-width:0;padding:4px 11px;border-right:1px solid var(--command-hairline,var(--border-subtle))}
-.ovb2-ministats>div:last-child {border-right:0}
-.ovb2-ministats>div span {display:block;margin-bottom:5px;color:var(--text-secondary);font-size:11.5px;line-height:1.4}
-.ovb2-ministats>div b {
-  display:block;color:var(--text-primary);font-size:clamp(12px,1.1vw,15px);font-weight:720;
-  line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
-}
 
 /* Middle row: chart and allocation balance in height. */
 .ovb2-mid {grid-area:mid;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(235px,.92fr);align-items:stretch;gap:16px;min-width:0}
@@ -130,8 +116,6 @@
   .ovb2-mid {grid-template-columns:minmax(0,1.2fr) minmax(215px,.9fr);gap:12px}
   .ovb2-card {padding:15px}
   .ovb2-hero {padding:20px 16px 0}
-  .ovb2-ministats {margin-right:-16px;margin-left:-16px}
-  .ovb2-ministats>div {padding-inline:8px}
 }
 @media (max-width:1023px) {
   .ovb2 {padding:16px 14px 28px}
@@ -152,11 +136,6 @@
   .ovb2-card {padding:15px;border-radius:var(--r-control,12px)}
   .ovb2-hero {padding:17px 15px 0}
   .ovb2-big {font-size:clamp(29px,8vw,36px)}
-  .ovb2-art {width:56%;height:46%;opacity:.28}
-  .ovb2-ministats {grid-template-columns:repeat(2,minmax(0,1fr));margin:18px -15px 0;padding:8px 4px}
-  .ovb2-ministats>div {padding:9px 10px;border-right:0}
-  .ovb2-ministats>div:nth-child(odd) {border-right:1px solid var(--command-hairline,var(--border-subtle))}
-  .ovb2-ministats>div:nth-child(n+3) {border-top:1px solid var(--command-hairline,var(--border-subtle))}
   .ovb2-donut-card .ovb2-donutwrap {height:auto}
   .ovb2-donut-card .ovb2-donutwrap>svg {width:168px}
   .ovb2-tbl {font-size:11.5px}

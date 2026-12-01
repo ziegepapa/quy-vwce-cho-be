@@ -21,3 +21,13 @@
 .mu3-confirm{padding-top:8px;border-top:1px solid var(--line,rgba(127,127,127,.3))}
 .mu3-panel [role=alert]{color:var(--danger,#c15b50)}
 .mu3-panel button:focus-visible,.mu3-panel input:focus-visible{outline:2px solid #2a9d86;outline-offset:2px}
+
+/* Use the existing settings child sheet rather than a second standalone card. */
+.mu3-panel.family-sheet-content{margin:0;padding:0;border:0;border-radius:0;background:transparent;gap:14px}
+.family-sheet-content .mu3-person{padding:14px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:14px}
+.family-sheet-content .mu3-confirm{padding:14px;border:1px solid var(--line,rgba(127,127,127,.25));border-radius:14px}
+.family-sheet-content form:empty{display:none}
+.family-sheet-content [role=status]{min-height:44px;display:flex;align-items:center}
+.family-sheet-content .mu3-primary{width:100%}
+
+.family-sheet-content .family-mail{display:flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;border-radius:10px;font-weight:650;padding:9px 12px;box-sizing:border-box}

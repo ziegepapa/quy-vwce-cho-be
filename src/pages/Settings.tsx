@@ -58,7 +58,7 @@ const VallHealthPanel = lazy(() => import("../components/VallHealthPanel"));
 const LocalMemberManagement = lazy(() => import("../components/LocalMemberManagement"));
 
 const SETTINGS_AUTOSAVE_MS = 650;
-type SettingsChildView = "password" | "mfa" | "diagnostics" | "backup" | "restore" | null;
+type SettingsChildView = "password" | "mfa" | "diagnostics" | "backup" | "restore" | "family" | null;
 
 type SettingsText = {
   saveError: string;
@@ -406,6 +406,8 @@ export default function SettingsPage({
   );
   const auth = useAuth();
   const { readOnly, showBlocked } = useRecoveryReadOnly();
+  const familySession = ((import.meta.env.VITE_MU3_LOCAL_REHEARSAL === "true" && import.meta.env.VITE_SUPABASE_URL === "http://127.0.0.1:54321" || (import.meta.env.VITE_FAMILY_RELEASE_ENABLED === "true" && import.meta.env.VITE_SUPABASE_URL === "https://gylultvdyakhgjtyatbz.supabase.co")) && online && auth.session && auth.vaultReady && !readOnly) ? auth.session : null;
+  const familyLabel = locale === "de" ? "Familienfreigabe" : "Chia sẻ gia đình";
 
   const pendingSettings = useRef<Partial<AppSettings>>({});
   const saveTimer = useRef<number | null>(null);
@@ -860,6 +862,26 @@ export default function SettingsPage({
     onClick: () => deleteOpen ? closeDelete() : setDeleteOpen(true),
   };
 
+  const childHeader = <header className="settings-child-head"><button ref={childBackRef} type="button" onClick={closeSettingsChild}><IconChevronLeft />{locale === "de" ? "Zurück" : "Quay lại"}</button><strong id="settings-child-title">{settingsChild === "password" ? (passwordAction === "change" ? text.changePassword : text.forgotPassword) : settingsChild === "family" ? familyLabel : settingsChild === "mfa" ? t("mfaState") : settingsChild === "diagnostics" ? text.syncDetails : settingsChild === "backup" ? (locale === "de" ? "Datensicherung" : "Sao lưu dữ liệu") : (locale === "de" ? "Daten wiederherstellen" : "Khôi phục dữ liệu")}</strong><button type="button" aria-label={t("close")} onClick={closeSettingsChild}><IconClose /></button></header>;
+  const familyChild = familySession ? <Suspense fallback={null}><LocalMemberManagement key={familySession.user.id} ownerId={familySession.user.id} token={familySession.access_token} locale={locale}/></Suspense> : <p role="status">{t("offline")}</p>;
+
+  const childPortal = settingsChild ? (createPortal(
+          <div className="settings-child-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSettingsChild(); }}>
+            <section className="settings-child-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-child-title">
+              <div className="settings-child-grabber" aria-hidden />
+              {childHeader}
+              <div className="settings-child-body">
+                {settingsChild === "password" ? <><p>{text.passwordLinkBody.replace("{email}", auth.user?.email ?? "—")}</p><button className="settings-child-primary" type="button" disabled={passwordActionBusy} onClick={() => void sendPasswordLink()}>{passwordActionBusy ? text.passwordLinkSending : text.sendResetLink}</button></> : null}
+                {settingsChild === "mfa" ? <>{auth.mfaEnrolled ? <p className="settings-child-success">{t("mfaEnabled")}</p> : mfaEnrollment ? <><img className="settings-mfa-qr" src={mfaEnrollment.qrCode} alt={text.qrAlt} /><code>{mfaEnrollment.secret}</code><input aria-label={t("totpCode")} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, ""))} maxLength={6} inputMode="numeric" placeholder={t("totpCode")} /><button className="settings-child-primary" type="button" disabled={mfaBusy || mfaCode.length !== 6} onClick={() => void (async () => { setMfaBusy(true); try { const result = await auth.verifyMfaEnrollment(mfaEnrollment.factorId, mfaCode); if (result.error) setMfaSetupError(text.mfaVerifyError); else { setMfaEnrollment(null); setMfaCode(""); setActionFeedback(text.mfaVerified); closeSettingsChild(); } } finally { setMfaBusy(false); } })()}>{mfaBusy ? t("syncing") : t("verifyTotp")}</button></> : <><p>{locale === "de" ? "Schützen Sie dieses Konto mit einem zeitbasierten Einmalcode." : "Bảo vệ tài khoản này bằng mã xác thực dùng một lần."}</p><button className="settings-child-primary" type="button" disabled={mfaBusy} onClick={() => void startMfaSetup()}>{mfaBusy ? t("mfaCreating") : t("mfaSetup")}</button></>}{mfaSetupError ? <p role="alert">{mfaSetupError}</p> : null}</> : null}
+                {settingsChild === "family" ? familyChild : null}
+                {settingsChild === "diagnostics" ? <LocalDiagnosticsPanel /> : null}
+                {settingsChild === "backup" ? <><p>{actionFeedback ?? (metaBackup ? t("backupOn").replace("{date}", localDate(metaBackup.slice(0, 10), locale)) : t("noBackup"))}</p><button className="settings-child-primary" type="button" onClick={() => void doExport()}><IconDownload />{t("exportJson")}</button></> : null}
+                {settingsChild === "restore" ? <><p>{locale === "de" ? "Wählen Sie eine JSON-Sicherung. Die vorhandenen Sicherheitsprüfungen bleiben aktiv." : "Chọn bản sao JSON. Các bước bảo vệ dữ liệu hiện có vẫn được áp dụng."}</p><label className="settings-child-primary settings-file-action"><IconUpload />{t("importBackup")}<input type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) doImport(file); event.target.value = ""; }} /></label></> : null}
+              </div>
+            </section>
+          </div>, document.body
+        )) : null;
+
   if (cboMode) {
     const conflictPanel = auth.user?.id ? (
       <SyncConflictSection
@@ -898,6 +920,7 @@ export default function SettingsPage({
           dataHealthPanel={<LocalDataInventoryPanel localeOverride={locale} />}
           syncHealthPanel={syncHealth ? <SyncHealthSummary health={syncHealth} onAction={onSyncHealthAction} compact /> : null}
           syncConflictPanel={conflictPanel}
+          familyAvailable={Boolean(familySession)}
           mfaEnrolled={auth.mfaEnrolled}
           accountReady={auth.ready}
           signedIn={Boolean(auth.user?.id)}
@@ -932,22 +955,8 @@ export default function SettingsPage({
             {deleteConfirmation}
           </>}
         />
-        {(import.meta.env.VITE_MU3_LOCAL_REHEARSAL === "true" && import.meta.env.VITE_SUPABASE_URL === "http://127.0.0.1:54321" || (import.meta.env.VITE_FAMILY_RELEASE_ENABLED === "true" && import.meta.env.VITE_SUPABASE_URL === "https://gylultvdyakhgjtyatbz.supabase.co")) && online && auth.session && auth.vaultReady && !readOnly ? <Suspense fallback={null}><LocalMemberManagement key={auth.session.user.id} ownerId={auth.session.user.id} token={auth.session.access_token} locale={locale}/></Suspense> : null}
-        {settingsChild ? (createPortal(
-          <div className="settings-child-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSettingsChild(); }}>
-            <section className="settings-child-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-child-title">
-              <div className="settings-child-grabber" aria-hidden />
-              <header className="settings-child-head"><button ref={childBackRef} type="button" onClick={closeSettingsChild}><IconChevronLeft />{locale === "de" ? "Zurück" : "Quay lại"}</button><strong id="settings-child-title">{settingsChild === "password" ? (passwordAction === "change" ? text.changePassword : text.forgotPassword) : settingsChild === "mfa" ? t("mfaState") : settingsChild === "diagnostics" ? text.syncDetails : settingsChild === "backup" ? (locale === "de" ? "Datensicherung" : "Sao lưu dữ liệu") : (locale === "de" ? "Daten wiederherstellen" : "Khôi phục dữ liệu")}</strong><button type="button" aria-label={t("close")} onClick={closeSettingsChild}><IconClose /></button></header>
-              <div className="settings-child-body">
-                {settingsChild === "password" ? <><p>{text.passwordLinkBody.replace("{email}", auth.user?.email ?? "—")}</p><button className="settings-child-primary" type="button" disabled={passwordActionBusy} onClick={() => void sendPasswordLink()}>{passwordActionBusy ? text.passwordLinkSending : text.sendResetLink}</button></> : null}
-                {settingsChild === "mfa" ? <>{auth.mfaEnrolled ? <p className="settings-child-success">{t("mfaEnabled")}</p> : mfaEnrollment ? <><img className="settings-mfa-qr" src={mfaEnrollment.qrCode} alt={text.qrAlt} /><code>{mfaEnrollment.secret}</code><input aria-label={t("totpCode")} value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, ""))} maxLength={6} inputMode="numeric" placeholder={t("totpCode")} /><button className="settings-child-primary" type="button" disabled={mfaBusy || mfaCode.length !== 6} onClick={() => void (async () => { setMfaBusy(true); try { const result = await auth.verifyMfaEnrollment(mfaEnrollment.factorId, mfaCode); if (result.error) setMfaSetupError(text.mfaVerifyError); else { setMfaEnrollment(null); setMfaCode(""); setActionFeedback(text.mfaVerified); closeSettingsChild(); } } finally { setMfaBusy(false); } })()}>{mfaBusy ? t("syncing") : t("verifyTotp")}</button></> : <><p>{locale === "de" ? "Schützen Sie dieses Konto mit einem zeitbasierten Einmalcode." : "Bảo vệ tài khoản này bằng mã xác thực dùng một lần."}</p><button className="settings-child-primary" type="button" disabled={mfaBusy} onClick={() => void startMfaSetup()}>{mfaBusy ? t("mfaCreating") : t("mfaSetup")}</button></>}{mfaSetupError ? <p role="alert">{mfaSetupError}</p> : null}</> : null}
-                {settingsChild === "diagnostics" ? <LocalDiagnosticsPanel /> : null}
-                {settingsChild === "backup" ? <><p>{actionFeedback ?? (metaBackup ? t("backupOn").replace("{date}", localDate(metaBackup.slice(0, 10), locale)) : t("noBackup"))}</p><button className="settings-child-primary" type="button" onClick={() => void doExport()}><IconDownload />{t("exportJson")}</button></> : null}
-                {settingsChild === "restore" ? <><p>{locale === "de" ? "Wählen Sie eine JSON-Sicherung. Die vorhandenen Sicherheitsprüfungen bleiben aktiv." : "Chọn bản sao JSON. Các bước bảo vệ dữ liệu hiện có vẫn được áp dụng."}</p><label className="settings-child-primary settings-file-action"><IconUpload />{t("importBackup")}<input type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) doImport(file); event.target.value = ""; }} /></label></> : null}
-              </div>
-            </section>
-          </div>, document.body
-        )) : null}
+        
+        {childPortal}
         {pendingFile ? (
           <section className="gl" style={{ padding: 16 }} role="alertdialog"><strong>{t("replaceData").replace("{file}", pendingFile.name)}</strong>{pendingSync ? <div role="alert"><p>{text.pendingImportTitle}</p><p>{pendingSyncDetails(pendingSync, locale)}</p><p>{text.pendingImportRisk}</p></div> : null}<div className="stack" style={{ marginTop: 12 }}>{pendingSync && auth.user?.id ? <button type="button" disabled={importing || pendingSyncPushing} onClick={() => void pushPendingSyncBeforeImport()}>{pendingSyncPushing ? t("syncing") : text.pendingPushFirst}</button> : null}<button type="button" disabled={importing || pendingSyncPushing} onClick={() => void confirmImport()}>{importing ? t("importing") : pendingSync ? text.pendingAcceptRisk : t("confirmImport")}</button><button type="button" className="secondary" disabled={importing} onClick={closeImport}>{t("cancel")}</button></div></section>
         ) : null}
@@ -1091,12 +1100,13 @@ export default function SettingsPage({
         />
       ) : null}
 
-      {(import.meta.env.VITE_MU3_LOCAL_REHEARSAL === "true" && import.meta.env.VITE_SUPABASE_URL === "http://127.0.0.1:54321" || (import.meta.env.VITE_FAMILY_RELEASE_ENABLED === "true" && import.meta.env.VITE_SUPABASE_URL === "https://gylultvdyakhgjtyatbz.supabase.co")) && online && auth.session && auth.vaultReady && !readOnly ? <Suspense fallback={null}><LocalMemberManagement key={auth.session.user.id} ownerId={auth.session.user.id} token={auth.session.access_token} locale={locale}/></Suspense> : null}
+      
       <section className="set-atelier-cluster set-security-cluster" aria-label={text.security}>
       <header className="set-section-head"><span>{text.security}</span><small>{text.securitySubtitle}</small></header>
       <section className="set-group">
         <button type="button" className="set-row" aria-haspopup="dialog" onClick={() => { setPasswordAction("change"); setSettingsChild("password"); }}><span className="set-row-icon security"><IconLock /></span><span className="sr-body"><span className="sr-name">{text.changePassword}</span><span className="sr-sub">{text.changePasswordSub}</span></span><IconChevronRight /></button>
         <button type="button" className="set-row" aria-haspopup="dialog" onClick={() => { setPasswordAction("reset"); setSettingsChild("password"); }}><span className="set-row-icon"><IconLock /></span><span className="sr-body"><span className="sr-name">{text.forgotPassword}</span><span className="sr-sub">{text.forgotPasswordSub}</span></span><IconChevronRight /></button>
+        {familySession ? <button type="button" className="set-row" aria-haspopup="dialog" onClick={()=>setSettingsChild("family")}><span className="set-row-icon teal"><IconShield/></span><span className="sr-body"><span className="sr-name">{familyLabel}</span></span><IconChevronRight/></button>:null}
         <button type="button" className="set-row" aria-haspopup="dialog" onClick={() => setSettingsChild("mfa")}><span className="set-row-icon teal"><IconShield /></span><span className="sr-body"><span className="sr-name">{t("mfaState")}</span><span className="sr-sub">{auth.mfaEnrolled ? t("mfaEnabled") : t("mfaSetup")}</span></span><IconChevronRight /></button>
       </section>
       </section>
@@ -1142,21 +1152,7 @@ export default function SettingsPage({
       </section>
       </section>
 
-      {settingsChild ? (createPortal(
-        <div className="settings-child-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeSettingsChild(); }}>
-          <section className="settings-child-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-child-title">
-            <div className="settings-child-grabber" aria-hidden />
-            <header className="settings-child-head"><button ref={childBackRef} type="button" onClick={closeSettingsChild}><IconChevronLeft />{locale === "de" ? "Zurück" : "Quay lại"}</button><strong id="settings-child-title">{settingsChild === "password" ? (passwordAction === "change" ? text.changePassword : text.forgotPassword) : settingsChild === "mfa" ? t("mfaState") : settingsChild === "diagnostics" ? text.syncDetails : settingsChild === "backup" ? (locale === "de" ? "Datensicherung" : "Sao lưu dữ liệu") : (locale === "de" ? "Daten wiederherstellen" : "Khôi phục dữ liệu")}</strong><button type="button" aria-label={t("close")} onClick={closeSettingsChild}><IconClose /></button></header>
-            <div className="settings-child-body">
-              {settingsChild === "password" ? <><p>{text.passwordLinkBody.replace("{email}", auth.user?.email ?? "—")}</p><button className="settings-child-primary" type="button" disabled={passwordActionBusy} onClick={() => void sendPasswordLink()}>{passwordActionBusy ? text.passwordLinkSending : text.sendResetLink}</button></> : null}
-              {settingsChild === "mfa" ? <>{auth.mfaEnrolled ? <p className="settings-child-success">{t("mfaEnabled")}</p> : mfaEnrollment ? <><img className="settings-mfa-qr" src={mfaEnrollment.qrCode} alt={text.qrAlt} /><code>{mfaEnrollment.secret}</code><input aria-label={t("totpCode")} value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ""))} maxLength={6} inputMode="numeric" placeholder={t("totpCode")} /><button className="settings-child-primary" type="button" disabled={mfaBusy || mfaCode.length !== 6} onClick={() => void (async () => { setMfaBusy(true); try { const result = await auth.verifyMfaEnrollment(mfaEnrollment.factorId, mfaCode); if (result.error) setMfaSetupError(text.mfaVerifyError); else { setMfaEnrollment(null); setMfaCode(""); setActionFeedback(text.mfaVerified); closeSettingsChild(); } } finally { setMfaBusy(false); } })()}>{mfaBusy ? t("syncing") : t("verifyTotp")}</button></> : <><p>{locale === "de" ? "Schützen Sie dieses Konto mit einem zeitbasierten Einmalcode." : "Bảo vệ tài khoản này bằng mã xác thực dùng một lần."}</p><button className="settings-child-primary" type="button" disabled={mfaBusy} onClick={() => void startMfaSetup()}>{mfaBusy ? t("mfaCreating") : t("mfaSetup")}</button></>}{mfaSetupError ? <p role="alert">{mfaSetupError}</p> : null}</> : null}
-              {settingsChild === "diagnostics" ? <LocalDiagnosticsPanel /> : null}
-              {settingsChild === "backup" ? <><p>{actionFeedback ?? (metaBackup ? t("backupOn").replace("{date}", localDate(metaBackup.slice(0, 10), locale)) : t("noBackup"))}</p><button className="settings-child-primary" type="button" onClick={() => void doExport()}><IconDownload />{t("exportJson")}</button></> : null}
-              {settingsChild === "restore" ? <><p>{locale === "de" ? "Wählen Sie eine JSON-Sicherung. Die vorhandenen Sicherheitsprüfungen bleiben aktiv." : "Chọn bản sao JSON. Các bước bảo vệ dữ liệu hiện có vẫn được áp dụng."}</p><label className="settings-child-primary settings-file-action"><IconUpload />{t("importBackup")}<input type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = ""; }} /></label></> : null}
-            </div>
-          </section>
-        </div>, document.body
-      )) : null}
+      {childPortal}
 
       {pendingFile ? (
         <section className="gl" style={{ padding: 16 }} role="alertdialog">

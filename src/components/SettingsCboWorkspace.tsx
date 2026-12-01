@@ -12,7 +12,7 @@ const CONTRIBUTION_PRESETS = [100, 120, 150, 200, 300] as const;
 
 type CboTab = "general" | "prices" | "data";
 type SettingsArea = "all" | "plan" | "data" | "security" | "display" | "advanced";
-type ChildAction = "password-change" | "password-reset" | "mfa" | "diagnostics" | "backup" | "restore";
+type ChildAction = "password-change" | "password-reset" | "mfa" | "diagnostics" | "backup" | "restore" | "family";
 type SettingsSheet = "account" | "profile" | "plan" | "simulation" | "theme" | "language" | "prices" | "vall" | "sync" | "transfers" | null;
 type HorizonPhase = "accumulate" | "transition" | "protect" | "use";
 type ContribInsightTone = "neutral" | "ok" | "caution" | "warn";
@@ -50,6 +50,7 @@ type Props = {
   onExportCsv: () => void;
   onOpenMigrate?: () => void;
   onSignOut?: () => void;
+  familyAvailable?: boolean;
   mfaEnrolled?: boolean;
   accountReady?: boolean;
   signedIn?: boolean;
@@ -452,6 +453,7 @@ export default function SettingsCboWorkspace(props: Props) {
     { id: "language", area: "display", label: copy.language, keywords: "sprache language deutsch vietnamese ngon ngu tieng viet tieng duc", icon: <IconLanguage />, open: () => setSheet("language") },
     { id: "diagnostics", area: "advanced", label: copy.diagnostics, keywords: "diagnose diagnostics thiet bi kiem tra gerat", icon: <IconSliders />, open: () => props.onOpenChild("diagnostics") },
   ];
+  if(props.familyAvailable)entries.push({id:"family",area:"security",label:de?"Familienfreigabe":"Chia sẻ gia đình",keywords:"family partner einladung mitglied chia se gia dinh moi thanh vien",icon:<IconShield/>,open:()=>props.onOpenChild("family")});
   const results = searching && hasQuery
     ? entries.map(entry => ({ entry, score: searchScore(searchText, entry.label, entry.keywords) }))
       .filter(result => result.score > 0).sort((a, b) => b.score - a.score).map(result => result.entry)
@@ -563,6 +565,7 @@ export default function SettingsCboWorkspace(props: Props) {
       <SetRow icon={<IconLock />} label={copy.passwordRow} onClick={() => props.onOpenChild("password-change")} />
       <SetRow icon={<IconShield />} label={copy.recovery} onClick={() => props.onOpenChild("password-reset")} />
       <SetRow icon={<IconShield />} label={copy.mfaRow} value={securityStatus} onClick={() => props.onOpenChild("mfa")} />
+      {props.familyAvailable?<SetRow icon={<IconShield/>} label={de?"Familienfreigabe":"Chia sẻ gia đình"} onClick={()=>props.onOpenChild("family")}/>:null}
       {props.onSignOut ? (
         <button type="button" className="set2-row" onClick={props.onSignOut}>
           <span className="set2-ric" aria-hidden="true"><IconClose /></span>

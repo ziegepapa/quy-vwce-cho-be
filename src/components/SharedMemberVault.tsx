@@ -8,6 +8,10 @@ import { projectEnd } from "../lib/simulation/engine";
 import { buildEtfSleeves, suggestedVallShare } from "../lib/simulation/etfAllocation";
 import { VWCE_ISIN, VALL_ISIN } from "../lib/types";
 import { resolveInstrumentIsin } from "../lib/instrument";
+import PortfolioSummary from "./demo-v10/PortfolioSummary";
+import { computeHeroLifetimeContribution } from "../lib/heroLifetime";
+import { buildOverviewHero } from "../lib/overviewNumbers";
+import { IconHome, IconTimeline, IconSim, IconGoal } from "./Icons";
 // The online access screen owns the family-specific presentation styling.
 
 const copy = {
@@ -28,21 +32,28 @@ export default function SharedMemberVault({session,ownerId,locale,onLogout}: {se
     let alive=true;
     let controller:AbortController|undefined;
     let timer:ReturnType<typeof setTimeout>|undefined;
-    const hide=()=>{
+    const stop=()=>{
       ++generation.current;controller?.abort();clearTimeout(timer);
+    };
+    const hide=()=>{
+      stop();
       setData(null);setState("locked");
     };
     const load=async()=>{
-      hide();
-      if(!navigator.onLine||document.visibilityState==="hidden")return;
-      setState("loading");
+      // Keep the last authorized snapshot on screen during an online check.
+      // Abort superseded reads; errors, offline, hiding and revocation still
+      // clear it. Never write the shared snapshot into the owner database.
+      if(!navigator.onLine||document.visibilityState==="hidden"){hide();return;}
+      stop();
+      setState(previous=>previous==="ready"?"ready":"loading");
       const current=++generation.current;
       const requestController=new AbortController();
       controller=requestController;
       const deadline=setTimeout(()=>requestController.abort(),12000);
       try {
         const snapshot=await readSharedSnapshot(session,ownerId,requestController.signal);
-        if(!alive||current!==generation.current||requestController.signal.aborted)return;
+        if(!alive||current!==generation.current)return;
+        if(requestController.signal.aborted)throw new Error("shared refresh timed out");
         setData(snapshot);setState("ready");
       }catch{if(alive&&current===generation.current){setData(null);setState("locked");}}
       finally{clearTimeout(deadline);if(alive&&current===generation.current)timer=setTimeout(()=>void load(),5000);}
@@ -64,14 +75,20 @@ export default function SharedMemberVault({session,ownerId,locale,onLogout}: {se
   const cash=data?.settings?.trackInAppCash===true?(start?.cash??0):0;
   const balance=start?Object.values(start.valuesByIsin).reduce<number>((sum,v)=>sum+(v??0),cash):0;
   const settings=data?.settings;
+  const hero= data&&portfolio&&start&&settings ? buildOverviewHero({securitiesValue:Object.values(start.valuesByIsin).reduce<number>((sum,v)=>sum+(v??0),0),cashBalance:portfolio.cashBalance,missingPriceCount:start.missingIsins.length,totalQuantity:Object.values(portfolio.positions).reduce((sum,p)=>sum+Math.max(0,p.qty),0),costBasis:Object.values(portfolio.positions).reduce((sum,p)=>sum+Math.max(0,p.costBasis),0),positionValue:start.missingIsins.length?null:Object.values(start.valuesByIsin).reduce<number>((sum,v)=>sum+(v??0),0),transactionCount:data.transactions.length,trackInAppCash:settings.trackInAppCash===true}) : null;
+  const lifetime=data&&settings?computeHeroLifetimeContribution({transactions:data.transactions,trackInAppCash:settings.trackInAppCash}).amount:null;
+  const gainLabel=hero?.pnl==null?null:(hero.pnl>0?"+":hero.pnl<0?"−":"")+fmt.format(Math.abs(hero.pnl));
+  const gainPctLabel=hero?.pnlPct==null?null:(hero.pnlPct>0?"+":hero.pnlPct<0?"−":"")+new Intl.NumberFormat(locale==="de"?"de-DE":"vi-VN",{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(hero.pnlPct))+"%";
+  const summaryCopy=locale==="de"?{contributedByYou:"Eingezahlt",currentValue:"Aktueller Wert",realGain:"Realer Gewinn",gainUnavailable:"Noch nicht bewertbar"}:{contributedByYou:"Bạn đã góp",currentValue:"Giá trị hiện tại",realGain:"Lãi / lỗ thực",gainUnavailable:"Chưa định giá"};
+  const tabIcons={overview:IconHome,history:IconTimeline,simulation:IconSim,goals:IconGoal};
   const projection= data&&start&&settings&&start.missingIsins.length===0&&settings.contributionY2>=0&&settings.contributionY2<=1e6&&settings.vwceReturn>-1&&settings.vwceReturn<=1 ?
     projectEnd({years,initialBalance:balance,monthlyContribution:settings.contributionY2,annualReturn:settings.vwceReturn,annualContributionGrowth:0,lumpSum:0,ter:0,sleeves:buildEtfSleeves({...start,balance,cash},balance,false,suggestedVallShare(data.transactions))}):null;
   return <main className="mu4-shell">
     <header className="mu4-head"><div><span className="mu4-readonly">{t.readOnly}</span><h1>{t.title}</h1><p>{t.intro}</p></div><button type="button" onClick={()=>{setData(null);setState("locked");void onLogout();}}>{t.logout}</button></header>
     {state!=="ready"||!data||!portfolio||!start ? <section className="mu4-card" role="status"><p>{state==="loading"?t.loading:t.locked}</p><button type="button" onClick={()=>setRetry(v=>v+1)}>{t.refresh}</button></section> :
     <>
-      <nav className="mu4-tabs" aria-label={t.title}>{(["overview","history","simulation","goals"] as const).map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t[key]}</button>)}</nav>
-      {tab==="overview"&&<><section className="mu4-card"><p>{settings?.planName||t.title}</p><h2>{t.value}</h2><strong className="mu4-total">{start.missingIsins.length?"—":fmt.format(balance)}</strong>{start.missingIsins.length>0&&<p role="status">{t.incomplete}</p>}{start.staleIsins.length>0&&<p>{t.stale}</p>}</section>
+      <nav className="mu4-tabs" aria-label={t.title}>{(["overview","history","simulation","goals"] as const).map(key=>{const Icon=tabIcons[key];return <button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}><span aria-hidden="true"><Icon /></span>{t[key]}</button>})}</nav>
+      {tab==="overview"&&<><div className="mu4-summary"><p className="mu4-plan">{settings?.planName||t.title}</p><PortfolioSummary member assetsLabel={t.value} assets={start.missingIsins.length||!hero?"—":fmt.format(hero.assets)} valueComplete={!!hero&&!start.missingIsins.length} contributedLabel={lifetime==null?"—":fmt.format(lifetime)} gainLabel={gainLabel} gainPctLabel={gainPctLabel} gainPositive={(hero?.pnl??0)>=0} text={summaryCopy}/>{start.missingIsins.length>0&&<p role="status">{t.incomplete}</p>}{start.staleIsins.length>0&&<p>{t.stale}</p>}</div>
         <section className="mu4-holdings">{[[VWCE_ISIN,"VWCE"],[VALL_ISIN,"VALL"]].map(([isin,name])=>{const p=getPosition(portfolio,isin),q=data.quotes.find(q=>q.instrumentIsin===isin);return <article className="mu4-card" key={isin}><h2>{name}</h2><small>{isin}</small><strong>{p.qty===0?fmt.format(0):start.valuesByIsin[isin]!=null?fmt.format(start.valuesByIsin[isin]!):"—"}</strong><p>{t.units}: {number.format(p.qty)}</p><p>{t.cost}: {fmt.format(p.costBasis)}</p><small>{t.quote}: {q?.asOf??"—"}</small></article>})}</section></>}
       {tab==="history"&&<><section className="mu4-card"><h2>{t.transactions}</h2>{data.transactions.length===0?<p>{t.empty}</p>:<ul className="mu4-rows">{[...data.transactions].filter(tx=>!tx.deletedAt).sort((a,b)=>b.date.localeCompare(a.date)).map(tx=><li key={tx.id}><span>{tx.date}<small>{resolveInstrumentIsin(tx)===VWCE_ISIN?"VWCE":resolveInstrumentIsin(tx)===VALL_ISIN?"VALL":tx.type}</small></span><strong>{fmt.format(tx.amount)}</strong></li>)}</ul>}</section>
         <section className="mu4-card"><h2>{t.snapshots}</h2>{data.history.length===0?<p>{t.empty}</p>:<ul className="mu4-rows">{[...data.history].sort((a,b)=>b.year-a.year||b.month-a.month).map(row=><li key={row.id}><span>{row.month}/{row.year}</span><strong>{fmt.format(row.totalValue)}</strong></li>)}</ul>}</section></>}
