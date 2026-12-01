@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {createClient} from "@supabase/supabase-js";
+import {sendNativeInvite} from "../supabase/functions/family-invite-mail/nativeInvite";
 const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,service=process.env.SUPABASE_SERVICE_ROLE_KEY;
 if(url!=="http://127.0.0.1:54321"||!anon||!service||process.env.CI!=="true")throw Error("new-account rehearsal refuses hosted target");
 const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
@@ -41,13 +42,27 @@ assert.equal((await stranger.client.rpc("vault_claim_new_account",{p_secret:firs
 const reserved=await owner.client.rpc("vault_reserve_new_account",{p_email:newEmail});
 assert.equal(reserved.error,null);
 assert.notEqual(reserved.data,first.data);
-// This simulates the trusted server generating an Auth invite, NOT public signUp.
-// The Auth token is delivered privately to the intended mailbox in production;
-// the synthetic rehearsal directly transfers it to a new client, without email.
-const invited=await admin.auth.admin.generateLink({type:"invite",email:newEmail});
-assert.equal(invited.error,null,"admin invite works with public signup disabled");
-const token=invited.data.properties.hashed_token;
-assert.ok(token);
+// Real native Auth SMTP dispatch into a disposable local mailbox, not an
+// admin.generateLink shortcut. No Internet mail, no real recipient.
+const sent=await sendNativeInvite((email,options)=>admin.auth.admin.inviteUserByEmail(email,options),newEmail,reserved.data,"http://127.0.0.1:3000/");
+assert.equal(sent,true,"native Auth accepted invitation");
+let received: {ID:string}|undefined;
+for(let attempt=0;attempt<30&&!received;attempt++){
+ const response=await fetch("http://127.0.0.1:55424/api/v1/messages",{signal:AbortSignal.timeout(3000)});
+ assert.equal(response.ok,true,"local SMTP mailbox available");
+ const list=await response.json() as {messages?:Array<{ID:string;To?:Array<{Address:string}>}>};
+ received=list.messages?.find(message=>message.To?.some(address=>address.Address===newEmail));
+ if(!received)await new Promise(resolve=>setTimeout(resolve,300));
+}
+assert.ok(received,"native Auth email reached the exact synthetic mailbox");
+const message=await fetch("http://127.0.0.1:55424/view/"+encodeURIComponent(received.ID)+".html");
+assert.equal(message.ok,true,"read local email HTML");
+const html=await message.text();
+const match=html.match(/href="http:\/\/127\.0\.0\.1:3000\/#family-new=([0-9a-f]{64})&(?:amp;)?auth=([A-Za-z0-9_-]{32,160})"/);
+assert.ok(match,"email template carries app fragment and native Auth hash");
+assert.equal(match[1],reserved.data,"family proof in actual email matches reservation");
+const token=match[2];
+console.log("PASS native Supabase Auth SMTP delivered exact invitation to disposable Mailpit; extracted real email link without logging tokens");
 const recipient=createClient(url,anon,opts);
 const verified=await recipient.auth.verifyOtp({token_hash:token,type:"invite"});
 assert.equal(verified.error,null,"recipient opens Auth invitation");

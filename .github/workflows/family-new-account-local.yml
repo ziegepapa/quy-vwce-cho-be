@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/family-new-account-*'
       - '.github/workflows/family-new-account-local.yml'
+      - 'supabase/templates/family-invite.html'
+      - 'supabase/functions/family-invite-mail/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +31,8 @@ jobs:
           node scripts/h5-migration-guard.mjs
           sed -i 's/^major_version = 15$/major_version = 17/' supabase/config.toml
           sed -i '/^\[auth\]$/,/^\[/s/^enable_signup = true$/enable_signup = false/; s/^enable_confirmations = false$/enable_confirmations = true/' supabase/config.toml
-          sed -i '/^\[inbucket\]/,/^\[/s/^enabled = true$/enabled = false/' supabase/config.toml
+          sed -i 's/^port = 54324$/port = 55424/' supabase/config.toml
+          printf '\n[auth.email.template.invite]\nsubject = "VWCE Vault family invitation"\ncontent_path = "./supabase/templates/family-invite.html"\n' >> supabase/config.toml
           supabase start -x studio,imgproxy,logflare,vector,supavisor
           bash scripts/h5-materialize-003.sh
           bash scripts/h5-003-apply.sh reset
@@ -51,6 +54,7 @@ jobs:
           echo "::add-mask::$ANON_KEY"
           echo "::add-mask::$SERVICE_ROLE_KEY"
           SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npx vite-node scripts/family-new-account-rehearsal.ts | tee new-account-evidence.log
+          grep -F 'PASS native Supabase Auth SMTP delivered exact invitation' new-account-evidence.log
           grep -F 'PASS invitation-only new Auth account' new-account-evidence.log
       - uses: actions/upload-artifact@v4
         if: success()
