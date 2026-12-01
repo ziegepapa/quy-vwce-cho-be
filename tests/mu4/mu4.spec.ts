@@ -227,10 +227,14 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   if(consent){
     const start=page.getByRole("button",{name:"Starten",exact:true});
     if(await start.isVisible())await start.click();
+    let mailCalls=0;
+    await ctx.route("**/functions/v1/family-invite-mail",async route=>{mailCalls++;await route.abort();});
     await page.goto(base+"#/settings");
     await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
     const panel=page.getByRole("region",{name:"Familienfreigabe"});
     await expect(panel).toBeVisible({timeout:15000});
+    await expect(panel.getByText(/Automatischer Versand|Chưa cấu hình gửi tự động|Einladung per E-Mail|Mời qua email|Versand angenommen/i)).toHaveCount(0);
+    await expect(panel.getByRole("button",{name:/^Einladung (erneut )?senden$|^Gửi (lại )?lời mời$/i})).toHaveCount(0);
     if(release){
       // Existing assigned-but-revoked account must be removable, not merely hidden.
       await expect(panel.getByText("Zugeordnetes Konto")).toBeVisible();
@@ -263,8 +267,6 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
       const replacement=await identity("replacement");
       await expect(panel.getByLabel("E-Mail des Mitglieds")).toBeEditable();
       await panel.getByLabel("E-Mail des Mitglieds").fill(replacement.email);
-      let mailCalls=0;
-      await ctx.route("**/functions/v1/family-invite-mail",async route=>{mailCalls++;await route.abort();});
       const send=panel.getByRole("button",{name:"Einladungslink erstellen",exact:true});
       await ctx.route("**/rest/v1/rpc/vault_email_invite",r=>r.fulfill({status:429,json:{code:"PT429"}}));
       await send.click();
@@ -328,6 +330,8 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
       const revoked=await owner.client.from("vault_memberships").select("status").match(membership).single();
       expect(revoked.data?.status).toBe("revoked");
     }
+    expect(mailCalls).toBe(0);
+    console.log("PASS family settings contains no obsolete mail UI and makes zero family mail requests");
     console.log("PASS actual owner creates and revokes invitation in Settings");
   }
   await ctx.close();
