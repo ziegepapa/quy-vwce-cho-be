@@ -65,7 +65,7 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   }
   const status=de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…";
   if(!auth.ready)return <main role="status">{status}</main>;
-  if(newInvite&&(!session||auth.vaultReady))return navigator.onLine?<Suspense fallback={<main role="status">{status}</main>}><NewAccountInvite invite={newInvite} session={session} locale={locale} onDone={()=>{setNewInvite(null);setResult(null);setAttempt(n=>n+1);}}/></Suspense>:<main role="status">{de?"Offline":"Ngoại tuyến"}<button onClick={()=>setNewInvite(null)}>{de?"Schließen":"Đóng"}</button></main>;
+  if(newInvite&&navigator.onLine&&(!session||auth.vaultReady))return <Suspense fallback={<main role="status">{status}</main>}><NewAccountInvite invite={newInvite} session={session} locale={locale} onDone={()=>{setNewInvite(null);setAttempt(n=>n+1);}}/></Suspense>;
   if(!session||!auth.vaultReady)return <AuthPage/>;
   const resolved=result?.token===session.access_token?result.scope:null;
   if(!logoutPending&&resolved?.kind==="owner")return <>{ownerApp}</>;
