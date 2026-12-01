@@ -76,6 +76,10 @@ export default defineConfig({
         // back to local IndexedDB data when offline, so no data file needs
         // to be precached.
         globIgnores: ["**/data/**", "**/icons/icon-192.svg", "**/icons/icon-maskable.svg", "**/icons/icon-512.png", "**/assets/VallHealthPanel-*.js", "**/assets/VallHealthPanel-*.css", "**/assets/overview-mountain-*.webp",
+          // Annual return needs online historical closes, which are already excluded.
+          // Lazy load the report calculation/presentation; the original offline
+          // overview and transaction-count report remain available on load failure.
+          "**/assets/annualPortfolioReport-*.js",
           // Family management, projection and member views are online-only.
           // Keep the offline authorization gate precached;
           // do not make the existing owner offline vault depend on these chunks.

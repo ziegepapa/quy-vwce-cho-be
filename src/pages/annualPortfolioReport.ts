@@ -112,3 +112,24 @@ export function buildAnnualPortfolioReport(input: {
     returnPct: days > 0 && weightedCapital > 0.005 && Number.isFinite(gain / weightedCapital)
       ? 100 * gain / weightedCapital : null };
 }
+
+/** Presentation is loaded with the report engine, not the offline overview. */
+export function presentAnnualPortfolioReport(report: AnnualPortfolioReport, locale: "vi" | "de") {
+  const de = locale === "de";
+  const reportMoney = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(de ? "de-DE" : "vi-VN", { style: "currency", currency: "EUR" }).format(value);
+  const reportRows: [string, string][] = report ? [
+    [de ? "Anfangswert" : "Tài sản đầu kỳ", reportMoney(report.opening)],
+    [de ? "Einzahlungen" : "Tiền góp", reportMoney(report.contributed)],
+    [de ? "Entnahmen" : "Tiền rút", reportMoney(report.withdrawn)],
+    [de ? "Endwert" : "Tài sản cuối kỳ", reportMoney(report.closing)],
+    [de ? "Gewinn / Verlust" : "Lãi / lỗ", reportMoney(report.gain)],
+    [de ? "Zeitraumrendite (ca.)" : "Hiệu suất kỳ (xấp xỉ)", report.returnPct === null ? "—" : new Intl.NumberFormat(de ? "de-DE" : "vi-VN", { style: "percent", maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(report.returnPct / 100)],
+    [de ? "Erfasste Gebühren" : "Phí đã ghi", reportMoney(report.fees)],
+    [de ? "Erfasste Steuern" : "Thuế đã ghi", reportMoney(report.taxes)],
+  ] : [];
+  const reportStatus = !report ? "" : report.status === "missing_prices" ? (de ? "Historische Kurse fehlen oder sind zu alt." : "Thiếu giá lịch sử hoặc giá quá cũ.") : report.status === "invalid_ledger" ? (de ? "Buchungen müssen geprüft werden." : "Cần kiểm tra giao dịch.") : report.status === "unsupported_cash" ? (de ? "Geldflüsse nicht eindeutig zuordenbar." : "Chưa xác định được dòng tiền.") : report.status === "empty" ? (de ? "Noch keine Buchungen." : "Chưa có giao dịch.") : (de ? "Modified Dietz · nicht annualisiert · erfasste Kosten enthalten." : "Modified Dietz · không quy đổi năm · đã tính chi phí ghi nhận.");
+  const reportPeriod = report ? `${report.current ? (de ? "Laufendes Jahr · vorläufig" : "Năm hiện tại · tạm tính") : (de ? "Historisch berechnet" : "Tính lại từ dữ liệu lịch sử")} · ${report.from} – ${report.through}` : "";
+  const reportDates = report ? `${de ? "Kursdaten Anfang / Ende" : "Ngày giá đầu / cuối"}: ${report.openingPriceDates.join(", ") || "—"} / ${report.closingPriceDates.join(", ") || "—"}` : "";
+  return { reportRows, reportStatus, reportPeriod, reportDates };
+}
+export type AnnualReportPresentation = ReturnType<typeof presentAnnualPortfolioReport>;

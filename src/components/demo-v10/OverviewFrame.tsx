@@ -7,7 +7,7 @@ import PortfolioSummary from "./PortfolioSummary";
 import type { PortfolioHeartbeat } from "../../pages/portfolioHeartbeat";
 import type { PortfolioDataHealth, PortfolioDataHealthIssue } from "../../pages/portfolioDataHealth";
 import type { YearInReview } from "../../pages/yearInReview";
-import type { AnnualPortfolioReport } from "../../pages/annualPortfolioReport";
+import type { AnnualReportPresentation } from "../../pages/annualPortfolioReport";
 import type { ValueHistoryPoint } from "../../lib/valueHistory";
 import ValueHistoryChart from "../ValueHistoryChart";
 import "../../styles/overview-ban2.css";
@@ -110,7 +110,7 @@ type OverviewFrameProps = {
   heartbeat: PortfolioHeartbeat;
   dataHealth: PortfolioDataHealth;
   yearInReview: YearInReview;
-  annualPortfolioReport?: AnnualPortfolioReport;
+  annualPortfolioReport?: AnnualReportPresentation;
   yearReviewYears: number[];
   onYearReviewYearChange: (year: number) => void;
 };
@@ -371,21 +371,10 @@ export default function OverviewFrame(props: OverviewFrameProps) {
     `${text.yearReviewFees} ${formatMoney(yearInReview.fees)}`,
   ].join(" · ");
   const report = annualPortfolioReport;
-  const de = locale === "de";
-  const reportMoney = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(de ? "de-DE" : "vi-VN", { style: "currency", currency: "EUR" }).format(value);
-  const reportRows: [string, string][] = report ? [
-    [de ? "Anfangswert" : "Tài sản đầu kỳ", reportMoney(report.opening)],
-    [de ? "Einzahlungen" : "Tiền góp", reportMoney(report.contributed)],
-    [de ? "Entnahmen" : "Tiền rút", reportMoney(report.withdrawn)],
-    [de ? "Endwert" : "Tài sản cuối kỳ", reportMoney(report.closing)],
-    [de ? "Gewinn / Verlust" : "Lãi / lỗ", reportMoney(report.gain)],
-    [de ? "Zeitraumrendite (ca.)" : "Hiệu suất kỳ (xấp xỉ)", report.returnPct === null ? "—" : new Intl.NumberFormat(de ? "de-DE" : "vi-VN", { style: "percent", maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(report.returnPct / 100)],
-    [de ? "Erfasste Gebühren" : "Phí đã ghi", reportMoney(report.fees)],
-    [de ? "Erfasste Steuern" : "Thuế đã ghi", reportMoney(report.taxes)],
-  ] : [];
-  const reportStatus = !report ? "" : report.status === "missing_prices" ? (de ? "Historische Kurse fehlen oder sind zu alt." : "Thiếu giá lịch sử hoặc giá quá cũ.") : report.status === "invalid_ledger" ? (de ? "Buchungen müssen geprüft werden." : "Cần kiểm tra giao dịch.") : report.status === "unsupported_cash" ? (de ? "Geldflüsse nicht eindeutig zuordenbar." : "Chưa xác định được dòng tiền.") : report.status === "empty" ? (de ? "Noch keine Buchungen." : "Chưa có giao dịch.") : (de ? "Modified Dietz · nicht annualisiert · erfasste Kosten enthalten." : "Modified Dietz · không quy đổi năm · đã tính chi phí ghi nhận.");
-  const reportPeriod = report ? `${report.current ? (de ? "Laufendes Jahr · vorläufig" : "Năm hiện tại · tạm tính") : (de ? "Historisch berechnet" : "Tính lại từ dữ liệu lịch sử")} · ${report.from} – ${report.through}` : "";
-  const reportDates = report ? `${de ? "Kursdaten Anfang / Ende" : "Ngày giá đầu / cuối"}: ${report.openingPriceDates.join(", ") || "—"} / ${report.closingPriceDates.join(", ") || "—"}` : "";
+  const reportRows = report?.reportRows ?? [];
+  const reportStatus = report?.reportStatus ?? (locale === "de" ? "Renditebericht online laden." : "Cần kết nối để tải báo cáo hiệu suất.");
+  const reportPeriod = report?.reportPeriod ?? "";
+  const reportDates = report?.reportDates ?? "";
   const yearReviewLine = [
     `${text.yearReview} ${yearInReview.year}`,
     `${text.yearReviewTransactions}: ${yearInReview.transactionCount}`,
@@ -601,7 +590,7 @@ export default function OverviewFrame(props: OverviewFrameProps) {
               <dl className="ovb2-annual-rows">{reportRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
               <p className="ovb2-muted">{reportDates}</p>
               <p className="ovb2-muted">{reportStatus}</p>
-            </div> : null}
+            </div> : <p className="ovb2-muted">{reportStatus}</p>}
           </section>
         </div>
 

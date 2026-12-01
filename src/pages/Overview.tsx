@@ -11,7 +11,7 @@ import { findTransactionQualityIssues } from "./transactionQualityInbox";
 import { buildPortfolioHeartbeat } from "./portfolioHeartbeat";
 import { buildPlanVsReality } from "./planVsReality";
 import { buildYearInReview, yearInReviewYears } from "./yearInReview";
-import { buildAnnualPortfolioReport } from "./annualPortfolioReport";
+
 import { buildPortfolioDataHealth } from "./portfolioDataHealth";
 import { buildDailyBriefing, type BriefingPricePoint, type DailyBriefing } from "./dailyBriefing";
 import { buildValueHistory } from "../lib/valueHistory";
@@ -138,6 +138,12 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [priceHistories, setPriceHistories] = useState<Map<string, BriefingPricePoint[]>>(new Map());
   const [yearReviewYear, setYearReviewYear] = useState<number | null>(null);
+  const [reportModule, setReportModule] = useState<typeof import("./annualPortfolioReport") | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void import("./annualPortfolioReport").then(module => { if (alive) setReportModule(module); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [refreshKey, loadAttempt]);
 
   useEffect(() => {
     let alive = true;
@@ -371,7 +377,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
     const historicalQuotes = [...priceHistories].flatMap(([instrumentIsin, points]) =>
       points.map(({ date, price }) => ({ instrumentIsin, asOf: date, price })),
     );
-    const annualPortfolioReport = buildAnnualPortfolioReport({ year: selectedYearReviewYear, today: planToday, transactions, closes: historicalQuotes, trackInAppCash: settings.trackInAppCash });
+    const annualPortfolioReport = reportModule?.presentAnnualPortfolioReport(reportModule.buildAnnualPortfolioReport({ year: selectedYearReviewYear, today: planToday, transactions, closes: historicalQuotes, trackInAppCash: settings.trackInAppCash }), locale);
     const valueHistory = buildValueHistory({
       transactions,
       quotes: [...historicalQuotes, ...quotes.filter((quote) => quote.currency === "EUR")],
@@ -406,7 +412,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       yearReviewYears,
       onYearReviewYearChange: setYearReviewYear,
     };
-  }, [lastBackupAt, locale, yearReviewYear, settings, text, transactions, quotes, priceHistories]);
+  }, [lastBackupAt, locale, yearReviewYear, settings, text, transactions, quotes, priceHistories, reportModule]);
 
   if (loading) return <main className="demo-v10-screen" role="status" aria-label={text.loading} aria-busy="true" />;
   if (failed || !view) {
