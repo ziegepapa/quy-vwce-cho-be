@@ -29,6 +29,8 @@ jobs:
           set -euo pipefail
           node scripts/h5-migration-guard.mjs
           sed -i 's/^major_version = 15$/major_version = 17/' supabase/config.toml
+          # All synthetic users are admin-confirmed, no SMTP delivery required.
+          sed -i '/^\[inbucket\]/,/^\[/s/^enabled = true$/enabled = false/' supabase/config.toml
           supabase start -x studio,imgproxy,logflare,vector,supavisor
           bash scripts/h5-materialize-003.sh
           bash scripts/h5-003-apply.sh reset
