@@ -14,7 +14,6 @@ import { buildYearInReview, yearInReviewYears } from "./yearInReview";
 import { buildPortfolioDataHealth } from "./portfolioDataHealth";
 import { buildDailyBriefing, type BriefingPricePoint, type DailyBriefing } from "./dailyBriefing";
 import { buildValueHistory } from "../lib/valueHistory";
-import { computeRecentPace } from "./trajectory";
 
 function priceHistoryUrl(isin: string): string {
   const baseUrl = import.meta.env.BASE_URL as string | undefined;
@@ -217,12 +216,6 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       ? null
       : `${hero.pnlPct > 0 ? "+" : hero.pnlPct < 0 ? "−" : ""}${Math.abs(hero.pnlPct).toFixed(2).replace(".", ",")}%`;
     const currentDate = new Date();
-    // Nhịp góp = tháng gần nhất có góp (actual behavior), not the settings.
-    const recentPace = computeRecentPace({
-      transactions,
-      trackInAppCash: settings.trackInAppCash,
-      today: currentDate,
-    });
     const qualityIssues = findTransactionQualityIssues(transactions);
     const heartbeat = buildPortfolioHeartbeat({
       nextContribution: nextPlanDate(settings.startDate, locale, currentDate),
@@ -341,10 +334,6 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       }
     }
 
-    const latestAsOf = [...latestByIsin.values()]
-      .map((q) => q.asOf)
-      .sort()
-      .pop();
     const planToday = currentDate.toISOString().slice(0, 10);
     const yearReviewYears = yearInReviewYears({
       today: planToday,
@@ -392,13 +381,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       gainLabel,
       gainPctLabel,
       gainPositive: (pnl ?? 0) >= 0,
-      priceDateLabel: latestAsOf ? formatDateLabel(latestAsOf, locale) : null,
-      stale: snapshot.stalePriceIsins.length > 0,
       fundCount: allocation.length,
-      paceLabel: recentPace != null && recentPace > 0
-        ? `${formatMoney(recentPace)}/${locale === "de" ? "Mon." : "tháng"}`
-        : null,
-      daysToNext: briefing.daysToNextContribution,
       milestone: briefing.nextMilestone
         ? {
             targetLabel: formatMoney(briefing.nextMilestone.target),
