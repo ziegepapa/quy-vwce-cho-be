@@ -49,7 +49,8 @@ function distanceToSegment(px, py, ax, ay, bx, by) {
 }
 
 function createIcon(size) {
-  const stride = size * 4 + 1;
+  // Both colors are opaque; a 1-bit indexed PNG preserves every RGBA pixel.
+  const stride = Math.ceil(size / 8) + 1;
   const pixels = Buffer.alloc(stride * size);
 
   for (let y = 0; y < size; y += 1) {
@@ -74,17 +75,17 @@ function createIcon(size) {
         0.5,
         0.7,
       );
-      const color = Math.min(leftArm, rightArm) <= 0.047 ? foreground : background;
-      const pixelOffset = rowOffset + 1 + x * 4;
-      pixels.set(color, pixelOffset);
+      if (Math.min(leftArm, rightArm) <= 0.047) {
+        pixels[rowOffset + 1 + (x >> 3)] |= 0x80 >> (x & 7);
+      }
     }
   }
 
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
-  header[8] = 8;
-  header[9] = 6;
+  header[8] = 1;
+  header[9] = 3;
   header[10] = 0;
   header[11] = 0;
   header[12] = 0;
@@ -92,6 +93,7 @@ function createIcon(size) {
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk("IHDR", header),
+    pngChunk("PLTE", Buffer.from([...background.slice(0, 3), ...foreground.slice(0, 3)])),
     pngChunk("IDAT", deflateSync(pixels, { level: 9 })),
     pngChunk("IEND"),
   ]);
