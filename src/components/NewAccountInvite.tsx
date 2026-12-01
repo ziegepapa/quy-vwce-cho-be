@@ -13,7 +13,7 @@ export function readNewInvite():NewInvite|null{
 }
 export default function NewAccountInvite({invite,session,locale,onDone}:{invite:NewInvite;session:Session|null;locale:AppLocale;onDone:()=>void}){
  const de=locale==="de",lock=useRef(false);
- const [userId,setUserId]=useState(invite.userId??"");
+ const [userId,setUserId]=useState(()=>{if(invite.userId)return invite.userId;try{const stored=JSON.parse(sessionStorage.getItem(NEW_INVITE_KEY)??"null");if(stored?.proof===invite.proof&&typeof stored.userId==="string")return stored.userId;}catch{/* fail closed */}return "";});
  const [pw,setPw]=useState(""),[again,setAgain]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(false);
  const valid=!!userId&&session?.user.id===userId;
  async function run(){
