@@ -75,5 +75,23 @@ revoke all on function public.vault_email_invite(text),public.vault_accept_email
 grant execute on function public.vault_email_invite(text),public.vault_accept_email_link(uuid,text) to authenticated;
 -- Critical: the older invitation-ID-only API must not be a bypass.
 revoke all on function public.vault_enrollment(text,uuid,uuid),mu2_private.enrollment(text,uuid,uuid) from public,anon,authenticated,service_role;
+-- BEGIN ASSIGNED RECIPIENT LOOKUP
+-- Owner only: never enumerate accounts or return a recipient to a member.
+create or replace function mu2_private.assigned_recipient_email() returns text
+language sql stable security definer set search_path=''
+as $fn$
+ select lower(u.email) from mu2_private.family_release f
+ join auth.users u on u.id=f.member_id
+ where f.enabled and f.owner_id=auth.uid() and mu2_private.verified_session()
+ and u.email_confirmed_at is not null
+$fn$;
+revoke all on function mu2_private.assigned_recipient_email() from public,anon,authenticated,service_role;
+grant execute on function mu2_private.assigned_recipient_email() to authenticated;
+create or replace function public.vault_assigned_recipient_email() returns text
+language sql stable security invoker set search_path=''
+as $fn$ select mu2_private.assigned_recipient_email() $fn$;
+revoke all on function public.vault_assigned_recipient_email() from public,anon,authenticated,service_role;
+grant execute on function public.vault_assigned_recipient_email() to authenticated;
+-- END ASSIGNED RECIPIENT LOOKUP
 commit;
 notify pgrst,'reload schema';
