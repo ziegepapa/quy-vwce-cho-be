@@ -1,0 +1,114 @@
+import { applyTransaction, emptyPortfolio, getPosition, type PortfolioState } from "../lib/calc";
+import { calendarDaysBetween, isSecurityBuy, isSecuritySell, isValidAsOfDate, normalizeIsin, resolveInstrumentIsin } from "../lib/instrument";
+import { classifyTransactionAgainstHoldings, compareTransactionReplayOrder } from "../lib/transactionValidation";
+import type { Quote, Transaction } from "../lib/types";
+
+type Close = Pick<Quote, "instrumentIsin" | "asOf" | "price">;
+type Valuation = { value: number | null; dates: string[] };
+export type AnnualPortfolioReport = {
+  from: string; through: string; current: boolean;
+  status: "available" | "missing_prices" | "invalid_ledger" | "unsupported_cash" | "empty";
+  opening: number | null; closing: number | null;
+  contributed: number | null; withdrawn: number | null;
+  gain: number | null; returnPct: number | null;
+  fees: number | null; taxes: number | null;
+  openingPriceDates: string[]; closingPriceDates: string[];
+};
+
+// Close data are dated EUR observations, not live/intraday or hypothetical prices.
+// A four-calendar-day window covers typical weekend/year-end holiday gaps;
+// actual observation dates remain visible. Missing/stale quotes fail closed.
+const MAX_CLOSE_AGE_DAYS = 4;
+const previousDay = (day: string) => {
+  const d = new Date(day + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+const money = (value: number) => Math.round(value * 100) / 100;
+
+/** Read-only, calendar-period performance. Modified Dietz is an approximation,
+ * not TWR/XIRR or an annualized forecast. Security-only mode treats purchases
+ * as deposits and net sale proceeds as withdrawals; cash mode counts only
+ * external cash_in/cash_out. Unclassified cash adjustments fail closed.
+ */
+export function buildAnnualPortfolioReport(input: {
+  year: number; today: string; transactions: readonly Transaction[];
+  closes: readonly Close[]; trackInAppCash?: boolean | null;
+}): AnnualPortfolioReport {
+  const current = input.year === Number(input.today.slice(0, 4));
+  const through = current ? input.today : `${input.year}-12-31`;
+  const prior = `${input.year - 1}-12-31`;
+  const report: AnnualPortfolioReport = {
+    from: prior, through, current, status: "empty", opening: null, closing: null,
+    contributed: null, withdrawn: null, gain: null, returnPct: null, fees: null, taxes: null,
+    openingPriceDates: [], closingPriceDates: [],
+  };
+  if (!isValidAsOfDate(input.today) || !isValidAsOfDate(through) || through > input.today) return report;
+  const live = input.transactions.filter(t => !t.deletedAt);
+  if (live.some(t => !isValidAsOfDate(t.date))) return { ...report, status: "invalid_ledger" };
+  const rows = live.filter(t => t.date <= through).slice().sort(compareTransactionReplayOrder);
+  if (!rows.length) return report;
+  const cash = input.trackInAppCash === true;
+  const flows: { date: string; amount: number }[] = [];
+  let opening = emptyPortfolio(), state = emptyPortfolio();
+  for (const tx of rows) {
+    const isin = resolveInstrumentIsin(tx);
+    const checked = classifyTransactionAgainstHoldings(tx, isin ? getPosition(state, isin).qty : undefined);
+    if (checked.status !== "accepted") return { ...report, status: "invalid_ledger" };
+    const t = checked.normalized;
+    if (t.type === "adjust" || (!cash && ["tax", "fee", "safe_interest"].includes(t.type))) {
+      return { ...report, status: "unsupported_cash" };
+    }
+    state = applyTransaction(state, t);
+    if (t.date <= prior) { opening = state; continue; }
+    let flow = 0;
+    if (cash) {
+      if (t.type === "cash_in") flow = t.amount;
+      if (t.type === "cash_out") flow = -t.amount;
+    } else {
+      if (isSecurityBuy(t.type)) flow = t.amount;
+      if (isSecuritySell(t.type)) flow = -(t.amount - (t.fee ?? 0) - (t.tax ?? 0));
+    }
+    if (flow) flows.push({ date: t.date, amount: flow });
+  }
+  if (cash && (opening.cashBalance < -0.005 || state.cashBalance < -0.005)) return { ...report, status: "unsupported_cash" };
+  const closes = input.closes.filter(q => isValidAsOfDate(q.asOf) && Number.isFinite(q.price) && q.price > 0);
+  function valueAt(portfolio: PortfolioState, cutoff: string): Valuation {
+    let value = cash ? portfolio.cashBalance : 0;
+    const dates = new Set<string>();
+    for (const [isin, position] of Object.entries(portfolio.positions)) {
+      if (position.qty <= 0) continue;
+      const latest = closes.filter(q => normalizeIsin(q.instrumentIsin) === isin && q.asOf <= cutoff)
+        .sort((a, b) => b.asOf.localeCompare(a.asOf))[0];
+      if (!latest || calendarDaysBetween(latest.asOf, cutoff) > MAX_CLOSE_AGE_DAYS) return { value: null, dates: [] };
+      dates.add(latest.asOf);
+      value += position.qty * latest.price;
+    }
+    return { value, dates: [...dates].sort() };
+  }
+  const start = valueAt(opening, prior);
+  const end = valueAt(state, through);
+  if (start.value === 0 && flows.length && !rows.some(t => t.date <= prior)) {
+    // First investment year: report the invested period, not an extrapolation
+    // over the months before the first contribution.
+    report.from = previousDay(flows[0].date);
+  }
+  const contributed = flows.reduce((sum, f) => sum + Math.max(f.amount, 0), 0);
+  const withdrawn = flows.reduce((sum, f) => sum + Math.max(-f.amount, 0), 0);
+  Object.assign(report, {
+    opening: start.value === null ? null : money(start.value),
+    closing: end.value === null ? null : money(end.value),
+    openingPriceDates: start.dates, closingPriceDates: end.dates,
+    contributed: money(contributed), withdrawn: money(withdrawn),
+    fees: money(state.totalFees - opening.totalFees), taxes: money(state.totalTax - opening.totalTax),
+  });
+  if (start.value === null || end.value === null) return { ...report, status: "missing_prices" };
+  const gain = end.value - start.value - contributed + withdrawn;
+  const days = calendarDaysBetween(report.from, through);
+  const weightedCapital = start.value + flows.reduce((sum, f) =>
+    sum + f.amount * (days > 0 ? calendarDaysBetween(f.date, through) / days : 0), 0);
+  // A non-positive denominator cannot give a meaningful Dietz return.
+  return { ...report, status: "available", gain: money(gain),
+    returnPct: days > 0 && weightedCapital > 0.005 && Number.isFinite(gain / weightedCapital)
+      ? 100 * gain / weightedCapital : null };
+}
