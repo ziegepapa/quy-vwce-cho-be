@@ -79,7 +79,7 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/silent-guardian-email-test/index.ts
           deno check --node-modules-dir=auto supabase/functions/silent-guardian-worker/index.ts
           deno check --node-modules-dir=auto supabase/functions/gemini-vault-explain/index.ts
-          deno check supabase/functions/family-invite-mail/index.ts
+          deno check --node-modules-dir=auto supabase/functions/family-invite-mail/index.ts
           deno test supabase/functions/family-invite-mail/handler.test.ts
       - name: Run isolated Edge Function smoke environment
         run: npm run test:edge-smoke
