@@ -109,5 +109,39 @@ create function public.vault_claim_new_account(p_secret text) returns uuid langu
 as $fn$ select mu2_private.claim_new_account(p_secret) $fn$;
 revoke all on function public.vault_claim_new_account(text) from public,anon,authenticated,service_role;
 grant execute on function public.vault_claim_new_account(text) to authenticated;
+create or replace function mu2_private.email_invite(p_email text)
+returns text language plpgsql volatile security definer set search_path=''
+as $fn$
+declare actor uuid:=auth.uid(); peer uuid; invite uuid; secret text; recipient text;
+begin
+ if not mu2_private.verified_session() or actor is null or p_email is null
+ or length(p_email)>254 or p_email ~ '[[:space:][:cntrl:]]'
+ then raise exception 'invitation denied' using errcode='42501'; end if;
+ select f.member_id,lower(u.email) into peer,recipient from mu2_private.family_release f
+ join auth.users u on u.id=f.member_id
+ where f.enabled and f.owner_id=actor and u.email_confirmed_at is not null
+ and lower(u.email)=lower(p_email);
+ if not found then raise exception 'invitation denied' using errcode='42501'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(actor::text,615));
+ if exists(select 1 from mu2_private.new_account_invites where owner_id=actor and expires_at>clock_timestamp()) then raise exception 'pending new account invitation' using errcode='PT429'; end if;
+ if exists(select 1 from mu2_private.family_link_proofs where owner_id=actor and issued_at>clock_timestamp()-interval '10 seconds')
+ then raise exception 'wait before issuing a new link' using errcode='PT429'; end if;
+ invite:=mu2_private.enrollment('invite',peer,null);
+ secret:=replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-','');
+ insert into mu2_private.family_link_proofs(owner_id,member_id,invitation_id,token_hash,email_hash,issued_at)
+ values(actor,peer,invite,sha256(convert_to(secret,'UTF8')),sha256(convert_to(recipient,'UTF8')),clock_timestamp())
+ on conflict(owner_id) do update set member_id=excluded.member_id,invitation_id=excluded.invitation_id,
+ token_hash=excluded.token_hash,email_hash=excluded.email_hash,issued_at=excluded.issued_at;
+ return secret;
+end $fn$;
+create function mu2_private.new_account_status() returns jsonb
+language sql stable security definer set search_path=''
+as $fn$ select jsonb_build_object('pending',exists(select 1 from mu2_private.new_account_invites p where p.owner_id=f.owner_id and p.expires_at>now())) from mu2_private.family_release f where f.owner_id=auth.uid() and f.enabled and mu2_private.verified_session() $fn$;
+revoke all on function mu2_private.new_account_status() from public,anon,authenticated,service_role;
+grant execute on function mu2_private.new_account_status() to authenticated;
+create function public.vault_new_account_status() returns jsonb language sql stable security invoker set search_path=''
+as $fn$ select mu2_private.new_account_status() $fn$;
+revoke all on function public.vault_new_account_status() from public,anon,authenticated,service_role;
+grant execute on function public.vault_new_account_status() to authenticated;
 commit;
 notify pgrst,'reload schema';

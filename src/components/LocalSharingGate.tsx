@@ -4,6 +4,7 @@ import { useLocale } from "../lib/locale";
 import { familyReleaseMode, hostedFamilyRelease } from "../lib/familyReleaseConfig";
 import type { MemberScope } from "../lib/mu4SharedReader";
 import AuthPage from "../pages/Auth";
+import NewAccountInvite,{readNewInvite,type NewInvite} from "./NewAccountInvite";
 const FamilyAccessScreen=lazy(()=>import("./FamilyAccessScreen"));
 const OWNER_BINDING = hostedFamilyRelease ? "vault-family-hosted-owner-binding-v1" : "mu4-local-owner-binding";
 type Resolved = { token:string; scope:MemberScope };
@@ -12,12 +13,14 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   const session=auth.session;
   const [result,setResult]=useState<Resolved|null>(null);
   const [attempt,setAttempt]=useState(0);
+  const [newInvite,setNewInvite]=useState<NewInvite|null>(()=>familyReleaseMode?readNewInvite():null);
   const [logoutPending,setLogoutPending]=useState(false);
   const de=locale==="de";
   useEffect(()=>{
     if(!familyReleaseMode)return;
     const capture=()=>{
       const hash=window.location.hash;
+      if(hash.startsWith("#family-new=")){setNewInvite(readNewInvite());window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search+"#/");return;}
       if(!hash.startsWith("#family-invite="))return;
       const secret=hash.slice(15);
       try{
@@ -61,6 +64,7 @@ export default function LocalSharingGate({ownerApp}:{ownerApp:ReactNode}) {
   }
   const status=de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…";
   if(!auth.ready)return <main role="status">{status}</main>;
+  if(newInvite&&(!session||auth.vaultReady))return <NewAccountInvite invite={newInvite} session={session} locale={locale} onDone={()=>{setNewInvite(null);setResult(null);setAttempt(n=>n+1);}}/>;
   if(!session||!auth.vaultReady)return <AuthPage/>;
   const resolved=result?.token===session.access_token?result.scope:null;
   if(!logoutPending&&resolved?.kind==="owner")return <>{ownerApp}</>;

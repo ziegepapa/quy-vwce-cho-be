@@ -31,6 +31,9 @@ assert.equal((await owner.client.rpc("vault_reserve_new_account",{p_email:strang
 assert.equal((await publicClient.auth.signInWithPassword({email:newEmail,password:password()})).error!==null,true);
 const first=await owner.client.rpc("vault_reserve_new_account",{p_email:newEmail});
 assert.equal(first.error,null);assert.match(first.data as string,/^[0-9a-f]{64}$/);
+assert.equal((await owner.client.rpc("vault_new_account_status")).data?.pending,true);
+assert.equal((await stranger.client.rpc("vault_new_account_status")).data,null);
+assert.equal((await owner.client.rpc("vault_email_invite",{p_email:old.email})).error?.code,"PT429");
 assert.equal((await owner.client.rpc("vault_reserve_new_account",{p_email:newEmail})).error?.code,"PT429");
 assert.equal((await stranger.client.rpc("vault_claim_new_account",{p_secret:first.data})).error?.code,"42501");
 assert.equal((await owner.client.rpc("vault_cancel_new_account")).data,true);

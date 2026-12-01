@@ -1,11 +1,11 @@
 // Exact-pair invitation transport. Never accept arbitrary mail content or link URLs.
-export type MailConfig={url:string;anon:string;provider:string;key:string;sender:string};
+export type MailConfig={service?:string;url:string;anon:string;provider:string;key:string;sender:string};
 const origin="https://ziegepapa.github.io";
 const app=origin+"/quy-vwce-cho-be/";
 const emailPattern=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
 const reply=(status:number,body:object)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
-export function createHandler(config:MailConfig,request:typeof fetch=fetch){
+export function createHandler(config:MailConfig,request:typeof fetch=fetch,generateInvite?:(email:string)=>Promise<string|null>){
   return async(req:Request):Promise<Response>=>{
     if(req.headers.get("origin")!==origin)return reply(403,{accepted:false});
     if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -23,28 +23,35 @@ export function createHandler(config:MailConfig,request:typeof fetch=fetch){
         if(!peer.ok)return reply(403,{configured:false});
         const id:unknown=await peer.json();
         if(typeof id!=="string"||! /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))return reply(403,{configured:false});
-        return reply(200,{configured});
+        let newAccount=false;
+        if(configured&&generateInvite){const status=await request(config.url+"/rest/v1/rpc/vault_new_account_status",{method:"GET",headers:{apikey:config.anon,Authorization:token},signal:AbortSignal.timeout(8000),redirect:"error"});if(status.ok){const v=await status.json();newAccount=typeof v?.pending==="boolean";}}
+        return reply(200,{configured,...(newAccount?{newAccount:true}:{})});
       }catch{return reply(503,{configured:false});}
     }
-    let email:string,language:"de"|"vi";
+    let email:string,language:"de"|"vi",newAccount=false;
     try{
       const raw=await req.text();if(raw.length>1024)return reply(400,{accepted:false});
       const data=JSON.parse(raw);
-      if(!data||Object.keys(data).sort().join(",")!=="email,locale"||typeof data.email!=="string"||!["de","vi"].includes(data.locale))return reply(400,{accepted:false});
+      if(!data||!["email,locale","email,locale,newAccount"].includes(Object.keys(data).sort().join(","))||typeof data.email!=="string"||!["de","vi"].includes(data.locale))return reply(400,{accepted:false});
+      if("newAccount" in data&&data.newAccount!==true)return reply(400,{accepted:false});
+      newAccount=data.newAccount===true;
       email=data.email.trim().toLowerCase();language=data.locale;
       if(email.length>254||!emailPattern.test(email))return reply(400,{accepted:false});
     }catch{return reply(400,{accepted:false});}
     // Check server configuration BEFORE issuing or rotating the invitation.
-    if(!configured)return reply(503,{accepted:false});
+    if(!configured||(newAccount&&!generateInvite))return reply(503,{accepted:false});
     try{
       // The released RPC validates the JWT session, exact configured recipient,
       // verified email, rate limit and invitation state. No service role.
-      const invite=await request(config.url+"/rest/v1/rpc/vault_email_invite",{method:"POST",headers:{apikey:config.anon,Authorization:token,"Content-Type":"application/json"},body:JSON.stringify({p_email:email}),signal:AbortSignal.timeout(8000),redirect:"error"});
+      const invite=await request(config.url+"/rest/v1/rpc/"+(newAccount?"vault_reserve_new_account":"vault_email_invite"),{method:"POST",headers:{apikey:config.anon,Authorization:token,"Content-Type":"application/json"},body:JSON.stringify({p_email:email}),signal:AbortSignal.timeout(8000),redirect:"error"});
       if(!invite.ok)return reply(invite.status===429?429:403,{accepted:false});
       const secret:unknown=await invite.json();
       if(typeof secret!=="string"||! /^[0-9a-f]{64}$/.test(secret))return reply(502,{accepted:false});
+      // Only after owner-only reservation. The Auth token is never returned to the caller.
+      const authHash=newAccount?await generateInvite!(email):null;
+      if(newAccount&&(!authHash||! /^[A-Za-z0-9_-]{32,160}$/.test(authHash)))return reply(502,{accepted:false});
       const subject=language==="de"?"VWCE Vault – Familieneinladung":"VWCE Vault – Lời mời gia đình";
-      const text=(language==="de"?"Öffne deinen persönlichen Link und melde dich mit deinem bestätigten Konto an. Nur Lesezugriff. Der Link ist einmalig und zeitlich begrenzt.":"Mở liên kết riêng và đăng nhập đúng tài khoản đã xác minh. Chỉ có quyền xem. Liên kết dùng một lần, có thời hạn.")+"\n\n"+app+"#family-invite="+secret;
+      const text=(newAccount?(language==="de"?"Öffne den persönlichen Link, bestätige deine E-Mail und lege dein eigenes Passwort fest. Nur Lesezugriff.":"Mở liên kết riêng, xác minh email và tự đặt mật khẩu. Chỉ có quyền xem."):(language==="de"?"Öffne deinen persönlichen Link und melde dich mit deinem bestätigten Konto an. Nur Lesezugriff. Der Link ist einmalig und zeitlich begrenzt.":"Mở liên kết riêng và đăng nhập đúng tài khoản đã xác minh. Chỉ có quyền xem. Liên kết dùng một lần, có thời hạn."))+"\n\n"+app+(newAccount?"#family-new="+secret+"&auth="+authHash:"#family-invite="+secret);
       const resend=config.provider==="resend";
       const payload=resend?{from:"VWCE Vault <"+config.sender+">",to:[email],subject,text}:{sender:{name:"VWCE Vault",email:config.sender},to:[{email}],subject,textContent:text};
       const response=await request(resend?"https://api.resend.com/emails":"https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"Content-Type":"application/json",...(resend?{Authorization:"Bearer "+config.key}:{"api-key":config.key})},body:JSON.stringify(payload),signal:AbortSignal.timeout(10000),redirect:"error"});
