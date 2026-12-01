@@ -8,7 +8,6 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   const projected=process.env.VITE_MU5_PROJECTED_READER==="true";
   const consent=process.env.VITE_MU6_ENROLLMENT_REHEARSAL==="true";
   const release=process.env.VITE_MU6_RELEASE_REHEARSAL==="true";
-  const automatic=process.env.VITE_FAMILY_EMAIL_AUTOSEND_ENABLED==="true";
   const opts={auth:{persistSession:false,autoRefreshToken:false}};
   const privileged=createClient(url,service,opts);
   const stamp=randomUUID(),password=randomUUID()+"Aa!9";
@@ -233,77 +232,102 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
     const panel=page.getByRole("region",{name:"Familienfreigabe"});
     await expect(panel).toBeVisible({timeout:15000});
     if(release){
+      // Existing assigned-but-revoked account must be removable, not merely hidden.
       await expect(panel.getByText("Zugeordnetes Konto")).toBeVisible();
-      await expect(panel.getByLabel("Konto-ID des Mitglieds")).toHaveCount(0);
       await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue(member.email);
-      await expect(panel.getByLabel("E-Mail des Mitglieds")).not.toBeEditable();
-      expect((await owner.client.rpc("vault_assigned_recipient_email")).data).toBe(member.email);
-      expect((await member.client.rpc("vault_assigned_recipient_email")).data).toBeNull();
-      expect((await privileged.rpc("vault_assigned_recipient_email")).error).not.toBeNull();
-      console.log("PASS assigned recipient auto-filled for owner; member cannot retrieve recipient");
-    }else{
-      await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
-      await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
-    }
-    let mailCalls=0;
-    if(automatic){
-      await ctx.route("**/functions/v1/family-invite-mail",async route=>{
-        const cors={"access-control-allow-origin":"http://127.0.0.1:4173","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"POST, OPTIONS"};
-        if(route.request().method()==="OPTIONS"){await route.fulfill({status:204,headers:cors});return;}
-        expect(route.request().postDataJSON()).toEqual({email:member.email,locale:"de"});
-        expect(route.request().headers().authorization).toMatch(/^Bearer /);
-        mailCalls++;
-        const result=await owner.client.rpc("vault_email_invite",{p_email:member.email});
-        expect(result.error).toBeNull();
-        await route.fulfill({status:200,headers:cors,json:{accepted:true}});
-      });
-    }
-    const sendButton=panel.getByRole("button",{name:automatic?"Einladung senden":release?"Einladungslink erstellen":"Einladung erstellen",exact:true});
-    if(release&&!automatic){
+      await page.screenshot({path:info.outputPath("mu4-member-before-remove.png")});
+      expect((await member.client.rpc("vault_remove_family_member",{p_member:member.id})).error?.code).toBe("42501");
+      expect((await owner.client.rpc("vault_remove_family_member",{p_member:owner.id})).error?.code).toBe("42501");
+      expect((await privileged.rpc("vault_remove_family_member",{p_member:member.id})).error).not.toBeNull();
+      expect((await member.client.rpc("vault_family_slot")).data).toBeNull();
+      await panel.getByRole("button",{name:"Mitglied entfernen",exact:true}).click();
+      await panel.getByRole("button",{name:"Entfernen bestätigen",exact:true}).click();
+      await expect(panel.getByText("Kein Mitglied",{exact:true})).toBeVisible();
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue("");
+      const empty=await owner.client.rpc("vault_family_slot");
+      expect(empty.error).toBeNull();expect(empty.data).toEqual({memberId:null,email:null,status:null,expiresAt:null});
+      expect((await owner.client.rpc("vault_family_peer")).data).toBeNull();
+      expect((await owner.client.rpc("vault_assigned_recipient_email")).data).toBeNull();
+      expect((await member.client.rpc("vault_family_scope")).data).toEqual([]);
+      expect((await owner.client.rpc("vault_family_scope")).data?.[0]?.kind).toBe("owner");
+      await page.reload();
+      await expect(page.locator(".app-layout")).toBeVisible({timeout:20000});
+      try{await expect(page.getByRole("button",{name:"Familienfreigabe",exact:true})).toBeVisible({timeout:15000});}catch(error){
+        console.log("Family reload diagnostic",JSON.stringify({route:new URL(page.url()).hash,body:(await page.locator("body").innerText()).slice(0,2500)}));throw error;
+      }
+      await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
+      await expect(panel.getByText("Kein Mitglied",{exact:true})).toBeVisible();
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue("");
+      await page.screenshot({path:info.outputPath("mu4-member-after-remove-reload.png")});
+      console.log("PASS assigned member removed on server; blank email persists across full app reload; owner preserved");
+      const replacement=await identity("replacement");
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toBeEditable();
+      await panel.getByLabel("E-Mail des Mitglieds").fill(replacement.email);
+      let mailCalls=0;
+      await ctx.route("**/functions/v1/family-invite-mail",async route=>{mailCalls++;await route.abort();});
+      const send=panel.getByRole("button",{name:"Einladungslink erstellen",exact:true});
       await ctx.route("**/rest/v1/rpc/vault_email_invite",r=>r.fulfill({status:429,json:{code:"PT429"}}));
-      await sendButton.click();
+      await send.click();
       await expect(panel.getByRole("alert")).toContainText("10 Sekunden");
-      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue(member.email);
-      await expect(sendButton).toBeDisabled();
-      await expect(sendButton).toBeEnabled({timeout:15000});
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue(replacement.email);
+      await expect(send).toBeDisabled();
+      await expect(send).toBeEnabled({timeout:15000});
       await ctx.unroute("**/rest/v1/rpc/vault_email_invite");
       console.log("PASS HTTP 429 keeps invitation form and recipient available");
-    }
-    await sendButton.click();
-    if(automatic){
-      await expect(panel.getByText("Versand angenommen",{exact:true})).toBeVisible();
-      await expect(panel.getByRole("link",{name:"Mail öffnen",exact:true})).toHaveCount(0);
-      expect(mailCalls).toBe(1);
-      console.log("PASS automatic invitation UI with mocked mail transport and real local invite RPC");
-    }else if(release){
+      await send.click();
       const link=panel.getByLabel("Einladungslink",{exact:true});
       await expect(link).toBeVisible();
       const href=await link.inputValue();
       expect(href).toMatch(/#family-invite=[0-9a-f]{64}$/);
-      await expect(panel.getByRole("button",{name:"Link kopieren",exact:true})).toBeVisible();
-      await expect(panel.locator('a[href^="mailto:"]')).toHaveCount(0);
-      await expect(panel.getByRole("button",{name:"Neuen Einladungslink erstellen",exact:true})).toBeDisabled();
+      expect(mailCalls).toBe(0);
+      expect((await owner.client.rpc("vault_family_peer")).data).toBe(replacement.id);
+      expect((await owner.client.rpc("vault_email_invite",{p_email:member.email})).error?.code).toBe("42501");
+      expect((await member.client.rpc("vault_accept_email_link",{p_owner:owner.id,p_secret:href.split("=").at(-1)})).error?.code).toBe("42501");
+      await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
       const recipientContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
       try{
         await recipientContext.addInitScript(()=>localStorage.setItem("vwce-locale","de"));
-        const recipientPage=await recipientContext.newPage();
-        await recipientPage.goto(href);
-        await recipientPage.locator("#email").fill(member.email);
-        await recipientPage.locator("#password").fill(password);
-        await recipientPage.locator("form").getByRole("button",{name:"Anmelden",exact:true}).click();
-        await expect(recipientPage.getByRole("button",{name:"Einladung annehmen",exact:true})).toBeEnabled({timeout:15000});
-        console.log("PASS owner-generated personal link survives fresh-device login");
+        await recipientContext.route("**/data/quotes.json",r=>r.fulfill({json:{schemaVersion:2,generatedAt:now,quotes:[{instrumentIsin:"IE00BK5BQT80",currency:"EUR",price:100,asOf:date},{instrumentIsin:"IE000VAHT5T0",currency:"EUR",price:5,asOf:date}]}}));
+        const rp=await recipientContext.newPage();
+        await rp.goto(href);
+        await rp.locator("#email").fill(replacement.email);
+        await rp.locator("#password").fill(password);
+        await rp.locator("form").getByRole("button",{name:"Anmelden",exact:true}).click();
+        await rp.getByRole("button",{name:"Einladung annehmen",exact:true}).click();
+        await expect(rp.getByText("Nur Lesen",{exact:true})).toBeVisible({timeout:15000});
+        await panel.getByRole("button",{name:"Erneut laden",exact:true}).click();
+        await expect(panel.getByText("Aktiv · Nur lesen",{exact:true})).toBeVisible();
+        await page.screenshot({path:info.outputPath("mu4-member-before-active-remove.png")});
+        await panel.getByRole("button",{name:"Mitglied entfernen",exact:true}).click();
+        await panel.getByRole("button",{name:"Entfernen bestätigen",exact:true}).click();
+        await expect(panel.getByText("Kein Mitglied",{exact:true})).toBeVisible();
+        await expect(rp.getByText(/Vault nicht verfügbar oder Zugriff widerrufen/)).toBeVisible({timeout:15000});
+        expect((await replacement.client.rpc("vault_member_projection",{p_owner:owner.id,p_domain:"transactions",p_offset:0,p_limit:10})).error?.code).toBe("42501");
+        expect((await replacement.client.rpc("vault_accept_email_link",{p_owner:owner.id,p_secret:href.split("=").at(-1)})).error?.code).toBe("42501");
       }finally{await recipientContext.close();}
+      await page.reload();
+      await expect(page.locator(".app-layout")).toBeVisible({timeout:20000});
+      await expect(page.getByRole("button",{name:"Familienfreigabe",exact:true})).toBeVisible({timeout:15000});
+      await page.getByRole("button",{name:"Familienfreigabe",exact:true}).click();
+      await expect(panel.getByText("Kein Mitglied",{exact:true})).toBeVisible();
+      await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue("");
+      await page.screenshot({path:info.outputPath("mu4-member-after-active-remove-reload.png")});
+      expect((await owner.client.from("transactions").select("id").eq("user_id",owner.id)).data).toHaveLength(3);
+      console.log("PASS manual add existing verified account, consent, active removal, old link denied, reload empty, ledger unchanged and no email transport");
+    }else{
+      await expect(panel.getByLabel("Meine Konto-ID")).toHaveValue(owner.id);
+      await panel.getByLabel("Konto-ID des Mitglieds").fill(member.id);
+      await panel.getByRole("button",{name:"Einladung erstellen",exact:true}).click();
+      await expect(panel.getByText("Zustimmung ausstehend")).toBeVisible();
+      await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
+      const invited=await owner.client.from("vault_memberships").select("status").match(membership).single();
+      expect(invited.data?.status).toBe("invited");
+      await panel.getByRole("button",{name:"Einladung stornieren",exact:true}).click();
+      await panel.getByRole("button",{name:"Stornierung bestätigen",exact:true}).click();
+      await expect(panel.getByText("Zustimmung ausstehend")).toHaveCount(0);
+      const revoked=await owner.client.from("vault_memberships").select("status").match(membership).single();
+      expect(revoked.data?.status).toBe("revoked");
     }
-    await expect(panel.getByText("Zustimmung ausstehend")).toBeVisible();
-    await page.screenshot({path:info.outputPath("mu4-member-owner-invite.png")});
-    const invited=await owner.client.from("vault_memberships").select("status").match(membership).single();
-    expect(invited.data?.status).toBe("invited");
-    await panel.getByRole("button",{name:"Einladung stornieren",exact:true}).click();
-    await panel.getByRole("button",{name:"Stornierung bestätigen",exact:true}).click();
-    await expect(panel.getByText("Zustimmung ausstehend")).toHaveCount(0);
-    const revoked=await owner.client.from("vault_memberships").select("status").match(membership).single();
-    expect(revoked.data?.status).toBe("revoked");
     console.log("PASS actual owner creates and revokes invitation in Settings");
   }
   await ctx.close();

@@ -580,6 +580,30 @@ async function pullDeltaUnlocked(userId: string): Promise<{ pulled: number; conf
 export async function pullDelta(userId: string): Promise<{ pulled: number; conflicts: number }> {
   return withUserSyncLock(userId, ({ networkAllowed }) => networkAllowed ? pullDeltaUnlocked(userId) : Promise.resolve({ pulled: 0, conflicts: 0 }));
 }
+// An initially empty, verified device has no local business data to migrate.
+// Record that fact only after a successful first cloud pull, not simply because
+// a pull timestamp exists. Otherwise cloud-hydrated data is mistaken for
+// unreviewed local recovery data on the next reload.
+function pristineRecoveryMeta(meta:SyncMeta):boolean {
+  return meta.recoveryState==="required" && !meta.migrateWizardDone &&
+    !meta.migrateWizardSkipped && !meta.recoverySessionId &&
+    meta.recoveryTotal===undefined && meta.recoveryConfirmed===undefined &&
+    !meta.lastPushedAt;
+}
+async function mayCompleteFreshHydration(userId:string,meta:SyncMeta):Promise<boolean>{
+  if(!pristineRecoveryMeta(meta)||meta.lastPulledAt)return false;
+  const counts=await Promise.all([...TABLES.map(table=>entityStore(table).count()),db.outbox.count(),db.conflicts.count()]);
+  return counts.every(count=>count===0)&&await verifyRecoveryIdentity(userId);
+}
+async function completeFreshHydration(userId:string):Promise<void>{
+  if(!await verifyRecoveryIdentity(userId))return;
+  await db.transaction("rw",[db.syncMeta,db.outbox,db.conflicts],async()=>{
+    const current=await db.syncMeta.get("user_"+userId);
+    if(!current||!current.lastPulledAt||!pristineRecoveryMeta(current)||
+       await db.outbox.count()!==0||await db.conflicts.count()!==0)return;
+    await saveSyncMeta({userId,migrateWizardDone:true,migrateWizardSkipped:false,recoveryState:"complete"});
+  });
+}
 async function runSyncUnlocked(userId: string, networkAllowed: boolean) {
   // AN TOAN DU LIEU (PR3): va lai khoang trong giua tombstone va outbox TRUOC MOI
   // viec khac. Mot tombstone khong co viec "delete" nao trong outbox la mot dong da
@@ -606,7 +630,9 @@ async function runSyncUnlocked(userId: string, networkAllowed: boolean) {
   // giu push-truoc-pull nhu cu.
   const meta = await getSyncMeta(userId);
   const firstHydrate = !meta.lastPulledAt;
+  const cleanStart = firstHydrate && await mayCompleteFreshHydration(userId,meta);
   const pullBefore = firstHydrate ? await pullDeltaUnlocked(userId) : null;
+  if(cleanStart && pullBefore && pullBefore.conflicts===0)await completeFreshHydration(userId);
   const push = await pushOutboxUnlocked(userId);
   const pullAfter = firstHydrate ? null : await pullDeltaUnlocked(userId);
   const pulled = (pullBefore?.pulled ?? 0) + (pullAfter?.pulled ?? 0);
