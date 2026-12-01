@@ -28,7 +28,7 @@ jobs:
           set -euo pipefail
           node scripts/h5-migration-guard.mjs
           sed -i 's/^major_version = 15$/major_version = 17/' supabase/config.toml
-          sed -i 's/^enable_signup = true$/enable_signup = false/; s/^enable_confirmations = false$/enable_confirmations = true/' supabase/config.toml
+          sed -i '/^\[auth\]$/,/^\[/s/^enable_signup = true$/enable_signup = false/; s/^enable_confirmations = false$/enable_confirmations = true/' supabase/config.toml
           sed -i '/^\[inbucket\]/,/^\[/s/^enabled = true$/enabled = false/' supabase/config.toml
           supabase start -x studio,imgproxy,logflare,vector,supavisor
           bash scripts/h5-materialize-003.sh
