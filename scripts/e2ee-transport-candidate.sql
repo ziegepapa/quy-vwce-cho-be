@@ -9,6 +9,82 @@ begin
     or to_regprocedure('mu2_private.verified_session()') is null
     then raise exception 'E2EE refuses non-rehearsal execution'; end if;
 end $guard$;
+
+-- Disposable only. Keep the legacy source intact until independent restore and explicit cleanup.
+create table mu2_private.e2ee_cutover(
+ owner_id uuid primary key references auth.users(id) on delete cascade,
+ stage text not null check(stage in ('frozen','active'))
+);
+alter table mu2_private.e2ee_cutover enable row level security;
+alter table mu2_private.e2ee_cutover force row level security;
+revoke all on mu2_private.e2ee_cutover from public,anon,authenticated,service_role;
+create function mu2_private.e2ee_block_legacy_write() returns trigger
+language plpgsql volatile security definer set search_path=''
+as $fn$
+declare before_id uuid; after_id uuid;
+begin
+ -- This disposable gate targets the Data API's READ COMMITTED transactions.
+ if current_setting('transaction_isolation')<>'read committed' then
+   raise exception 'unsupported legacy write isolation during rehearsal' using errcode='42501'; end if;
+ if tg_table_name='profiles' then
+   if tg_op<>'INSERT' then before_id:=old.id; end if;
+   if tg_op<>'DELETE' then after_id:=new.id; end if;
+ else
+   if tg_op<>'INSERT' then before_id:=old.user_id; end if;
+   if tg_op<>'DELETE' then after_id:=new.user_id; end if;
+ end if;
+ if exists(select 1 from mu2_private.e2ee_cutover where owner_id in (before_id,after_id)) then
+   raise exception 'legacy vault frozen; encrypted client required' using errcode='42501';
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end $fn$;
+revoke all on function mu2_private.e2ee_block_legacy_write() from public,anon,authenticated,service_role;
+create function mu2_private.e2ee_legacy_read_allowed(p_owner uuid) returns boolean
+language sql stable security definer set search_path=''
+as $fn$ select p_owner=auth.uid() and not exists(select 1 from mu2_private.e2ee_cutover where owner_id=p_owner and stage='active') $fn$;
+revoke all on function mu2_private.e2ee_legacy_read_allowed(uuid) from public,anon,authenticated,service_role;
+grant execute on function mu2_private.e2ee_legacy_read_allowed(uuid) to authenticated;
+do $guards$
+declare t text; k text;
+begin
+ foreach t in array array['profiles','app_settings','goals','transactions','annual_checklists','monthly_snapshots'] loop
+   k:=case when t='profiles' then 'id' else 'user_id' end;
+   execute format('create trigger e2ee_freeze_legacy before insert or update or delete on public.%I for each row execute function mu2_private.e2ee_block_legacy_write()',t);
+   execute format('create policy e2ee_legacy_read_gate on public.%I as restrictive for select to authenticated using (mu2_private.e2ee_legacy_read_allowed(%I))',t,k);
+ end loop;
+end $guards$;
+create function mu2_private.e2ee_begin_cutover() returns boolean
+language plpgsql volatile security definer set search_path=''
+as $fn$
+declare actor uuid:=auth.uid(); affected integer;
+begin
+ if actor is null or not mu2_private.verified_session() or not exists(select 1 from mu2_private.family_release where owner_id=actor and enabled)
+ then raise exception 'cutover denied' using errcode='42501'; end if;
+ lock table public.profiles,public.app_settings,public.goals,public.transactions,public.annual_checklists,public.monthly_snapshots in share row exclusive mode;
+ insert into mu2_private.e2ee_cutover(owner_id,stage) values(actor,'frozen') on conflict(owner_id) do nothing;
+ get diagnostics affected=row_count; return affected=1;
+end $fn$;
+create function mu2_private.e2ee_cutover_status() returns text
+language sql stable security definer set search_path=''
+as $fn$
+ select coalesce((select c.stage from mu2_private.e2ee_cutover c
+ join mu2_private.family_release f on f.owner_id=c.owner_id
+ where mu2_private.verified_session() and (f.owner_id=auth.uid() or (f.enabled and f.member_id=auth.uid()))),'legacy')
+$fn$;
+create function mu2_private.e2ee_abort_cutover() returns boolean
+language plpgsql volatile security definer set search_path=''
+as $fn$
+declare actor uuid:=auth.uid(); affected integer;
+begin
+ if actor is null or not mu2_private.verified_session() or not exists(select 1 from mu2_private.family_release where owner_id=actor)
+ then raise exception 'cutover denied' using errcode='42501'; end if;
+ perform 1 from mu2_private.e2ee_cutover where owner_id=actor and stage='frozen' for update;
+ if not found then return false; end if;
+ if exists(select 1 from mu2_private.e2ee_revisions where owner_id=actor) then return false; end if;
+ delete from mu2_private.e2ee_cutover where owner_id=actor and stage='frozen';
+ get diagnostics affected=row_count; return affected=1;
+end $fn$;
 create function mu2_private.valid_e2ee_envelope(e jsonb) returns boolean
 language sql immutable security invoker set search_path=''
 as $fn$
@@ -115,6 +191,8 @@ begin
  or mu2_private.valid_e2ee_keys(p_keys,true) is not true
  then raise exception 'invalid encrypted payload' using errcode='22023'; end if;
  if p_expected=0 and p_epoch=1 then
+   perform 1 from mu2_private.e2ee_cutover where owner_id=actor and stage='frozen' for update;
+   if not found then raise exception 'freeze required before encrypted bootstrap' using errcode='42501'; end if;
    insert into mu2_private.e2ee_revisions(owner_id,epoch,revision,owner_cipher,member_cipher,owner_keys)
    values(actor,1,1,p_owner,p_projection,p_keys) on conflict(owner_id) do nothing;
  elsif p_expected>0 and p_epoch>1 then
@@ -183,5 +261,75 @@ create function public.vault_e2ee_member_keys() returns jsonb language sql stabl
 as $fn$ select mu2_private.e2ee_member_keys() $fn$;
 revoke all on function public.vault_e2ee_member_keys() from public,anon,authenticated,service_role;
 grant execute on function public.vault_e2ee_member_keys() to authenticated;
+create or replace function mu2_private.member_projection(p_owner uuid, p_domain text, p_offset integer, p_limit integer)
+returns table(id text, data jsonb) language plpgsql stable security definer set search_path=''
+as $fn$
+declare keys text[]; table_name text;
+begin
+  if exists(select 1 from mu2_private.e2ee_cutover where owner_id=p_owner) then
+    raise exception 'encrypted vault requires encrypted projection' using errcode='42501';
+  end if;
+  if not mu2_private.verified_session() or p_owner is null or p_owner=auth.uid()
+    or not exists(select 1 from mu2_private.family_release f where f.enabled and f.owner_id=p_owner and f.member_id=auth.uid())
+    or not exists(select 1 from public.vault_memberships m where m.owner_user_id=p_owner
+      and m.member_user_id=auth.uid() and m.role='member' and m.status='active') then
+    raise exception 'shared read denied' using errcode='42501';
+  end if;
+  if p_offset is null or p_offset<0 or p_offset>=10000 or p_limit is null or p_limit<1 or p_limit>500 then
+    raise exception 'invalid page' using errcode='22023';
+  end if;
+  case p_domain
+    when 'app_settings' then table_name:='app_settings'; keys:=array['planName','contributionY2','vwceReturn','endDate','trackInAppCash'];
+    when 'transactions' then table_name:='transactions'; keys:=array['date','type','amount','unitPrice','quantity','fee','tax','goalId','createdAt','updatedAt','instrumentIsin'];
+    when 'monthly_snapshots' then table_name:='monthly_snapshots'; keys:=array['year','month','totalValue'];
+    when 'goals' then table_name:='goals'; keys:=array['name','dueDate','amount'];
+    else raise exception 'unsupported domain' using errcode='22023';
+  end case;
+  return query execute format(
+    'select t.id::text, jsonb_build_object(''id'',t.id) || coalesce((select jsonb_object_agg(e.key,e.value) from jsonb_each(t.data) e where e.key=any($2) and jsonb_typeof(e.value) in (''string'',''number'',''boolean'')),''{}''::jsonb) || case when $5=''transactions'' then ''{"notes":""}''::jsonb else ''{}''::jsonb end from public.%I t where t.user_id=$1 and t.deleted_at is null order by t.id asc limit $3 offset $4',table_name)
+    using p_owner, keys, p_limit, p_offset, p_domain;
+end $fn$;
+
+create function mu2_private.e2ee_complete_cutover(p_revision bigint) returns boolean
+language plpgsql volatile security definer set search_path=''
+as $fn$
+declare actor uuid:=auth.uid(); affected integer;
+begin
+ if actor is null or not mu2_private.verified_session() or not exists(select 1 from mu2_private.family_release where owner_id=actor)
+ then raise exception 'cutover denied' using errcode='42501'; end if;
+ perform 1 from mu2_private.e2ee_cutover where owner_id=actor and stage='frozen' for update;
+ if not found then return false; end if;
+ perform 1 from mu2_private.e2ee_revisions r where r.owner_id=actor and r.revision=p_revision
+ and (not exists(select 1 from public.vault_memberships m where m.owner_user_id=actor and m.role='member' and m.status='active')
+ or exists(select 1 from public.vault_memberships m where m.owner_user_id=actor and m.role='member' and m.status='active'
+ and m.member_user_id=r.member_id and m.invitation_id=r.invitation_id and r.member_keys is not null)) for update;
+ if not found then return false; end if;
+ update mu2_private.e2ee_cutover set stage='active' where owner_id=actor and stage='frozen';
+ get diagnostics affected=row_count; return affected=1;
+end $fn$;
+revoke all on function mu2_private.e2ee_begin_cutover() from public,anon,authenticated,service_role;
+grant execute on function mu2_private.e2ee_begin_cutover() to authenticated;
+create function public.vault_e2ee_begin_cutover() returns boolean language sql volatile security invoker set search_path=''
+as $fn$ select mu2_private.e2ee_begin_cutover() $fn$;
+revoke all on function public.vault_e2ee_begin_cutover() from public,anon,authenticated,service_role;
+grant execute on function public.vault_e2ee_begin_cutover() to authenticated;
+revoke all on function mu2_private.e2ee_abort_cutover() from public,anon,authenticated,service_role;
+grant execute on function mu2_private.e2ee_abort_cutover() to authenticated;
+create function public.vault_e2ee_abort_cutover() returns boolean language sql volatile security invoker set search_path=''
+as $fn$ select mu2_private.e2ee_abort_cutover() $fn$;
+revoke all on function public.vault_e2ee_abort_cutover() from public,anon,authenticated,service_role;
+grant execute on function public.vault_e2ee_abort_cutover() to authenticated;
+revoke all on function mu2_private.e2ee_cutover_status() from public,anon,authenticated,service_role;
+grant execute on function mu2_private.e2ee_cutover_status() to authenticated;
+create function public.vault_e2ee_cutover_status() returns text language sql stable security invoker set search_path=''
+as $fn$ select mu2_private.e2ee_cutover_status() $fn$;
+revoke all on function public.vault_e2ee_cutover_status() from public,anon,authenticated,service_role;
+grant execute on function public.vault_e2ee_cutover_status() to authenticated;
+revoke all on function mu2_private.e2ee_complete_cutover(bigint) from public,anon,authenticated,service_role;
+grant execute on function mu2_private.e2ee_complete_cutover(bigint) to authenticated;
+create function public.vault_e2ee_complete_cutover(p_revision bigint) returns boolean language sql volatile security invoker set search_path=''
+as $fn$ select mu2_private.e2ee_complete_cutover(p_revision) $fn$;
+revoke all on function public.vault_e2ee_complete_cutover(bigint) from public,anon,authenticated,service_role;
+grant execute on function public.vault_e2ee_complete_cutover(bigint) to authenticated;
 commit;
 notify pgrst,'reload schema';
