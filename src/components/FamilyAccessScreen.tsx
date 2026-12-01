@@ -18,7 +18,7 @@ export default function FamilyAccessScreen({session,resolved,locale,logoutPendin
     <h1>{de?"Familieneinladung":"Lời mời gia đình"}</h1>
     <p>{de?"Sie erhalten nur Lesezugriff auf den freigegebenen Vault.":"Bạn chỉ có quyền xem quỹ được chia sẻ."}</p>
     {!familyReleaseMode?<><small>{de?"Eigentümer-ID":"ID chủ quỹ"}</small><p>{resolved.ownerId}</p></>:null}
-    {familyReleaseMode&&!linkSecret?<p role="status">{de?"Öffnen Sie den persönlichen Einladungslink in Ihrer E-Mail.":"Hãy mở liên kết mời riêng trong email của bạn."}</p>:null}
+    {familyReleaseMode&&!linkSecret?<p role="status">{de?"Öffnen Sie den persönlichen Einladungslink, den Sie erhalten haben.":"Hãy mở liên kết mời riêng bạn đã nhận."}</p>:null}
     {acceptFailed?<p role="alert">{de?"Annahme nicht bestätigt. Prüfen Sie die Einladung erneut.":"Chưa xác nhận được lời mời. Hãy kiểm tra lại."}</p>:null}
     <button type="button" disabled={accepting||(familyReleaseMode&&!linkSecret)} onClick={async()=>{
       if(acceptLock.current)return;
