@@ -80,6 +80,7 @@ assert.equal(await mt.readMember(),null);
 await assert.rejects(()=>readEncryptedMember(mt,owner.id,1,2,memberKey));
 assert.deepEqual(await readEncryptedOwner(ot,owner.id,1,2,k.keys),{revision:2,data:ownerData});
 assert.equal(await mk.readMemberKeys(),null);
+await assert.rejects(()=>publishEncryptedRevision(ot,owner.id,1,2,k.keys,ownerData,memberData),VaultRevisionConflict);
 // A re-invitation cannot revive access to a previously paired key epoch.
 const second=await owner.client.rpc("vault_email_invite",{p_email:member.email});
 assert.equal(second.error,null);

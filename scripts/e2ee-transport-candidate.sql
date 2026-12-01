@@ -66,7 +66,11 @@ begin
  or mu2_private.valid_e2ee_envelope(p_owner) is not true or mu2_private.valid_e2ee_envelope(p_projection) is not true
  then raise exception 'invalid encrypted payload' using errcode='22023'; end if;
  update mu2_private.e2ee_revisions set revision=p_expected+1,owner_cipher=p_owner,member_cipher=p_projection
- where owner_id=actor and revision=p_expected and epoch=p_epoch;
+ where owner_id=actor and revision=p_expected and epoch=p_epoch
+ and (member_keys is null or exists(select 1 from mu2_private.family_release f
+ join public.vault_memberships m on m.owner_user_id=f.owner_id and m.member_user_id=f.member_id
+ where f.enabled and f.owner_id=actor and m.role='member' and m.status='active'
+ and m.member_user_id=e2ee_revisions.member_id and m.invitation_id=e2ee_revisions.invitation_id));
  get diagnostics affected=row_count;
  return affected=1;
 end $fn$;
