@@ -3,15 +3,29 @@ export type MailConfig={url:string;anon:string;provider:string;key:string;sender
 const origin="https://ziegepapa.github.io";
 const app=origin+"/quy-vwce-cho-be/";
 const emailPattern=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
-const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
+const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
 const reply=(status:number,body:object)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 export function createHandler(config:MailConfig,request:typeof fetch=fetch){
   return async(req:Request):Promise<Response>=>{
     if(req.headers.get("origin")!==origin)return reply(403,{accepted:false});
     if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
-    if(req.method!=="POST")return reply(405,{accepted:false});
+    if(req.method!=="POST"&&req.method!=="GET")return reply(405,{accepted:false});
     const token=req.headers.get("authorization");
     if(!token||!/^Bearer [A-Za-z0-9._-]+$/.test(token))return reply(401,{accepted:false});
+    const validProject=config.url==="https://gylultvdyakhgjtyatbz.supabase.co"&&!!config.anon;
+    const configured=validProject&&!!config.key&&emailPattern.test(config.sender)&&["resend","brevo"].includes(config.provider)&&!(config.provider==="resend"&&config.sender.toLowerCase().endsWith("@resend.dev"));
+    if(req.method==="GET"){
+      // Configuration probe only. Authenticate the owner against the existing
+      // exact-pair RPC; never create an invitation or call the mail provider.
+      if(!validProject)return reply(503,{configured:false});
+      try{
+        const peer=await request(config.url+"/rest/v1/rpc/vault_family_peer",{method:"GET",headers:{apikey:config.anon,Authorization:token},signal:AbortSignal.timeout(8000),redirect:"error"});
+        if(!peer.ok)return reply(403,{configured:false});
+        const id:unknown=await peer.json();
+        if(typeof id!=="string"||! /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))return reply(403,{configured:false});
+        return reply(200,{configured});
+      }catch{return reply(503,{configured:false});}
+    }
     let email:string,language:"de"|"vi";
     try{
       const raw=await req.text();if(raw.length>1024)return reply(400,{accepted:false});
@@ -21,7 +35,7 @@ export function createHandler(config:MailConfig,request:typeof fetch=fetch){
       if(email.length>254||!emailPattern.test(email))return reply(400,{accepted:false});
     }catch{return reply(400,{accepted:false});}
     // Check server configuration BEFORE issuing or rotating the invitation.
-    if(config.url!=="https://gylultvdyakhgjtyatbz.supabase.co"||!config.anon||!config.key||!emailPattern.test(config.sender)||!["resend","brevo"].includes(config.provider)||config.provider==="resend"&&config.sender.toLowerCase().endsWith("@resend.dev"))return reply(503,{accepted:false});
+    if(!configured)return reply(503,{accepted:false});
     try{
       // The released RPC validates the JWT session, exact configured recipient,
       // verified email, rate limit and invitation state. No service role.

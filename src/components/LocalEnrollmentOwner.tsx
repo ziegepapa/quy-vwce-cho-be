@@ -7,7 +7,8 @@ type Entry = { member_user_id: string; role: "member"; status: "invited" | "pend
 const endpoint = familyRestEndpoint + "vault_memberships";
 export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:string;token:string;locale:AppLocale}) {
   const de=locale==="de";
-  const automatic=familyReleaseMode&&import.meta.env.VITE_FAMILY_EMAIL_AUTOSEND_ENABLED==="true";
+  const [configured,setConfigured]=useState(false);
+  const automatic=familyReleaseMode&&(hostedFamilyRelease?configured:import.meta.env.VITE_FAMILY_EMAIL_AUTOSEND_ENABLED==="true");
   const [mailAccepted,setMailAccepted]=useState(false);
   const [entries,setEntries]=useState<Entry[]|null>(null);
   const [peer,setPeer]=useState("");
@@ -20,17 +21,19 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
   const [reload,setReload]=useState(0);
   const lock=useRef(false);
   const headers={apikey:import.meta.env.VITE_SUPABASE_ANON_KEY as string,Authorization:"Bearer "+token};
+  const mailEndpoint=new URL("/functions/v1/family-invite-mail",familyRestEndpoint);
   useEffect(()=>{
     const controller=new AbortController();
-    setEntries(null);setConfiguredPeer(null);setError(false);setConfirm(null);
+    setEntries(null);setConfiguredPeer(null);setError(false);setConfirm(null);setConfigured(false);
     if(!localEnrollmentEnabled||!navigator.onLine)return;
     const params=new URLSearchParams({select:"member_user_id,role,status,expires_at",owner_user_id:"eq."+ownerId,status:"in.(invited,pending,active)",limit:"2"});
     const lookup=familyReleaseMode ? fetch(familyRestEndpoint+"rpc/vault_family_peer",{headers,cache:"no-store",signal:controller.signal}).then(async r=>{const value:unknown=await r.json();if(!r.ok||!enrollmentUuid(value)||value===ownerId)throw new Error("configured peer unavailable");return value;}) : Promise.resolve(null);
-    void Promise.all([fetch(endpoint+"?"+params,{headers,cache:"no-store",signal:controller.signal}),lookup]).then(async ([r,configured])=>{
+    const mailConfig=hostedFamilyRelease?fetch(mailEndpoint,{headers,cache:"no-store",signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])}).then(async r=>r.ok&&(await r.json()).configured===true).catch(()=>false):Promise.resolve(false);
+    void Promise.all([fetch(endpoint+"?"+params,{headers,cache:"no-store",signal:controller.signal}),lookup,mailConfig]).then(async ([r,configured,mailReady])=>{
       const rows:unknown=await r.json();
       if(!r.ok||!Array.isArray(rows)||rows.length>1||rows.some(row=>!row||!enrollmentUuid(row.member_user_id)||row.role!=="member"||!["invited","pending","active"].includes(row.status)))throw new Error("invalid member list");
       if(configured && (rows as Entry[]).some(row=>row.member_user_id!==configured))throw new Error("unexpected peer");
-      if(!controller.signal.aborted){setEntries(rows as Entry[]);setConfiguredPeer(configured);}
+      if(!controller.signal.aborted){setEntries(rows as Entry[]);setConfiguredPeer(configured);setConfigured(mailReady);}
     }).catch(()=>{if(!controller.signal.aborted)setError(true);});
     return()=>controller.abort();
   },[ownerId,token,reload]);
@@ -43,7 +46,7 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
           const recipient=email.trim().toLowerCase();
           if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||recipient.length>254)throw new Error("invalid recipient");
           if(automatic){
-            const response=await fetch(new URL("/functions/v1/family-invite-mail",familyRestEndpoint),{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({email:recipient,locale}),cache:"no-store",signal:AbortSignal.timeout(25000)});
+            const response=await fetch(mailEndpoint,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({email:recipient,locale}),cache:"no-store",signal:AbortSignal.timeout(25000)});
             const result:unknown=await response.json();
             if(!response.ok||!result||typeof result!=="object"||!("accepted" in result)||result.accepted!==true)throw new Error("mail acceptance unconfirmed");
             setMailAccepted(true);
@@ -78,6 +81,7 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
     {familyReleaseMode?<div className="mu3-person"><div><strong>{de?"Familienmitglied":"Thành viên gia đình"}</strong><small>{configuredPeer?(de?"Bestätigtes, zugeordnetes Konto":"Tài khoản đã xác minh và liên kết"):(de?"Kontozuordnung wird geprüft":"Đang kiểm tra tài khoản liên kết")}</small></div><span className="mu3-status">{de?"Nur lesen":"Chỉ xem"}</span></div>:<><label htmlFor="family-own-id">{de?"Meine Konto-ID":"ID tài khoản của tôi"}</label><input id="family-own-id" value={ownerId} readOnly /></>}
     {error?<p role="alert">{automatic?(de?"Versand oder Aktion nicht bestätigt. Erneut laden; ein neuer Versand ersetzt einen früheren Link.":"Chưa xác nhận gửi mail hoặc thao tác. Tải lại; lần gửi mới thay thế liên kết cũ."):(de?"Aktion nicht bestätigt. Prüfen Sie die E-Mail des verknüpften Kontos und laden Sie erneut.":"Chưa xác nhận thao tác. Kiểm tra email đúng tài khoản liên kết và tải lại.")}</p>:null}
     {entries===null&&!error?<p role="status">{de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…"}</p>:null}
+    {hostedFamilyRelease&&entries!==null&&!automatic&&entry?.status!=="active"?<p>{de?"Automatischer Versand noch nicht eingerichtet.":"Chưa cấu hình gửi email tự động."}</p>:null}
     {entries!==null?<><form onSubmit={e=>{e.preventDefault();if(target){setMailDraft(null);setMailAccepted(false);void mutate("invite",target);}}}>
       {familyReleaseMode&&entry?.status!=="active"?<><label htmlFor="family-email">{de?"E-Mail des Mitglieds":"Email người được mời"}</label><input id="family-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} required value={email} onChange={e=>{setEmail(e.target.value);setMailDraft(null);setMailAccepted(false);}} disabled={busy}/></>:null}
       {!familyReleaseMode?<><label htmlFor="family-peer-id">{de?"Konto-ID des Mitglieds":"ID tài khoản thành viên"}</label><input id="family-peer-id" value={peer} onChange={e=>setPeer(e.target.value)} autoComplete="off" maxLength={36} disabled={busy}/></>:null}

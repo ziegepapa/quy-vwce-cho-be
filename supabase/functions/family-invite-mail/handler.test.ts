@@ -39,3 +39,22 @@ Deno.test("ambiguous provider response is not success and is never retried",asyn
   let calls=0;const mock:typeof fetch=async()=>{calls++;if(calls===1)return Response.json(secret);return new Response(null,{status:503});};
   check((await createHandler(cfg,mock)(req())).status===502);check(calls===2);
 });
+
+Deno.test("read-only configuration probe authenticates exact owner and does not issue mail or invite",async()=>{
+  const probe=new Request(cfg.url+"/functions/v1/family-invite-mail",{method:"GET",headers:{origin,authorization:"Bearer synthetic.jwt.token"}});
+  for(const [key,expected] of [["synthetic",true],["",false]] as const){
+    let calls=0;
+    const mock:typeof fetch=async(input,init)=>{
+      calls++;
+      check(String(input)===cfg.url+"/rest/v1/rpc/vault_family_peer");
+      check(init?.method==="GET");
+      return Response.json("11111111-1111-4111-8111-111111111111");
+    };
+    const result=await createHandler({...cfg,key},mock)(probe);
+    check(result.status===200);check((await result.json()).configured===expected);check(calls===1);
+  }
+  const denied=await createHandler(cfg,async()=>Response.json(null))(probe);
+  check(denied.status===403);
+  const failed=await createHandler(cfg,async()=>new Response(null,{status:503}))(probe);
+  check(failed.status===403);
+});
