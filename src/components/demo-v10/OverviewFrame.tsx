@@ -7,7 +7,7 @@ import PortfolioSummary from "./PortfolioSummary";
 import type { PortfolioHeartbeat } from "../../pages/portfolioHeartbeat";
 import type { PortfolioDataHealth, PortfolioDataHealthIssue } from "../../pages/portfolioDataHealth";
 import type { YearInReview } from "../../pages/yearInReview";
-import type { AnnualReportPresentation } from "../../pages/annualPortfolioReport";
+import type { AnnualReportPanel } from "../../pages/annualPortfolioReportPanel";
 import type { ValueHistoryPoint } from "../../lib/valueHistory";
 import ValueHistoryChart from "../ValueHistoryChart";
 import "../../styles/overview-ban2.css";
@@ -110,7 +110,7 @@ type OverviewFrameProps = {
   heartbeat: PortfolioHeartbeat;
   dataHealth: PortfolioDataHealth;
   yearInReview: YearInReview;
-  annualPortfolioReport?: AnnualReportPresentation;
+  annualPortfolioReport?: AnnualReportPanel;
   yearReviewYears: number[];
   onYearReviewYearChange: (year: number) => void;
 };
@@ -370,16 +370,10 @@ export default function OverviewFrame(props: OverviewFrameProps) {
     `${yearInReview.transactionCount} ${text.yearReviewTransactions}`,
     `${text.yearReviewFees} ${formatMoney(yearInReview.fees)}`,
   ].join(" · ");
-  const report = annualPortfolioReport;
-  const reportRows = report?.reportRows ?? [];
-  const reportStatus = report?.reportStatus ?? (locale === "de" ? "Renditebericht online laden." : "Cần kết nối để tải báo cáo hiệu suất.");
-  const reportPeriod = report?.reportPeriod ?? "";
-  const reportDates = report?.reportDates ?? "";
-  const yearReviewLine = [
+  const yearReviewLine = annualPortfolioReport?.exportText ?? [
     `${text.yearReview} ${yearInReview.year}`,
     `${text.yearReviewTransactions}: ${yearInReview.transactionCount}`,
-    reportPeriod, ...reportRows.map(([label, value]) => `${label}: ${value}`), reportDates, reportStatus,
-  ].filter(Boolean).join("\n");
+  ].join("\n");
   const exportYearReview = () => {
     const url = URL.createObjectURL(new Blob([`${yearReviewLine}\n`], { type: "text/plain;charset=utf-8" }));
     const anchor = document.createElement("a");
@@ -585,12 +579,7 @@ export default function OverviewFrame(props: OverviewFrameProps) {
               <button type="button" className="ovb2-export" onClick={exportYearReview}>{text.yearReviewExport}</button>
             </div>
             <p className="ovb2-muted">{yearReviewDisplay}</p>
-            {report ? <div data-testid="annual-portfolio-report">
-              <p className="ovb2-muted">{reportPeriod}</p>
-              <dl className="ovb2-annual-rows">{reportRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-              <p className="ovb2-muted">{reportDates}</p>
-              <p className="ovb2-muted">{reportStatus}</p>
-            </div> : <p className="ovb2-muted">{reportStatus}</p>}
+            {annualPortfolioReport?.body ?? <p className="ovb2-muted">{locale === "de" ? "Renditebericht online laden." : "Cần kết nối để tải báo cáo hiệu suất."}</p>}
           </section>
         </div>
 

@@ -79,7 +79,7 @@ export default defineConfig({
           // Annual return needs online historical closes, which are already excluded.
           // Lazy load the report calculation/presentation; the original offline
           // overview and transaction-count report remain available on load failure.
-          "**/assets/annualPortfolioReport-*.js",
+          "**/assets/annualPortfolioReport-*.js", "**/assets/annualPortfolioReportPanel-*.js", "**/assets/annualPortfolioReportPanel-*.css",
           // Family management, projection and member views are online-only.
           // Keep the offline authorization gate precached;
           // do not make the existing owner offline vault depend on these chunks.

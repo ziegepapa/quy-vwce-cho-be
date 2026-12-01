@@ -138,10 +138,10 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [priceHistories, setPriceHistories] = useState<Map<string, BriefingPricePoint[]>>(new Map());
   const [yearReviewYear, setYearReviewYear] = useState<number | null>(null);
-  const [reportModule, setReportModule] = useState<typeof import("./annualPortfolioReport") | null>(null);
+  const [reportModule, setReportModule] = useState<typeof import("./annualPortfolioReportPanel") | null>(null);
   useEffect(() => {
     let alive = true;
-    void import("./annualPortfolioReport").then(module => { if (alive) setReportModule(module); }).catch(() => undefined);
+    void import("./annualPortfolioReportPanel").then(module => { if (alive) setReportModule(module); }).catch(() => undefined);
     return () => { alive = false; };
   }, [refreshKey, loadAttempt]);
 
@@ -377,7 +377,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
     const historicalQuotes = [...priceHistories].flatMap(([instrumentIsin, points]) =>
       points.map(({ date, price }) => ({ instrumentIsin, asOf: date, price })),
     );
-    const annualPortfolioReport = reportModule?.presentAnnualPortfolioReport(reportModule.buildAnnualPortfolioReport({ year: selectedYearReviewYear, today: planToday, transactions, closes: historicalQuotes, trackInAppCash: settings.trackInAppCash }), locale);
+    const annualPortfolioReport = reportModule?.buildAnnualReportPanel({ year: selectedYearReviewYear, today: planToday, transactions, closes: historicalQuotes, trackInAppCash: settings.trackInAppCash }, locale, yearInReview.transactionCount);
     const valueHistory = buildValueHistory({
       transactions,
       quotes: [...historicalQuotes, ...quotes.filter((quote) => quote.currency === "EUR")],

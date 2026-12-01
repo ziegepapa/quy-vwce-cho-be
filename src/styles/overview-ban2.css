@@ -349,7 +349,3 @@
   .ovb2-metric-menu {animation:none}
 }
 
-.ovb2-annual-rows {margin:10px 0;display:grid;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
-.ovb2-annual-rows div {display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.ovb2-annual-rows dt {color:var(--text-secondary)}
-.ovb2-annual-rows dd {margin:0;color:var(--text-primary);font-weight:650;text-align:right;white-space:nowrap}
