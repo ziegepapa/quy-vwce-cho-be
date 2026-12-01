@@ -11,6 +11,7 @@ import { findTransactionQualityIssues } from "./transactionQualityInbox";
 import { buildPortfolioHeartbeat } from "./portfolioHeartbeat";
 import { buildPlanVsReality } from "./planVsReality";
 import { buildYearInReview, yearInReviewYears } from "./yearInReview";
+import { buildAnnualPortfolioReport } from "./annualPortfolioReport";
 import { buildPortfolioDataHealth } from "./portfolioDataHealth";
 import { buildDailyBriefing, type BriefingPricePoint, type DailyBriefing } from "./dailyBriefing";
 import { buildValueHistory } from "../lib/valueHistory";
@@ -21,9 +22,11 @@ function priceHistoryUrl(isin: string): string {
   return `${base}data/price-history/${isin}.json`;
 }
 
-function readPriceHistory(payload: unknown): BriefingPricePoint[] {
+function readPriceHistory(payload: unknown, isin: string): BriefingPricePoint[] {
   if (!payload || typeof payload !== "object") return [];
-  const raw = (payload as { points?: unknown }).points;
+  const series = payload as { isin?: unknown; currency?: unknown; points?: unknown };
+  if (series.isin !== isin || series.currency !== "EUR") return [];
+  const raw = series.points;
   if (!Array.isArray(raw)) return [];
   const valid = raw
     .filter(
@@ -167,7 +170,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
     void Promise.all(historyIsins.map(async (isin) => {
       try {
         const response = await fetch(priceHistoryUrl(isin), { cache: "no-store" });
-        const history = response.ok ? readPriceHistory(await response.json()) : [];
+        const history = response.ok ? readPriceHistory(await response.json(), isin) : [];
         return [isin, history] as const;
       } catch {
         return [isin, [] as BriefingPricePoint[]] as const;
@@ -334,12 +337,15 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       }
     }
 
-    const planToday = currentDate.toISOString().slice(0, 10);
-    const yearReviewYears = yearInReviewYears({
+    const planToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(currentDate);
+    const knownReviewYears = yearInReviewYears({
       today: planToday,
       transactions,
       qualityIssues,
     });
+    const newestYear = knownReviewYears[0];
+    const oldestYear = knownReviewYears[knownReviewYears.length - 1];
+    const yearReviewYears = Array.from({ length: newestYear - oldestYear + 1 }, (_, index) => newestYear - index);
     const selectedYearReviewYear = yearReviewYear && yearReviewYears.includes(yearReviewYear)
       ? yearReviewYear
       : yearReviewYears[0] ?? currentDate.getFullYear();
@@ -365,6 +371,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
     const historicalQuotes = [...priceHistories].flatMap(([instrumentIsin, points]) =>
       points.map(({ date, price }) => ({ instrumentIsin, asOf: date, price })),
     );
+    const annualPortfolioReport = buildAnnualPortfolioReport({ year: selectedYearReviewYear, today: planToday, transactions, closes: historicalQuotes, trackInAppCash: settings.trackInAppCash });
     const valueHistory = buildValueHistory({
       transactions,
       quotes: [...historicalQuotes, ...quotes.filter((quote) => quote.currency === "EUR")],
@@ -395,6 +402,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       heartbeat,
       dataHealth,
       yearInReview,
+      annualPortfolioReport,
       yearReviewYears,
       onYearReviewYearChange: setYearReviewYear,
     };
