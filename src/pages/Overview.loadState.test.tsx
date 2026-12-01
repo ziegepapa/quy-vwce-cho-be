@@ -81,7 +81,8 @@ beforeEach(() => {
   dbMocks.db.appMetadata.get.mockResolvedValue({ lastBackupAt: "" });
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
-    const points = url.includes("IE000VAHT5T0")
+    const isin = url.includes("IE000VAHT5T0") ? "IE000VAHT5T0" : "IE00BK5BQT80";
+    const points = isin === "IE000VAHT5T0"
       ? [
           { date: "2026-10-19", price: 4.401 },
           { date: "2026-10-20", price: 4.39 },
@@ -90,7 +91,7 @@ beforeEach(() => {
           { date: "2026-10-19", price: 170.88 },
           { date: "2026-10-20", price: 170.36 },
         ];
-    return { ok: true, json: async () => ({ points }) } as Response;
+    return { ok: true, json: async () => ({ schemaVersion: 1, isin, currency: "EUR", points }) } as Response;
   }));
 });
 
