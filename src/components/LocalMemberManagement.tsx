@@ -1,5 +1,6 @@
 import { useCallback } from "react";
-import { localEnrollmentEnabled } from "../lib/mu4SharedReader";
+import { localEnrollmentEnabled, familyReleaseMode } from "../lib/mu4SharedReader";
+import FamilySlotOwner from "./FamilySlotOwner";
 import LocalEnrollmentOwner from "./LocalEnrollmentOwner";
 import MemberManagement, { type MemberRequest } from "./MemberManagement";
 import type { AppLocale } from "../lib/locale";
@@ -13,5 +14,6 @@ export default function LocalMemberManagement({ locale, ownerId, token }: { loca
     const data = await r.json();
     return { status: r.status, members: data.members };
   }, [ownerId, token]);
+  if(familyReleaseMode)return <FamilySlotOwner key={ownerId+":"+token} ownerId={ownerId} token={token} locale={locale}/>;
   return localEnrollmentEnabled ? <LocalEnrollmentOwner key={ownerId+":"+token} ownerId={ownerId} token={token} locale={locale}/> : <MemberManagement key={ownerId} request={request} locale={locale}/>;
 }

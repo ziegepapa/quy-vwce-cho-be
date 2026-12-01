@@ -18,6 +18,8 @@ on:
       - 'scripts/mu6-*'
       - 'src/components/LocalEnrollmentOwner.tsx'
       - 'src/components/LocalMemberManagement.tsx'
+      - 'src/components/FamilySlotOwner.tsx'
+      - 'scripts/family-slot-candidate.sql'
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,6 +59,7 @@ jobs:
             sp < scripts/mu6-release-schema-candidate.sql
             sp < scripts/mu6-release-test-pair.sql
             sp < supabase/ops/family-email-link-install.sql
+            sp < scripts/family-slot-candidate.sql
           else
             sp < scripts/mu2-membership-candidate.sql
             sp < scripts/mu2-catalog-check.sql
@@ -97,6 +100,11 @@ jobs:
         run: |
           grep -F 'PASS actual recipient explicitly accepts before read-only app' mu4-test.log
           grep -F 'PASS actual owner creates and revokes invitation in Settings' mu4-test.log
+      - name: Verify removable member slot evidence
+        if: matrix.reader == 'release' || matrix.reader == 'release-auto'
+        run: |
+          grep -F 'PASS assigned member removed on server; blank email persists' mu4-test.log
+          grep -F 'PASS manual add existing verified account, consent, active removal' mu4-test.log
       - name: Verify offline evidence
         run: grep -F 'PASS offline refresh fails closed without writable owner store' mu4-test.log
       - name: Upload synthetic UI evidence
