@@ -16,6 +16,8 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
   const [personalLink,setPersonalLink]=useState<string|null>(null);
   const [actionError,setActionError]=useState<"rate"|"send"|"action"|null>(null);
   const [copied,setCopied]=useState(false);
+  const [retryAt,setRetryAt]=useState(0);
+  useEffect(()=>{if(!retryAt)return;const timer=setTimeout(()=>setRetryAt(0),Math.max(0,retryAt-Date.now()));return()=>clearTimeout(timer);},[retryAt]);
   const linkInput=useRef<HTMLInputElement>(null);
   const [configuredPeer,setConfiguredPeer]=useState<string|null>(null);
   const [busy,setBusy]=useState(false);
@@ -41,7 +43,7 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
     return()=>controller.abort();
   },[ownerId,token,reload]);
   async function mutate(action:"invite"|"revoke",id:string){
-    if((action==="invite"&&personalLink&&entries?.[0]?.expires_at&&Date.parse(entries[0].expires_at)>Date.now())||!localEnrollmentEnabled||entries===null||lock.current||!navigator.onLine||!enrollmentUuid(id)||id===ownerId||(familyReleaseMode&&id!==configuredPeer))return;
+    if((action==="invite"&&retryAt>Date.now())||(action==="invite"&&personalLink&&entries?.[0]?.expires_at&&Date.parse(entries[0].expires_at)>Date.now())||!localEnrollmentEnabled||entries===null||lock.current||!navigator.onLine||!enrollmentUuid(id)||id===ownerId||(familyReleaseMode&&id!==configuredPeer))return;
     lock.current=true;setBusy(true);setActionError(null);setConfirm(null);setMailAccepted(false);
     try{
       if(action==="invite"){
@@ -50,14 +52,14 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
           if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||recipient.length>254)throw new Error("invalid recipient");
           if(automatic){
             const response=await fetch(mailEndpoint,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({email:recipient,locale}),cache:"no-store",signal:AbortSignal.timeout(25000)});
-            if(response.status===429){setActionError("rate");return;}
+            if(response.status===429){setActionError("rate");setRetryAt(Date.now()+10000);return;}
             if(response.status===503){setActionError("send");setConfigured(false);return;}
             const result:unknown=await response.json();
             if(!response.ok||!result||typeof result!=="object"||!("accepted" in result)||result.accepted!==true)throw new Error("mail acceptance unconfirmed");
             setMailAccepted(true);
           }else{
           const r=await fetch(familyRestEndpoint+"rpc/vault_email_invite",{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({p_email:recipient}),cache:"no-store",signal:AbortSignal.timeout(12000)});
-          if(r.status===429){setActionError("rate");return;}
+          if(r.status===429){setActionError("rate");setRetryAt(Date.now()+10000);return;}
           const secret:unknown=await r.json();
           if(!r.ok||typeof secret!=="string"||! /^[0-9a-f]{64}$/.test(secret))throw new Error("invite denied");
           const link=new URL(import.meta.env.BASE_URL,window.location.origin);link.hash="family-invite="+secret;
@@ -74,6 +76,7 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
         if(!r.ok||!Array.isArray(rows)||rows.length!==1||rows[0].status!=="revoked"||rows[0].member_user_id!==id)throw new Error("revoke not confirmed");
         setPersonalLink(null);
       }
+      if(action==="invite"&&familyReleaseMode)setRetryAt(Date.now()+10000);
       setReload(n=>n+1);
     }catch{setActionError("action");setPersonalLink(null);setReload(n=>n+1);}
     finally{lock.current=false;setBusy(false);}
@@ -90,13 +93,13 @@ export default function LocalEnrollmentOwner({ownerId,token,locale}:{ownerId:str
     <header><span className="mu3-kicker">{de?"Einladung per E-Mail":"Mời qua email"}</span><p>{de?"Das Mitglied erhält einen persönlichen Link und meldet sich mit dem bestätigten Konto an. Nur Lesezugriff.":"Thành viên nhận liên kết riêng và đăng nhập đúng tài khoản đã xác minh. Chỉ có quyền xem."}</p></header>
     {familyReleaseMode?<div className="mu3-person"><div><strong>{de?"Familienmitglied":"Thành viên gia đình"}</strong><small>{configuredPeer?(de?"Bestätigtes, zugeordnetes Konto":"Tài khoản đã xác minh và liên kết"):(de?"Kontozuordnung wird geprüft":"Đang kiểm tra tài khoản liên kết")}</small></div><span className="mu3-status">{de?"Nur lesen":"Chỉ xem"}</span></div>:<><label htmlFor="family-own-id">{de?"Meine Konto-ID":"ID tài khoản của tôi"}</label><input id="family-own-id" value={ownerId} readOnly /></>}
     {error?<p role="alert">{de?"Mitgliedsstatus nicht verfügbar. Erneut laden.":"Không đọc được trạng thái thành viên. Hãy tải lại."}</p>:null}
-    {actionError?<p role="alert">{actionError==="rate"?(de?"Bitte mindestens 10 Sekunden warten. Die bisherige Einladung wurde nicht ersetzt.":"Vui lòng đợi ít nhất 10 giây. Lời mời trước đó chưa bị thay thế."):actionError==="send"?(de?"Automatischer Versand nicht eingerichtet. Sie können einen persönlichen Link erstellen und teilen.":"Chưa cấu hình gửi tự động. Bạn có thể tạo và chia sẻ liên kết riêng."):(de?"Aktion nicht bestätigt. Status prüfen, bevor Sie erneut senden.":"Chưa xác nhận thao tác. Kiểm tra trạng thái trước khi gửi lại.")}</p>:null}
+    {actionError?<p role="alert">{actionError==="rate"?(de?"Bitte mindestens 10 Sekunden warten. Die bisherige Einladung bleibt gültig, sofern sie nicht abgelaufen ist.":"Vui lòng đợi ít nhất 10 giây. Lời mời trước đó chưa bị thay thế bởi lần thử này."):actionError==="send"?(de?"Automatischer Versand nicht eingerichtet. Sie können einen persönlichen Link erstellen und teilen.":"Chưa cấu hình gửi tự động. Bạn có thể tạo và chia sẻ liên kết riêng."):(de?"Aktion nicht bestätigt. Status prüfen, bevor Sie erneut senden.":"Chưa xác nhận thao tác. Kiểm tra trạng thái trước khi gửi lại.")}</p>:null}
     {entries===null&&!error?<p role="status">{de?"Zugriff wird geprüft…":"Đang kiểm tra quyền…"}</p>:null}
     {hostedFamilyRelease&&entries!==null&&!automatic&&entry?.status!=="active"?<p>{de?"Automatischer Versand nicht eingerichtet. Link direkt teilen.":"Chưa cấu hình gửi tự động. Có thể chia sẻ liên kết trực tiếp."}</p>:null}
     {entries!==null?<><form onSubmit={e=>{e.preventDefault();if(target){setMailAccepted(false);void mutate("invite",target);}}}>
       {familyReleaseMode&&entry?.status!=="active"?<><label htmlFor="family-email">{de?"E-Mail des Mitglieds":"Email người được mời"}</label><input id="family-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} required value={email} onChange={e=>{setEmail(e.target.value);setPersonalLink(null);setCopied(false);setActionError(null);setMailAccepted(false);}} disabled={busy}/></>:null}
       {!familyReleaseMode?<><label htmlFor="family-peer-id">{de?"Konto-ID des Mitglieds":"ID tài khoản thành viên"}</label><input id="family-peer-id" value={peer} onChange={e=>setPeer(e.target.value)} autoComplete="off" maxLength={36} disabled={busy}/></>:null}
-      {(familyReleaseMode?entry?.status!=="active":true)?<button type="submit" className="mu3-primary" disabled={busy||!enrollmentUuid(target)||target.toLowerCase()===ownerId||entry?.status==="active"||(!!personalLink&&!expired)||(familyReleaseMode&&!email.trim())}>{familyReleaseMode?(automatic?(de?(entry?"Einladung erneut senden":"Einladung senden"):(entry?"Gửi lại lời mời":"Gửi lời mời")):(de?(entry?"Neuen Einladungslink erstellen":"Einladungslink erstellen"):(entry?"Tạo liên kết mời mới":"Tạo liên kết mời"))):(de?"Einladung erstellen":"Tạo lời mời")}</button>:null}
+      {(familyReleaseMode?entry?.status!=="active":true)?<button type="submit" className="mu3-primary" disabled={busy||retryAt>0||!enrollmentUuid(target)||target.toLowerCase()===ownerId||entry?.status==="active"||(!!personalLink&&!expired)||(familyReleaseMode&&!email.trim())}>{familyReleaseMode?(automatic?(de?(entry?"Einladung erneut senden":"Einladung senden"):(entry?"Gửi lại lời mời":"Gửi lời mời")):(de?(entry?"Neuen Einladungslink erstellen":"Einladungslink erstellen"):(entry?"Tạo liên kết mời mới":"Tạo liên kết mời"))):(de?"Einladung erstellen":"Tạo lời mời")}</button>:null}
     </form>
     {automatic&&mailAccepted&&entry?.status==="invited"&&!expired?<div className="mu3-confirm" role="status"><strong>{de?"Versand angenommen":"Hệ thống gửi mail đã tiếp nhận"}</strong><p>{de?"Die E-Mail wurde dem Versanddienst übergeben. Der Empfang im Postfach ist noch nicht bestätigt.":"Email đã được chuyển cho dịch vụ gửi. Chưa xác nhận thư đã đến hộp thư."}</p></div>:null}
     {personalLink&&entry?.status==="invited"&&!expired?<div className="mu3-confirm"><strong>{de?"Persönlicher Einladungslink":"Liên kết mời riêng"}</strong><p>{de?"Teilen Sie den Link nur mit dem eingeladenen Konto. Einmalig, 24 Stunden ab erster Einladung.":"Chỉ chia sẻ với tài khoản được mời. Dùng một lần, 24 giờ kể từ lần mời đầu tiên."}</p><input ref={linkInput} aria-label={de?"Einladungslink":"Liên kết mời"} readOnly value={personalLink}/><button type="button" className="mu3-primary" onClick={()=>void copyLink()}>{copied?(de?"Kopiert":"Đã sao chép"):(de?"Link kopieren":"Sao chép liên kết")}</button>{typeof navigator.share==="function"?<button type="button" onClick={()=>void navigator.share({url:personalLink}).catch(()=>undefined)}>{de?"Link teilen":"Chia sẻ liên kết"}</button>:null}</div>:null}

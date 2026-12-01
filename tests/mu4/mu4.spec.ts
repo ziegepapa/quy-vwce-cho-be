@@ -259,7 +259,8 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
       await sendButton.click();
       await expect(panel.getByRole("alert")).toContainText("10 Sekunden");
       await expect(panel.getByLabel("E-Mail des Mitglieds")).toHaveValue(member.email);
-      await expect(sendButton).toBeEnabled();
+      await expect(sendButton).toBeDisabled();
+      await expect(sendButton).toBeEnabled({timeout:15000});
       await ctx.unroute("**/rest/v1/rpc/vault_email_invite");
       console.log("PASS HTTP 429 keeps invitation form and recipient available");
     }
