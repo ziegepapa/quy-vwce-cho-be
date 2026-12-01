@@ -62,6 +62,9 @@ async function openLocalOverview(page: Page, theme: string, withGap = false) {
   await page.route("**/data/quotes.json", (route) => route.abort());
   await page.route("**/data/price-history/*.json", (route) => route.fulfill({
     json: {
+      schemaVersion: 1,
+      isin: route.request().url().endsWith(`${vwce}.json`) ? vwce : vall,
+      currency: "EUR",
       points: route.request().url().endsWith(`${vwce}.json`)
         ? vwceHistory.filter((point) => !withGap || point.date !== "2026-09-30")
         : [{ date: "2026-11-19", price: 4.1985 }],
