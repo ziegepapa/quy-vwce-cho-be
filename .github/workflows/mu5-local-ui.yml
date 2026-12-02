@@ -1,5 +1,7 @@
 name: MU5 Local UI Isolation
 on:
+  push:
+    branches: [feature/simulation-compact]
   pull_request:
     branches: [main]
     paths:

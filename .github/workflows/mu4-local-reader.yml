@@ -1,5 +1,7 @@
 name: MU4 Local Read Only
 on:
+  push:
+    branches: [feature/simulation-compact]
   pull_request:
     branches: [main]
     paths:

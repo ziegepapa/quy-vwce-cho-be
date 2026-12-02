@@ -61,6 +61,7 @@ export type SimulationDemoShellProps = {
   goals: Goal[];
   geminiFacts: GeminiFacts;
   stressTest?: StressPortfolio | null;
+  stressMonths?: number | null;
   exitPlanActualBalance: number | null;
   exitPlanActualMonthly: number | null;
   applyYearsFromGoal: (g: Goal) => void;
@@ -144,6 +145,8 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
   const newVwce = Math.round((monthlyForProject-newVall)*100)/100;
   const modeledEndValue = primary && !planUnreachable ? formatMoneyRounded(primary.out.terminal, locale) : "—";
   const [paramsOpen, setParamsOpen] = useState(false);
+  const horizon = `${yearsForProject} ${text.years} · ${yearsForProject * 12} ${de ? "Monate" : "tháng"}`;
+  const hasUseDate = p.stressTest?.date.length === 10;
   const [estimateInfoOpen, setEstimateInfoOpen] = useState(false);
 
   return (
@@ -184,8 +187,8 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         ))}
       </div>
 
-      <section key={mode} className={mode === "A" ? "sim-headline mwj-sim-projection-first" : "sim-headline"}>
-        <h2 className="sim-mode-badge">{mode === "A" ? text.end : mode === "B" ? text.badgeB : text.badgeC}</h2>
+      <section key={mode} className="sim-headline sim-primary-result">
+        <h2 className="sim-mode-badge">{mode === "A" ? (de ? "Wert nach " : "Giá trị sau ") + horizon : mode === "B" ? text.badgeB : text.badgeC}</h2>
         {planUnreachable ? (
           <>
             <div className="sh-big sim-hero-amount" data-testid="simulation-hero-amount">—</div>
@@ -230,9 +233,18 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
           <div><dt>{locale === "de" ? "Rendite / Jahr" : "Lợi suất / năm"}</dt><dd>{percent.format(baseRate)}</dd></div>
           <div><dt>{allocation ? (de ? "TER neue Rate" : "Phí góp mới") : (de ? "TER / Jahr" : "TER / năm")}</dt><dd>{percent.format(allocation?.ter ?? DEFAULT_TER)}</dd></div>
         </dl>
+      <section className="sim-results" role="group" aria-labelledby="sim-results-title">
+        <h2 id="sim-results-title">{text.summary}</h2>
+        <dl className={"summary-strip" + (mode === "A" ? " sim-summary-two" : "")}>
+          {mode !== "A" && <div><dt>{text.end} · {yearsForProject} {text.years}</dt><dd><strong>{modeledEndValue}</strong></dd></div>}
+          <div><dt>{capitalLabel}</dt><dd><strong>{primary && !planUnreachable ? formatMoneyRounded(primary.out.contributed + initialBalance, locale) : "—"}</strong></dd></div>
+          <div><dt>{allocation && mode==="A" && inflationOn && showPP ? (de?"Gewinn vor Inflation":"Lãi/lỗ chưa chỉnh lạm phát") : text.gain}</dt><dd><strong className={shownInterest < -0.005 ? "loss" : "gain"}>{primary && !planUnreachable ? formatMoneyRounded(shownInterest, locale) : "—"}</strong></dd></div>
+        </dl>
+      </section>
+
         <div className="sim-hero-actions">
-          <button type="button" className={mode === "A" ? "sim-parameters-trigger mwj-sim-float-button" : "sim-parameters-trigger"} aria-label={text.adjust} aria-haspopup="dialog" onClick={() => setParamsOpen(true)}>
-            <span aria-hidden="true">☷</span><span className={mode === "A" ? "sr-only" : undefined}>{text.adjust}</span>{mode !== "A" && <span className="sim-trigger-chevron" aria-hidden="true">›</span>}
+          <button type="button" className="sim-parameters-trigger" aria-label={text.adjust} aria-haspopup="dialog" onClick={() => setParamsOpen(true)}>
+            <span aria-hidden="true">☷</span><span>{text.adjust}</span><span className="sim-trigger-chevron" aria-hidden="true">›</span>
           </button>
         </div>
       </section>
@@ -240,8 +252,22 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
       {targetUnreachable ? <p className="sh-note sim-valuation-warning" role="status">{text.targetUnreachable}</p> : null}
       {startingBalanceWarning ? <p className="sh-note sim-valuation-warning" role="status">{startingBalanceWarning}</p> : null}
 
-      {allocation && <section className="gl sim-etf-allocation" data-testid="simulation-etf-allocation" aria-label={de?"ETF-Aufteilung":"Phân bổ ETF"}>
-        <div className="sim-etf-title"><h2>{de?"Zwei ETFs · ein Plan":"Hai ETF · một kế hoạch"}</h2>
+      <section className="gl sim-stress-card" aria-label={de?"Kurssturz vor Verwendung":"Giảm mạnh trước khi dùng tiền"}>
+        <h2>{hasUseDate ? (de?"Wert am Verwendungstermin":"Giá trị đến ngày dùng tiền") : (de?"Risiko am Simulationsende":"Rủi ro cuối kỳ mô phỏng")}</h2>
+        {p.stressTest ? <>
+          <p className="sim-stress-horizon" data-testid="simulation-stress-horizon">{hasUseDate ? p.stressTest.date : horizon}{hasUseDate && p.stressMonths != null ? ` · ${p.stressMonths} ${de?"Monate":"tháng"}` : ""}</p>
+          <dl className="sim-stress-values">
+            <div className="sim-stress-base"><dt>{de?"Ohne Rückgang":"Không giảm"}</dt><dd><strong>{formatMoneyRounded(p.stressTest.base,locale)}</strong></dd></div>
+            {[[ "−30 %",p.stressTest.down30],["−40 %",p.stressTest.down40]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd><strong>{formatMoneyRounded(Number(value),locale)}</strong><p>{de?"Verlust":"Mất"} {formatMoneyRounded(p.stressTest!.base-Number(value),locale)}</p></dd></div>)}
+          </dl>
+          <p>{hasUseDate ? (de?"Der Wert am Verwendungstermin ist eine eigene Rechnung bis zu diesem Datum. Die beiden Rückgänge beziehen sich nur auf diesen Wert.":"Đây là phép tính riêng đến ngày dùng tiền; hai mức giảm chỉ tính từ số tiền ở trên.") : (de?"Die Rückgänge beziehen sich auf das Ende derselben Modelllaufzeit, nicht auf einen festgelegten Verwendungstermin.":"Hai mức giảm tính ở cuối cùng kỳ mô phỏng, vì chưa đặt ngày dùng tiền.")}</p>
+          <details className="sim-stress-detail"><summary>{de?"Annahmen zum Kurssturz":"Giả định giảm mạnh"}</summary><p>{de?"Kurssturz direkt vor Verwendung; Bargeld bleibt unverändert. Ohne Erholung, Steuern, Inflation oder Entnahmen.":"Giảm giá chứng khoán ngay trước ngày dùng tiền, tiền mặt giữ nguyên. Chưa tính thuế, lạm phát, phục hồi hay rút tiền."}</p></details>
+        </>:<p>{de?"Keine belastbare Projektion verfügbar.":"Chưa có mô phỏng đủ dữ liệu."}</p>}
+        <p>{de?"VALL und VWCE garantieren keine Rendite. Auch langfristig sind Verluste möglich.":"VALL và VWCE không đảm bảo lợi nhuận; đầu tư dài hạn vẫn có thể thua lỗ."}</p>
+      </section>
+
+      {allocation && <details className="gl sim-disclosure" data-testid="simulation-etf-details"><summary><span>{de?"ETF-Aufteilung":"Phân bổ ETF"}</span><small>{de?"Neue Rate":"Góp mới"} · VWCE {percent.format(1-allocation.vallShare)} / VALL {percent.format(allocation.vallShare)}</small></summary><section className="sim-etf-allocation" data-testid="simulation-etf-allocation" aria-label={de?"ETF-Aufteilung":"Phân bổ ETF"}>
+        <div className="sim-etf-title"><h2>{de?"Startwert und neue Beiträge":"Vốn đầu kỳ và góp mới"}</h2>
           <button type="button" className="secondary" onClick={allocation.reset} disabled={inputsLocked}>{de?"Depot übernehmen":"Theo sổ thực"}</button></div>
         <p className="sim-etf-note">{allocation.overridden?(de?"Beispiel-Startwert nach neuer Rate aufgeteilt.":"Vốn đầu kỳ giả định chia theo tỷ lệ góp mới."):(de?"Bestehende Anteile bleiben im jeweiligen ETF.":"Phần đang giữ vẫn nằm ở từng ETF, không giả định bán hay chuyển quỹ.")}</p>
         {mode !== "B" && <div className="sim-etf-monthly">
@@ -269,10 +295,11 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         <p className="sim-etf-note">{allocation.suggested?(de?"Vorschlag aus dem letzten erfassten ETF-Kauf (ohne Kauf: 50/50). Kein bestätigter Sparplan.":"Gợi ý theo lệnh mua ETF gần nhất trong sổ (nếu chưa có: 50/50). Không phải Sparplan đã xác nhận."):(de?"Nur Simulation; kein Auftrag und keine Änderung des Sparplans.":"Chỉ là giả định mô phỏng; không đổi Sparplan hoặc đặt lệnh.")} {de?"Gleiche Bruttorendite, eigene jährliche Fondskosten je ETF.":"Cùng giả định lợi suất trước phí, trừ phí riêng từng ETF."}</p>
         <p className="sim-etf-note">{allocation.fees.fallback?(de?"VALL-Gebühr: letzte bekannte Modellannahme.":"Phí VALL: giả định theo mức đã biết gần nhất."):`VALL · Factsheet ${allocation.fees.vallAsOf}`}.</p>
         {primary?.out.sleeveEnds && !planUnreachable && <div className="sim-etf-end"><b>{de?"Endwert je Anteil (vor Inflation)":"Giá trị cuối kỳ từng phần (chưa chỉnh lạm phát)"}</b>{primary.out.sleeveEnds.filter(s=>s.id==="VWCE"||s.id==="VALL"||s.terminal>0).map(s=><span key={s.id}>{s.id==="cash"?(de?"Bargeld":"Tiền mặt"):s.id==="other"?(de?"Weitere Anlagen":"Tài sản khác"):s.id}<strong>{formatDisplayMoney(s.terminal,locale)}</strong></span>)}</div>}
-      </section>}
+      </section></details>}
+      <details className="gl sim-disclosure" data-testid="simulation-projection-details"><summary><span>{de?"Details zur Projektion":"Chi tiết dự báo"}</span><small>{horizon}</small></summary><div className="sim-disclosure-body">
       <section id="simulation-growth-chart" className="gl sim-chart-card" data-testid="simulation-growth-chart">
         <div className="sim-chart-heading">
-          <h2 className="sim-chart-title">{text.chart}</h2>
+          <h2 className="sim-chart-title">{text.chart} · {yearsForProject} {text.years}</h2>
           <span className="sim-live-tag">{text.baseScenario}</span>
         </div>
         <SimulationDemoChart
@@ -288,24 +315,6 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
           <span><i style={{ background: "var(--success-600)" }} /> {text.forecast}</span>
         </div>
       </section>
-
-      <section className="sim-results" role="group" aria-labelledby="sim-results-title">
-        <h2 id="sim-results-title">{text.summary}</h2>
-        <dl className="summary-strip">
-          <div><dt>{allocation && mode==="A" && inflationOn && showPP ? (de?"Heutige Kaufkraft":"Sức mua hôm nay") : text.end}</dt><dd><strong>{mode === "A" && inflationOn && showPP && primary && !planUnreachable ? formatMoneyRounded(primary.pp, locale) : modeledEndValue}</strong></dd></div>
-          <div><dt>{capitalLabel}</dt><dd><strong>{primary && !planUnreachable ? formatMoneyRounded(primary.out.contributed + initialBalance, locale) : "—"}</strong></dd></div>
-          <div><dt>{allocation && mode==="A" && inflationOn && showPP ? (de?"Gewinn vor Inflation":"Lãi/lỗ chưa chỉnh lạm phát") : text.gain}</dt><dd><strong className={shownInterest < -0.005 ? "loss" : "gain"}>{primary && !planUnreachable ? formatMoneyRounded(shownInterest, locale) : "—"}</strong></dd></div>
-        </dl>
-        {allocation && <p className="sim-etf-note">{de?"Modellkapital = heutiger Startwert + künftige Einzahlungen. Gewinn/Verlust ab heute, nicht historische Depot-Rendite. Diagramm, Szenarien und Kapital bleiben vor Inflation.":"Vốn mô phỏng = giá trị đầu kỳ + khoản góp tương lai. Lãi/lỗ tính từ hôm nay, không phải lãi/lỗ lịch sử. Biểu đồ, kịch bản và vốn chưa chỉnh lạm phát."}</p>}
-      </section>
-
-      <section className="gl sim-stress-card" aria-label={de?"Kurssturz vor Verwendung":"Giảm mạnh trước khi dùng tiền"}>
-        <h2>{de?"Kurssturz vor Verwendung":"Giảm mạnh trước khi dùng tiền"}</h2>
-        {p.stressTest ? <><p>{p.stressTest.date.length===10?(de?"Geplanter Verwendungstermin":"Ngày dự định dùng tiền"):(de?"Simulationsende (kein Verwendungstermin)":"Cuối kỳ mô phỏng (chưa đặt ngày dùng tiền)")}: {p.stressTest.date} · {de?"nominal, keine Prognose":"EUR danh nghĩa, không phải dự báo"}</p><dl className="sim-stress-values">{[[de?"Ohne Rückgang":"Không giảm",p.stressTest.base],["−30 %",p.stressTest.down30],["−40 %",p.stressTest.down40]].map(([label,value],i)=><div key={String(label)}><dt>{label}</dt><dd><strong>{formatMoneyRounded(Number(value),locale)}</strong>{i>0&&<p>{de?"Verlust":"Mất"} {formatMoneyRounded(p.stressTest!.base-Number(value),locale)}</p>}</dd></div>)}</dl><p>{de?"Kurssturz direkt vor Verwendung; Bargeld bleibt unverändert. Ohne Erholung, Steuern, Inflation oder Entnahmen.":"Giảm giá chứng khoán ngay trước ngày dùng tiền, tiền mặt giữ nguyên. Chưa tính thuế, lạm phát, phục hồi hay rút tiền."}</p></>:<p>{de?"Keine belastbare Projektion verfügbar.":"Chưa có mô phỏng đủ dữ liệu."}</p>}
-        <p>{de?"Langfristige Anlage erhöht die Chance auf Erträge, beseitigt Verlustrisiken aber nicht. VALL und VWCE sind keine Garantie für feste Renditen.":"Đầu tư dài hạn tăng cơ hội sinh lời nhưng không loại bỏ nguy cơ thua lỗ. VALL và VWCE không đảm bảo lợi nhuận."}</p>
-      </section>
-      {!p.memberView&&<ExitPlanSection goals={goals} locale={locale} actualBalance={exitPlanActualBalance} actualMonthly={exitPlanActualMonthly} />}
-      {!p.memberView&&<GeminiVaultExplainer locale={locale} goals={goals} facts={geminiFacts} />}
 
       <section className="scenario-comparison" aria-labelledby="scenario-comparison-title">
         <div className="scenario-heading">
@@ -374,6 +383,11 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         {showAllYears ? text.collapse : text.showAll}
       </button>
       </details>
+
+        {allocation && <p className="sim-etf-note">{de?"Modellkapital = heutiger Startwert + künftige Einzahlungen. Gewinn/Verlust ab heute, nicht historische Depot-Rendite. Diagramm, Szenarien und Kapital bleiben vor Inflation.":"Vốn mô phỏng = giá trị đầu kỳ + khoản góp tương lai. Lãi/lỗ tính từ hôm nay, không phải lãi/lỗ lịch sử. Biểu đồ, kịch bản và vốn chưa chỉnh lạm phát."}</p>}
+      </div></details>
+      {!p.memberView && <details className="gl sim-disclosure" data-testid="simulation-exit-details"><summary>{de?"Plan für die Verwendung":"Kế hoạch dùng tiền"}</summary><ExitPlanSection goals={goals} locale={locale} actualBalance={exitPlanActualBalance} actualMonthly={exitPlanActualMonthly} /></details>}
+      {!p.memberView && <details className="gl sim-disclosure" data-testid="simulation-ai-details"><summary>{de?"Erläuterung mit KI":"Giải thích với AI"}</summary><GeminiVaultExplainer locale={locale} goals={goals} facts={geminiFacts} /></details>}
 
       <div className="sim-note">{text.disclaimer}</div>
 

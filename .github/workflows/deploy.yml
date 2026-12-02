@@ -1,7 +1,7 @@
 name: Test and Deploy
 on:
   push:
-    branches: [main, h5/production-recovery-reconcile, feature/pwa-bundle-headroom]
+    branches: [main, h5/production-recovery-reconcile, feature/pwa-bundle-headroom, feature/simulation-compact]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -123,22 +123,22 @@ jobs:
       # preview build. No Supabase credentials are used for this fixture; this
       # does not publish a preview or touch any user's stored portfolio.
       - name: Build isolated mobile visual preview
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact'
         env:
           VITE_SUPABASE_URL: ""
           VITE_SUPABASE_ANON_KEY: ""
         run: npm run build
       - name: Verify and capture 390x844 mobile screens
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact'
         run: npx playwright test tests/modern-wealth-journal.e2e.ts --project=chromium
       - name: Verify cold offline Trade Republic invoice and depot PDF import
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact'
         run: npx playwright test tests/preview.e2e.ts --grep "offline PDF import" --output=test-results-offline-pdf
       - name: Verify local annual PDF and offline cache in Chromium and WebKit
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact'
         run: npx playwright test --config playwright.annual-report.config.ts
       - name: Upload annual PDF evidence
-        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom') && success()
+        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact') && success()
         uses: actions/upload-artifact@v7
         with:
           name: annual-report-offline-${{ github.run_id }}-${{ github.run_attempt }}
@@ -149,10 +149,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Verify Settings sheets in isolated Chromium and WebKit
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact'
         run: npx playwright test --config playwright.settings.config.ts
       - name: Upload Settings sheet evidence
-        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom') && success()
+        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact') && success()
         uses: actions/upload-artifact@v7
         with:
           name: settings-sheets-${{ github.run_id }}-${{ github.run_attempt }}
@@ -160,7 +160,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload eight-screen mobile review images
-        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom') && success()
+        if: (github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/pwa-bundle-headroom' || github.ref == 'refs/heads/feature/simulation-compact') && success()
         uses: actions/upload-artifact@v7
         with:
           name: vault-mobile-390x844-${{ github.run_id }}-${{ github.run_attempt }}
@@ -182,6 +182,66 @@ jobs:
             test-results/**/transactions-empty.png
             test-results/**/goals-empty.png
             test-results/**/*-de.png
+          if-no-files-found: error
+          retention-days: 14
+      # Matched screenshots and exact-value comparison from isolated synthetic data.
+      - name: Capture compact Simulation after
+        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        env:
+          SIM_COMPACT_EVIDENCE: "1"
+        run: npx playwright test tests/modern-wealth-journal.e2e.ts --project=chromium --grep "Simulation compact mobile evidence" --output=test-results-simulation-after
+      - name: Checkout exact Simulation baseline
+        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        uses: actions/checkout@v5
+        with:
+          ref: 75a6cf176e289d012345153eb28015c5d62d64d2
+          path: simulation-baseline
+          persist-credentials: false
+      - name: Capture Simulation before using identical fixture
+        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        working-directory: simulation-baseline
+        shell: bash
+        env:
+          VITE_SUPABASE_URL: ""
+          VITE_SUPABASE_ANON_KEY: ""
+          SIM_COMPACT_EVIDENCE: "1"
+          SIM_COMPACT_BASELINE: "1"
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "75a6cf176e289d012345153eb28015c5d62d64d2"
+          npm ci
+          npm run build
+          cp ../tests/modern-wealth-journal.e2e.ts tests/modern-wealth-journal.e2e.ts
+          npx playwright test tests/modern-wealth-journal.e2e.ts --project=chromium --grep "Simulation compact mobile evidence" --output=test-results-simulation-before
+      - name: Compare exact outputs and mobile scroll distance
+        shell: bash
+        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        run: |
+          set -euo pipefail
+          node --input-type=module - "$(find simulation-baseline/test-results-simulation-before -name simulation-metrics.json)" "$(find test-results-simulation-after -name simulation-metrics.json)" <<'JS'
+          import assert from "node:assert/strict";
+          import { readFileSync,writeFileSync } from "node:fs";
+          const [before,after]=process.argv.slice(2).map(p=>JSON.parse(readFileSync(p,"utf8")));
+          assert.deepEqual(after.values,before.values,"projection outputs must not change");
+          assert.deepEqual(after.viewport,before.viewport);
+          assert.ok(before.scrollDistance>0,"baseline must scroll");
+          const reduction=1-after.scrollDistance/before.scrollDistance;
+          const report={before,after,scrollReductionPercent:Math.round(reduction*1000)/10};
+          console.log("SIMULATION_COMPACT_COMPARISON "+JSON.stringify(report));
+          assert.ok(reduction>=.25,"default scroll distance must fall by at least 25%");
+          writeFileSync("test-results-simulation-after/comparison.json",JSON.stringify(report,null,2));
+          JS
+      - name: Upload matched Simulation mobile evidence
+        if: (github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact') && success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: simulation-compact-before-after-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            simulation-baseline/test-results-simulation-before/**/simulation-*.png
+            simulation-baseline/test-results-simulation-before/**/simulation-metrics.json
+            test-results-simulation-after/**/simulation-*.png
+            test-results-simulation-after/**/simulation-metrics.json
+            test-results-simulation-after/comparison.json
           if-no-files-found: error
           retention-days: 14
       # One-time matched before/after evidence for the Settings redesign.

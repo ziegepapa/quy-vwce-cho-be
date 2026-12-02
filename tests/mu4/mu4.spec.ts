@@ -145,6 +145,8 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   await expect(page.locator(".ct-event-note")).toHaveCount(0);
   await page.screenshot({path:info.outputPath("mu4-member-history.png")});
   await page.getByRole("button",{name:"Simulation",exact:true}).click();
+  await page.getByTestId("simulation-projection-details").locator("summary").first().click();
+  await page.getByTestId("simulation-etf-details").locator("summary").first().click();
   await expect(page.getByTestId("simulation-growth-chart")).toBeVisible();
   await expect(page.getByTestId("simulation-hero-amount")).not.toHaveText("—");
   await expect(page.locator("#sim-quick-monthly")).toHaveValue("120");
