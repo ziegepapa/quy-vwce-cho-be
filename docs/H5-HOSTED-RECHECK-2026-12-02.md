@@ -1,5 +1,34 @@
 # H5 hosted recheck — 2026-12-02
 
+## Current read-only recheck (02 Dec 2026, after #470 and #471)
+
+Status: PARTIAL — catalog inventory and deployed core Edge entrypoint comparison PASS; complete repo-only provisioning and managed-service recovery still unproven. No production writes or Edge calls were performed in this recheck.
+
+- #470 merged at 14:41:24 UTC; production migration ledger now includes `20261202144940_h5_guardian_audit_parity`. Health-check v9 (JWT true), Worker v6 (JWT false, one-use ticket boundary), Gemini v15 (JWT true): each hosted index.ts is byte-identical to main at 773965bd8be831e6b0b37fcc1f61fe3c3db54720. This does not prove equivalence of all platform configuration or bundled dependencies.
+- Public catalog: seven tables, all RLS and FORCE RLS, 25 policies and 24 indexes; six original tables account for 23 policies and 21 indexes. Family membership accounts for the remaining 2 policies and 3 indexes. Live effective privileges of anon/authenticated on the six original tables match the strict H4 table privilege contract, including TRUNCATE, REFERENCES, TRIGGER and MAINTAIN denial. No policy/grant changes in this recheck.
+- Private catalog: ai_internal 4 tables/4 indexes, guardian_internal 4 tables/5 indexes, mu2_private 3 tables/3 indexes. Preserve restricted ACLs and existing owner check on guardian_manual_audit; do not revoke its authenticated EXECUTE merely to suppress a lint.
+- Retired email/test endpoints are outside this change. family-invite-mail remains an owner-managed retirement task; no deletion/redeployment.
+- Backup is managed in the separate private backup repository, never in the public app repository. Existing encrypted logical backup has been restored in an isolated PG17 rehearsal; the successful ACL rehearsal used a pre-change snapshot and an isolated candidate ACL correction. A fresh exact post-change backup/restore run is required. No managed Auth, Edge deployments, role passwords, Vault secrets, external object bytes or active cron state should be inferred recovered from the logical archive.
+- Staging remains INACTIVE. Do not start a hosted clone or live cron jobs to manufacture evidence.
+
+## Repository provisioning provenance (inventory, not an executable deployment plan)
+
+| Production migration ledger entry | Reviewed repo source / recovery status |
+|---|---|
+| 20261121195357 silent_guardian_server_state_and_safe_ticket_dispatch_20261121 | supabase/ops/silent-guardian-install.sql; restore with dispatch disabled; current file also contains the later audit revision |
+| 20261121202631 guardian_e2e_isolated_synthetic_exercise_20261121 | Historical retired E2E exercise; no replay; document and verify retired state |
+| 20261122094518 gemini_explain_private_daily_quota_v1 | supabase/ops/gemini-explain-install.sql (current installer supersedes historic quota) |
+| 20261122212839 gemini_explain_user_quota_20 | supabase/ops/gemini-explain-upgrade-20.sql |
+| 20261122224659 gemini_flash_routing_install_20261122 | supabase/ops/gemini-flash-routing-install.sql |
+| 20261130170449 family_release_install_20261130 | supabase/ops/family-release-install.sql |
+| 20261130183103 family_peer_install_20261130 | supabase/ops/family-peer-install.sql |
+| 20261130210804 family_email_link_install_20261130 | supabase/ops/family-email-link-install.sql (manual-link RPCs, no email sending) |
+| 20261202144940 h5_guardian_audit_parity | scripts/h5-guardian-parity.sql and canonical supabase/ops/silent-guardian-install.sql |
+
+Baseline 001/002 and guarded disposable 003 remain separate from the hosted ledger; do not replay, repair migration history, copy production secrets, or move 003 into active migrations. This map identifies related current sources, not proof that each matches historical SQL bytes. Before closure, prove a clean isolated PG17 provisioning path (001/002 + guarded 003 + ordered, parameterized reviewed ops; no live owner IDs or provider calls), compare full catalog/RPC definitions/effective ACLs/indexes to a fresh production metadata snapshot, explicitly record justified differences and nonsecret platform configuration, then verify upgrade and rollback. Existing synthetic H4/H5 CI does not establish exact hosted provisioning. No new runtime or PWA changes.
+
+## Earlier historical observation (before #470 deployment)
+
 Status: PARTIAL, no production write performed.
 
 Read-only Edge function metadata and source comparison via the existing Supabase connection:
