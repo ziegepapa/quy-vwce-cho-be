@@ -200,6 +200,7 @@ jobs:
       - name: Capture Simulation before using identical fixture
         if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
         working-directory: simulation-baseline
+        shell: bash
         env:
           VITE_SUPABASE_URL: ""
           VITE_SUPABASE_ANON_KEY: ""
@@ -213,6 +214,7 @@ jobs:
           cp ../tests/modern-wealth-journal.e2e.ts tests/modern-wealth-journal.e2e.ts
           npx playwright test tests/modern-wealth-journal.e2e.ts --project=chromium --grep "Simulation compact mobile evidence" --output=test-results-simulation-before
       - name: Compare exact outputs and mobile scroll distance
+        shell: bash
         if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
         run: |
           set -euo pipefail
