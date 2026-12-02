@@ -373,3 +373,53 @@ test("stable PWA update bridge registers without showing a notice when no worker
   })).toBe(true);
   await expect(page.locator("[data-testid=pwa-update-notice]")).toHaveCount(0);
 });
+
+// A valid synthetic PDF with an xref, not a mocked parser or real account data.
+function syntheticTextPdf(lines: string[]): Buffer {
+  const content = "BT /F1 11 Tf 50 780 Td 14 TL\n" +
+    lines.map((line, i) => (i ? "T* " : "") + "(" + line.replace(/[\\()]/g, "\\$&") + ") Tj").join("\n") + "\nET\n";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Length " + Buffer.byteLength(content) + " >>\nstream\n" + content + "endstream",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((value, i) => { offsets.push(Buffer.byteLength(pdf)); pdf += (i+1)+" 0 obj\n"+value+"\nendobj\n"; });
+  const xref = Buffer.byteLength(pdf);
+  pdf += "xref\n0 "+offsets.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("");
+  pdf += "trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+  return Buffer.from(pdf);
+}
+for (const doc of [
+  { title:"invoice", dialog:"Rà soát hóa đơn", lines:["TRADE REPUBLIC BANK GMBH","DATUM 02.07.2026","ABRECHNUNGSNR. 2026070200483915","WERTPAPIERABRECHNUNG","Sparplanausfuehrung","ISIN: IE00BK5BQT80","1,047730 Stk. 128,85 EUR 135,00 EUR","Fremdkostenzuschlag 0,00 EUR","GESAMT 135,00 EUR","Ausfuehrungstag 02.07.2026"], reference:"2026070200483915" },
+  { title:"depot", dialog:"Rà soát sao kê Depot", lines:["TRADE REPUBLIC BANK GMBH","DEPOTAUSZUG","Stichtag 31.07.2026","DOKUMENTENNUMMER DEPOT-2026-07","DEPOT 123456789","Vanguard FTSE All-World UCITS ETF","ISIN: IE00BK5BQT80","10,500000 Stk.","Kurs 167,54 EUR","Wert 1.759,17 EUR"],reference:"DEPOT-2026-07" },
+]) {
+  test("offline PDF import "+doc.title+" from a cold precache", async ({page,context})=>{
+    const {localVaultEntry}=await openPrivateVaultEntry(page);
+    test.skip(!(await localVaultEntry.isVisible()),"requires isolated local preview");
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await expect.poll(()=>page.evaluate(async()=>{
+      const keys=await caches.keys();
+      const urls=(await Promise.all(keys.map(async key=>(await (await caches.open(key)).keys()).map(q=>q.url)))).flat();
+      return urls.some(u=>/\/assets\/pdf\.worker[^/]+\.js/.test(u)) && urls.some(u=>/\/assets\/TradeRepublicPdfImport-[^/]+\.js/.test(u));
+    })).toBe(true);
+    await context.setOffline(true);
+    await page.goto("./#/transactions");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator(".tx-import-tools > summary").click();
+    await expect(page.getByRole("button",{name:"Nhập hóa đơn hoặc sao kê Depot",exact:true})).toBeVisible();
+    await page.locator(".tx-import-tools input[type=file][accept*='pdf']").setInputFiles({name:"synthetic.pdf",mimeType:"application/pdf",buffer:syntheticTextPdf(doc.lines)});
+    const dialog=page.getByRole("dialog",{name:doc.dialog});
+    await expect(dialog).toBeVisible({timeout:20000});
+    await expect(dialog).toContainText(doc.reference);
+    if(doc.title==="invoice"){
+      await expect(dialog.locator("#pdf-amount")).toHaveValue("135");
+      await expect(dialog.locator("#pdf-qty")).toHaveValue("1,04773");
+    } else await expect(dialog).toContainText("IE00BK5BQT80");
+    await context.setOffline(false);
+  });
+}

@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
+import { pdfjsModuleOnly } from "./scripts/pdfjs-module-only.mjs";
 import appPackage from "./package.json" with { type: "json" };
 
 const appReleaseVersion = appPackage.version;
@@ -12,6 +13,7 @@ export default defineConfig({
     __APP_RELEASE_VERSION__: JSON.stringify(appReleaseVersion),
   },
   plugins: [
+    pdfjsModuleOnly(),
     react(),
     {
       // The static production CSP intentionally excludes loopback. Only the
