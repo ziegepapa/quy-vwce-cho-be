@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const expected=JSON.parse(fs.readFileSync('docs/evidence/h5-repo-catalog-2026-12-02.json','utf8')).catalog;
+const actual=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+assert.equal(Object.keys(expected).length,338);
+assert.ok(Object.values(expected).every(v=>/^[a-f0-9]{32}$/.test(v)));
+assert.ok(Object.values(actual).every(v=>/^[a-f0-9]{32}$/.test(v)));
+const missing=Object.keys(expected).filter(k=>!(k in actual));
+const extra=Object.keys(actual).filter(k=>!(k in expected));
+const changed=Object.keys(expected).filter(k=>k in actual&&expected[k]!==actual[k]);
+const evidence={result:missing.length+extra.length+changed.length===0?'PASS':'FAIL',expected:Object.keys(expected).length,actual:Object.keys(actual).length,missing,extra,changed};
+console.log(JSON.stringify(evidence,null,2));
+fs.writeFileSync(process.env.RUNNER_TEMP+'/h5-repo-comparison.json',JSON.stringify(evidence,null,2)+'\n');
+if(evidence.result!=='PASS') process.exitCode=1;
