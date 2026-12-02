@@ -1,16 +1,16 @@
 /** Thin PDF-to-text adapter. All parsing stays in pure, testable modules. */
-import * as pdfjs from "pdfjs-dist";
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import PdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?worker";
 import { parseTrDocumentText } from "./depotStatement";
 import type { TrDocumentParseResult } from "./depotStatement";
 
-pdfjs.GlobalWorkerOptions.workerPort = new PdfWorker();
+GlobalWorkerOptions.workerPort = new PdfWorker();
 
 export async function readPdfText(file: Blob): Promise<string> {
   const data = new Uint8Array(await file.arrayBuffer());
   // pdfjs-dist 6 removed PDFDocumentProxy.destroy(); the loading task owns
   // teardown now (PDFDocumentLoadingTask.destroy()).
-  const loadingTask = pdfjs.getDocument({ data });
+  const loadingTask = getDocument({ data });
   const doc = await loadingTask.promise;
   try {
     const out: string[] = [];
