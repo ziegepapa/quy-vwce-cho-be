@@ -78,7 +78,7 @@ export default function AnnualReport() {
   const dates=`${c.s6}: ${report.openingPriceDates.join(", ")||"—"} / ${report.closingPriceDates.join(", ")||"—"}`;
   const cpiLine=`Destatis · VPI/CPI Deutschland (2020=100) · ${CPI_LATEST} · ${CPI_AS_OF}`;
   async function download(pdf=true){
-    const lines=[title+" "+year,report.from+" – "+report.through,status(report),dates,...items.map(x=>x.join(" | ")),c.s13,...totalItems.map(x=>x.join(" | ")),cpiLine,CPI_SOURCE,"",c.s14,c.s7,...result!.rows.map(({year,report:q})=>[year,status(q),money(q.contributed),money(q.gain),pct(q.twrPct),pct(q.xirrPct)].join(" | "))];
+    const lines=[title+" "+year,report.from+" – "+report.through,status(report),dates,...items.map(x=>x.join(" | ")),c.s13,total.from+" – "+total.through+" · "+status(total),...totalItems.map(x=>x.join(" | ")),cpiLine,CPI_SOURCE,c.s12,"",c.s14,c.s7,...result!.rows.map(({year,report:q})=>[year,status(q),money(q.contributed),money(q.gain),pct(q.twrPct),pct(q.xirrPct)].join(" | "))];
     try { await (await exporter()).saveReport(lines,`vwce-annual-report-${year}`,pdf); } catch { window.alert(de?"Export fehlgeschlagen":"Không xuất được báo cáo"); }
   }
   const metrics=(rows:typeof items)=><dl className="ar-metrics">{rows.map(([label,value,note])=><div key={label}><dt>{label}</dt><dd>{value}</dd><p>{note}</p></div>)}</dl>;

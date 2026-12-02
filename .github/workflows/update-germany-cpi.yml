@@ -39,7 +39,7 @@ jobs:
   update:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -78,14 +78,30 @@ jobs:
           if [ -n "$EXISTING" ]; then
             test "$(jq -r '.state' <<<"$EXISTING")" = OPEN || exit 0
             test "$(jq -r '.isDraft' <<<"$EXISTING")" = false || exit 0
-            test "$DECISION" = normal || { echo "Warning: existing PR requires manual review"; exit 1; }
             PR=$(jq -r '.number' <<<"$EXISTING")
+            if [ "$DECISION" != normal ]; then
+              gh pr ready "$PR" --undo
+              echo "Official source changed; draft requires manual review"
+              exit 0
+            fi
             git fetch origin "$BRANCH"
             test "$(git diff --name-only origin/main...FETCH_HEAD)" = "$DATA"
             git show "FETCH_HEAD:$DATA" > "$TMP/remote"
             cmp "$TMP/remote" "$TMP/data"
-            git merge-base --is-ancestor origin/main FETCH_HEAD || { echo "Base moved; manual review required"; exit 1; }
             HEAD=$(git rev-parse FETCH_HEAD)
+            if ! git merge-base --is-ancestor origin/main "$HEAD"; then
+              # Rebase only the verified data-only bot branch on the current main.
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git reset --hard origin/main
+              git switch -c "$BRANCH"
+              cp "$TMP/data" "$DATA"
+              git add -- "$DATA"
+              test "$(git diff --cached --name-only)" = "$DATA"
+              git commit -m "chore(data): CPI $OLD -> $TARGET (refresh base)"
+              git push --force-with-lease="refs/heads/$BRANCH:$HEAD" origin "$BRANCH"
+              HEAD=$(git rev-parse HEAD)
+            fi
           else
             test -z "$(git ls-remote --heads origin "refs/heads/$BRANCH")"
             git config user.name "github-actions[bot]"
@@ -118,3 +134,15 @@ jobs:
           test "$(gh pr view "$PR" --json isDraft --jq '.isDraft')" = false
           test "$(gh pr diff "$PR" --name-only)" = "$DATA"
           gh pr merge "$PR" --squash --match-head-commit "$HEAD"
+          MERGE=$(gh pr view "$PR" --json mergeCommit --jq '.mergeCommit.oid')
+          [[ "$MERGE" =~ ^[0-9a-f]{40}$ ]]
+          # The deploy workflow publishes Pages only after the main checks.
+          MAIN_RUN=""
+          for i in $(seq 1 24); do
+            MAIN_RUN=$(gh run list --workflow deploy.yml --branch main --commit "$MERGE" --event push --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$MAIN_RUN" ] && break
+            sleep 10
+          done
+          test -n "$MAIN_RUN"
+          gh run watch "$MAIN_RUN" --exit-status --interval 15
+          echo "CPI data PR merged and main deployment workflow passed: $MAIN_RUN"

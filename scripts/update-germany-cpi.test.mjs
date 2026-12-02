@@ -27,3 +27,8 @@ test("wrong basis, disagreeing tables, changed prior index, future month fail cl
 });
 
 test("recognizes raw official abbreviated month cells (HTML abbr rather than browser accessibility expansion)",()=>{const html=source(table().replace("Oct (October)",'<abbr title="October">Oct</abbr>'));assert.equal(parseOfficial(html).values.get("2026-10"),126.5);});
+
+test("a historical revision blocks normal auto-merge and preserves prior published values",()=>{
+  const html=source(table(126.5,125.9).replace("</table>",'<tr><th>2021</th><th>Feb</th><td>101.7</td></tr></table>'),"December 10, 2026");
+  const result=decide(src,parseOfficial(html),"2026-12-11");assert.equal(result.decision,"draft");assert.equal(readSnapshot(result.content).values.get("2021-02"),101.6);
+});
