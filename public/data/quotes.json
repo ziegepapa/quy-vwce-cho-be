@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T04:29:45.484Z",
+  "generatedAt": "2026-12-02T15:10:23.787Z",
   "quotes": [
     {
       "instrumentIsin": "IE000VAHT5T0",
       "currency": "EUR",
       "venue": "XETRA",
-      "price": 4.395,
+      "price": 4.3825,
       "asOf": "2026-12-01",
-      "fetchedAt": "2026-12-02T04:29:45.362Z",
+      "fetchedAt": "2026-12-02T15:10:23.575Z",
       "source": "auto",
       "provider": "onvista",
       "providerUrl": "https://api.onvista.de/api/v1/funds/ISIN:IE000VAHT5T0/snapshot"
@@ -17,9 +17,9 @@
       "instrumentIsin": "IE00BK5BQT80",
       "currency": "EUR",
       "venue": "XETRA",
-      "price": 169.84,
+      "price": 169.64,
       "asOf": "2026-12-01",
-      "fetchedAt": "2026-12-02T04:29:44.740Z",
+      "fetchedAt": "2026-12-02T15:10:22.943Z",
       "source": "auto",
       "provider": "onvista",
       "providerUrl": "https://api.onvista.de/api/v1/funds/ISIN:IE00BK5BQT80/snapshot"
