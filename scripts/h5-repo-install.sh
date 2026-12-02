@@ -34,6 +34,7 @@ for file in supabase/ops/silent-guardian-install.sql supabase/ops/gemini-explain
   printf 'Installing %s\n' "$file"
   sp < "$file"
 done
+sp < scripts/h5-repo-hosted-functions.sql
 [[ "$(sp -c 'select count(*) from cron.job')" == 0 ]]
 [[ "$(sp -c 'select count(*) from guardian_internal.config')" == 0 ]]
 [[ "$(sp -c 'select count(*) from mu2_private.family_release')" == 0 ]]
