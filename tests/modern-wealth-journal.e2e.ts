@@ -824,6 +824,9 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
       await expect(page.getByTestId("simulation-growth-chart")).toBeVisible();
       await expect(page.getByTestId("simulation-exit-plan")).toBeVisible();
       await expect(page.getByTestId("gemini-vault-explainer")).toBeVisible();
+      const input=page.locator("#sim-quick-monthly");
+      await expect(input).toHaveValue("120");
+      expect(await input.evaluate(el=>({color:getComputedStyle(el).color,fill:getComputedStyle(el).webkitTextFillColor}))).toEqual({color:"rgb(21, 28, 35)",fill:"rgb(21, 28, 35)"});
       await assertFits(page);
       expect(await getValues()).toEqual(metrics.values);
       await shell.evaluate(el=>{el.scrollTop=0;});

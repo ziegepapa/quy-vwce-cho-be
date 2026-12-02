@@ -107,3 +107,25 @@
 .sim-modern[data-design-choice="C"] .sim-wrap .scenario-chip {display:grid;grid-template-columns:1fr 45px auto;align-items:center;gap:6px;padding:12px 8px;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0;background:#f5f7f8}
 
 .sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values>.choice-risk-head {border:0;padding:5px 0 7px;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr)}
+
+/* Preview inherits Premium's original shared control styles on this route.
+   Override only these actual controls, with explicit readable foregrounds. */
+.sim-modern[data-design-choice] .sim-wrap :is(.sim-etf-allocation,.exit-plan,.gemini-vault,.sim-disclosure-body) :is(input:not([type="checkbox"]):not([type="range"]),select,textarea) {
+ color:var(--text-primary)!important;-webkit-text-fill-color:var(--text-primary)!important;
+ background:var(--surface-sunken)!important;border:1px solid #cbd4d8!important;
+ box-shadow:none!important;border-radius:9px;font-size:14px;opacity:1;
+}
+.sim-modern[data-design-choice] .sim-wrap :is(input,textarea)::placeholder {color:#68737b!important;-webkit-text-fill-color:#68737b!important;opacity:1}
+.sim-modern[data-design-choice] .sim-wrap :is(.sim-etf-allocation,.exit-plan,.gemini-vault,.sim-disclosure-body) label {color:var(--text-secondary)!important}
+.sim-modern[data-design-choice] .sim-wrap :is(.sim-etf-allocation,.exit-plan,.gemini-vault,.sim-disclosure-body) button {
+ color:var(--primary-600)!important;background:#fff!important;
+ border:1px solid var(--border-subtle)!important;box-shadow:none!important;
+}
+.sim-modern[data-design-choice] .sim-wrap :is(.sim-etf-allocation,.exit-plan,.gemini-vault,.sim-disclosure-body) button[aria-pressed="true"] {
+ color:#fff!important;background:var(--primary-600)!important;border-color:var(--primary-600)!important;
+}
+.sim-modern[data-design-choice] .sim-wrap :is(.sim-etf-allocation,.exit-plan,.gemini-vault,.sim-disclosure-body) button:disabled {color:#5d6871!important;background:#f0f3f4!important;border-color:#e0e5e8!important;opacity:.85}
+.sim-modern[data-design-choice] .sim-wrap .sim-etf-monthly input {width:100%;text-align:left;padding:10px 12px}
+.sim-modern[data-design-choice] .sim-wrap .yr-table-head {background:var(--surface-sunken)!important;color:var(--text-secondary)!important}
+.sim-modern[data-design-choice] .sim-wrap .yr-table-head span {color:var(--text-secondary)!important}
+.sim-modern[data-design-choice] .sim-wrap :is(.sim-etf-allocation,.exit-plan,.gemini-vault) :is(input[type="checkbox"],input[type="range"]) {accent-color:var(--primary-600)}
