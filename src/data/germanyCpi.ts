@@ -12,8 +12,10 @@ const years: Record<string,number[]> = {
   "2026":[122.8,123.1,124.5,125.2,125.0,124.6,125.6,125.8,126.6,126.5]
 };
 export const CPI_LATEST="2026-10";
+export function cpiIndex(month:string):number|undefined {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(month)?years[month.slice(0,4)]?.[Number(month.slice(5))-1]:undefined;
+}
 export function purchasingPowerAt(value:number|null,baseMonth:string,throughMonth:string):number|null {
-  const idx=(month:string)=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)?years[month.slice(0,4)]?.[Number(month.slice(5))-1]:undefined;
-  const base=idx(baseMonth),end=idx(throughMonth);
+  const base=cpiIndex(baseMonth),end=cpiIndex(throughMonth);
   return value!==null&&Number.isFinite(value)&&base!==undefined&&end!==undefined&&baseMonth<=throughMonth?Math.round(value*base/end*100)/100:null;
 }

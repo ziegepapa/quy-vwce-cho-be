@@ -75,7 +75,11 @@
     "s14": "So sánh từng năm (Jahresvergleich)",
     "s15": "Năm",
     "s16": "Góp",
-    "s17": "Lãi/lỗ"
+    "s17": "Lãi/lỗ",
+    "priceStartEmpty": "Chưa có chứng chỉ đầu kỳ",
+    "priceStartMissing": "Thiếu giá đầu kỳ",
+    "priceEndEmpty": "Không còn chứng chỉ cuối kỳ",
+    "priceEndMissing": "Thiếu giá cuối kỳ"
   },
   "de": {
     "metrics": [
@@ -153,6 +157,10 @@
     "s14": "Jahresvergleich",
     "s15": "Jahr",
     "s16": "Einzahlungen",
-    "s17": "Gewinn"
+    "s17": "Gewinn",
+    "priceStartEmpty": "Kein Bestand zu Beginn",
+    "priceStartMissing": "Anfangskurse fehlen",
+    "priceEndEmpty": "Kein Bestand am Ende",
+    "priceEndMissing": "Endkurse fehlen"
   }
 }

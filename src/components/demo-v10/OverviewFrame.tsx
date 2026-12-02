@@ -143,7 +143,6 @@ function overviewCopy(locale: "vi" | "de") {
     viewFullHistory: "Vollständigen Verlauf ansehen →",
     attention: "Zu beachten",
     review: "Prüfen ›",
-    yearReviewMissingNotes: (count: number) => count === 1 ? "1 Notiz fehlt" : `${count} Notizen fehlen`,
     healthIssue: (issue: PortfolioDataHealthIssue) => issue.code === "transaction_quality"
       ? `${issue.count} Datenpunkte prüfen`
       : issue.code === "missing_quotes"
@@ -189,7 +188,6 @@ function overviewCopy(locale: "vi" | "de") {
     viewFullHistory: "Xem lịch sử đầy đủ →",
     attention: "Cần chú ý",
     review: "Rà soát ›",
-    yearReviewMissingNotes: (count: number) => count === 1 ? "1 ghi chú còn thiếu" : `${count} ghi chú còn thiếu`,
     healthIssue: (issue: PortfolioDataHealthIssue) => issue.code === "transaction_quality"
       ? `${issue.count} mục dữ liệu cần rà soát`
       : issue.code === "missing_quotes"
@@ -226,14 +224,10 @@ function buildAttentionItems(
       : heartbeat.attention.kind === "stale_prices"
         ? "stale_quotes"
         : null;
-  const preciseLabel = (issue: PortfolioDataHealthIssue) =>
-    issue.code === "transaction_quality" && dataHealth.missingNotesOnly
-      ? text.yearReviewMissingNotes(dataHealth.missingNoteCount)
-      : text.healthIssue(issue);
   if (heartbeat.attention.kind !== "none") {
     const issue = heartbeatCode ? byCode.get(heartbeatCode) : undefined;
     if (issue) {
-      items.push({ key: issue.code, label: preciseLabel(issue), href: issue.href });
+      items.push({ key: issue.code, label: text.healthIssue(issue), href: issue.href });
       seen.add(issue.code);
     } else {
       const label = heartbeat.attention.kind === "quality"
@@ -247,7 +241,7 @@ function buildAttentionItems(
   }
   for (const issue of dataHealth.issues) {
     if (seen.has(issue.code)) continue;
-    items.push({ key: issue.code, label: preciseLabel(issue), href: issue.href });
+    items.push({ key: issue.code, label: text.healthIssue(issue), href: issue.href });
   }
   return items;
 }

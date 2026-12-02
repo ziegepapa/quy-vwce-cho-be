@@ -15,9 +15,9 @@ function formatMoneyRounded(n: number, locale: DisplayLocale): string {
 
 function simulationCopy(locale: DisplayLocale) {
   return locale === "de" ? {
-    aria: "Simulation", adjust: "Annahmen anpassen", close: "Schließen", parameters: "Parameter", modeA: "Einzahlen → Ergebnis", modeB: "Ziel → Sparrate", modeC: "Sparrate → Zeitraum", modeASub: "Startwert → Ergebnis", modeBSub: "Zielbetrag → Monatsrate", modeCSub: "Monatsrate → Zeitbedarf", badgeA: "Modus A · Endwert", badgeB: "Modus B · Monatsrate", badgeC: "Modus C · Zeitbedarf", targetBy: (amount: string, year: string) => `Ziel ${amount} bis ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Ziel ${amount} bei ${monthly}/Monat`, unavailable: "Keine umsetzbare Rate", unavailableNote: "Ziel / Rendite prüfen", targetUnreachable: "40 Jahre simuliert: Ziel offen, Depot und App bestehen.", afterYears: (years: number, monthly: string) => `nach ${years} Jahren · ${monthly}/Monat`, end: "Endwert", contributed: "Eingezahlt", gain: "Gewinn/Verlust", summary: "Simulationsergebnis", yearTable: "Jährliche Projektion", chart: "Portfolioentwicklung", scenarioCompare: "Szenariovergleich", scenarioEnd: "Endwert", returnAssumption: "Renditeannahme", scenarioNote: "Rechenbeispiele, keine Wahrscheinlichkeiten oder Prognose.", baseScenario: "Basis", forecast: "Portfolio (Projektion)", monthly: "Monatlicher Beitrag (EUR)", target: "Zielbetrag (EUR)", duration: "Modelljahre", years: "Jahre", want: "Gewünschter Betrag (EUR)", inYear: "Im Jahr", aboutYears: (years: number, monthly: string) => `noch etwa ${years} Jahre · benötigt ca. ${monthly}/Monat`, annualReturn: "Rendite / Jahr (%)", around: "Spanne", year: "Jahr", forecastNav: "Prognostizierter NAV", current: "Heute", collapse: "Weniger anzeigen", showAll: "Alle Jahre anzeigen", disclaimer: "Keine Anlageberatung", estimateInfoLabel: "Hinweise zur Schätzung", estimateBasis: "Das Ergebnis basiert auf der gewählten Renditeannahme.", estimateCosts: "Deutsche Steuern und Brokergebühren werden nicht abgezogen.", estimatePurchasingPower: "Aktiviere in Modus A „In heutiger Kaufkraft anzeigen“, um den Portfoliowert auf heutige Kaufkraft umzurechnen.", showPurchasingPower: "In heutiger Kaufkraft anzeigen", range: "Bandbreite ± (%)", contributionGrowth: "Beitrag ändert sich jährlich", perYear: "% / Jahr", initialLump: "Einmalbetrag zu Beginn", startingBalance: "Startguthaben", purchasingPower: "Inflation berücksichtigen", inflation: "Inflation % / Jahr", goal: "Ziel", savePlan: "In Plan übernehmen", noPlanChanges: "Der Plan stimmt bereits überein — nichts zu speichern.", undo: "Rückgängig", saveDialog: "Im Plan speichern", yearOne: "Jahr 1", fromYearTwo: "Ab Jahr 2", return: "Rendite", cancel: "Abbrechen",
+    aria: "Simulation", adjust: "Annahmen anpassen", close: "Schließen", parameters: "Parameter", modeA: "Einzahlen → Ergebnis", modeB: "Ziel → Sparrate", modeC: "Sparrate → Zeitraum", modeASub: "Startwert → Ergebnis", modeBSub: "Zielbetrag → Monatsrate", modeCSub: "Monatsrate → Zeitbedarf", badgeB: "Modus B · Monatsrate", badgeC: "Modus C · Zeitbedarf", targetBy: (amount: string, year: string) => `Ziel ${amount} bis ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Ziel ${amount} bei ${monthly}/Monat`, unavailable: "Keine umsetzbare Rate", unavailableNote: "Ziel / Rendite prüfen", targetUnreachable: "40 Jahre simuliert: Ziel offen, Depot und App bestehen.", afterYears: (years: number, monthly: string) => `nach ${years} Jahren · ${monthly}/Monat`, end: "Endwert", contributed: "Eingezahlt", gain: "Gewinn/Verlust", summary: "Simulationsergebnis", yearTable: "Jährliche Projektion", chart: "Portfolioentwicklung", scenarioCompare: "Szenariovergleich", scenarioNote: "Rechenbeispiele, keine Wahrscheinlichkeiten oder Prognose.", baseScenario: "Basis", forecast: "Portfolio (Projektion)", monthly: "Monatlicher Beitrag (EUR)", target: "Zielbetrag (EUR)", duration: "Modelljahre", years: "Jahre", want: "Gewünschter Betrag (EUR)", inYear: "Im Jahr", aboutYears: (years: number, monthly: string) => `noch etwa ${years} Jahre · benötigt ca. ${monthly}/Monat`, annualReturn: "Rendite / Jahr (%)", around: "Spanne", year: "Jahr", forecastNav: "Prognostizierter NAV", current: "Heute", collapse: "Weniger anzeigen", showAll: "Alle Jahre anzeigen", disclaimer: "Keine Anlageberatung", estimateInfoLabel: "Hinweise zur Schätzung", estimateBasis: "Das Ergebnis basiert auf der gewählten Renditeannahme.", estimateCosts: "Deutsche Steuern und Brokergebühren werden nicht abgezogen.", estimatePurchasingPower: "Aktiviere in Modus A „In heutiger Kaufkraft anzeigen“, um den Portfoliowert auf heutige Kaufkraft umzurechnen.", showPurchasingPower: "In heutiger Kaufkraft anzeigen", range: "Bandbreite ± (%)", contributionGrowth: "Beitrag ändert sich jährlich", perYear: "% / Jahr", initialLump: "Einmalbetrag zu Beginn", startingBalance: "Startguthaben", purchasingPower: "Inflation berücksichtigen", inflation: "Inflation % / Jahr", goal: "Ziel", savePlan: "In Plan übernehmen", noPlanChanges: "Der Plan stimmt bereits überein — nichts zu speichern.", undo: "Rückgängig", saveDialog: "Im Plan speichern", yearOne: "Jahr 1", fromYearTwo: "Ab Jahr 2", return: "Rendite", cancel: "Abbrechen",
   } : {
-    aria: "Mô phỏng", adjust: "Điều chỉnh giả định", close: "Đóng", parameters: "Thông số", modeA: "Góp → Nhận", modeB: "Mục tiêu → Góp", modeC: "Góp → Khi nào", modeASub: "Số dư → Kết quả", modeBSub: "Số tiền → Mức góp", modeCSub: "Mức góp → Thời gian", badgeA: "Chế độ A · Giá trị cuối kỳ", badgeB: "Chế độ B · Mức góp/tháng", badgeC: "Chế độ C · Thời gian cần", targetBy: (amount: string, year: string) => `Mục tiêu ${amount} vào năm ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Mục tiêu ${amount} với mức góp ${monthly}/tháng`, unavailable: "Chưa có mức góp khả thi", unavailableNote: "kiểm tra mục tiêu / lợi nhuận", targetUnreachable: "40 năm mô phỏng chưa đạt; quỹ và app vẫn tiếp tục.", afterYears: (years: number, monthly: string) => `sau ${years} năm · ${monthly}/tháng`, end: "Cuối kỳ", contributed: "Đã góp", gain: "Lãi / lỗ", summary: "Tóm tắt kết quả mô phỏng", yearTable: "Bảng mô phỏng theo năm", chart: "Tăng trưởng danh mục", scenarioCompare: "So sánh kịch bản", scenarioEnd: "Giá trị cuối kỳ", returnAssumption: "Giả định lợi suất", scenarioNote: "Các phép tính minh họa, không phải xác suất hay dự báo.", baseScenario: "Cơ sở", forecast: "Danh mục (dự báo)", monthly: "Góp mỗi tháng (EUR)", target: "Mục tiêu (EUR)", duration: "Kỳ mô phỏng", years: "năm", want: "Muốn có (EUR)", inYear: "Vào năm", aboutYears: (years: number, monthly: string) => `Còn khoảng ${years} năm · cần ~${monthly}/tháng`, annualReturn: "Lợi nhuận / năm (%)", around: "khoảng", year: "Năm", forecastNav: "NAV dự báo", current: "Hiện tại", collapse: "Thu gọn", showAll: "Hiện tất cả các năm", disclaimer: "Không phải tư vấn đầu tư", estimateInfoLabel: "Giải thích về ước tính", estimateBasis: "Kết quả dựa trên giả định lợi suất bạn chọn.", estimateCosts: "Mô phỏng chưa trừ thuế Đức và phí broker.", estimatePurchasingPower: "Ở chế độ A, bật “Hiện theo sức mua hôm nay” để quy đổi giá trị danh mục về sức mua hiện tại.", showPurchasingPower: "Hiện theo sức mua hôm nay", range: "Biên độ ± (%)", contributionGrowth: "Góp thay đổi theo năm", perYear: "% / năm", initialLump: "Khoản lớn ban đầu", startingBalance: "Số dư xuất phát", purchasingPower: "Điều chỉnh theo lạm phát", inflation: "Lạm phát %/năm", goal: "Mục tiêu", savePlan: "Lưu vào kế hoạch", noPlanChanges: "Kế hoạch đã khớp — không có gì để lưu.", undo: "Hoàn tác", saveDialog: "Lưu vào kế hoạch", yearOne: "Năm 1", fromYearTwo: "Từ năm 2", return: "Lợi nhuận", cancel: "Hủy",
+    aria: "Mô phỏng", adjust: "Điều chỉnh giả định", close: "Đóng", parameters: "Thông số", modeA: "Góp → Nhận", modeB: "Mục tiêu → Góp", modeC: "Góp → Khi nào", modeASub: "Số dư → Kết quả", modeBSub: "Số tiền → Mức góp", modeCSub: "Mức góp → Thời gian", badgeB: "Chế độ B · Mức góp/tháng", badgeC: "Chế độ C · Thời gian cần", targetBy: (amount: string, year: string) => `Mục tiêu ${amount} vào năm ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Mục tiêu ${amount} với mức góp ${monthly}/tháng`, unavailable: "Chưa có mức góp khả thi", unavailableNote: "kiểm tra mục tiêu / lợi nhuận", targetUnreachable: "40 năm mô phỏng chưa đạt; quỹ và app vẫn tiếp tục.", afterYears: (years: number, monthly: string) => `sau ${years} năm · ${monthly}/tháng`, end: "Cuối kỳ", contributed: "Đã góp", gain: "Lãi / lỗ", summary: "Tóm tắt kết quả mô phỏng", yearTable: "Bảng mô phỏng theo năm", chart: "Tăng trưởng danh mục", scenarioCompare: "So sánh kịch bản", scenarioNote: "Các phép tính minh họa, không phải xác suất hay dự báo.", baseScenario: "Cơ sở", forecast: "Danh mục (dự báo)", monthly: "Góp mỗi tháng (EUR)", target: "Mục tiêu (EUR)", duration: "Kỳ mô phỏng", years: "năm", want: "Muốn có (EUR)", inYear: "Vào năm", aboutYears: (years: number, monthly: string) => `Còn khoảng ${years} năm · cần ~${monthly}/tháng`, annualReturn: "Lợi nhuận / năm (%)", around: "khoảng", year: "Năm", forecastNav: "NAV dự báo", current: "Hiện tại", collapse: "Thu gọn", showAll: "Hiện tất cả các năm", disclaimer: "Không phải tư vấn đầu tư", estimateInfoLabel: "Giải thích về ước tính", estimateBasis: "Kết quả dựa trên giả định lợi suất bạn chọn.", estimateCosts: "Mô phỏng chưa trừ thuế Đức và phí broker.", estimatePurchasingPower: "Ở chế độ A, bật “Hiện theo sức mua hôm nay” để quy đổi giá trị danh mục về sức mua hiện tại.", showPurchasingPower: "Hiện theo sức mua hôm nay", range: "Biên độ ± (%)", contributionGrowth: "Góp thay đổi theo năm", perYear: "% / năm", initialLump: "Khoản lớn ban đầu", startingBalance: "Số dư xuất phát", purchasingPower: "Điều chỉnh theo lạm phát", inflation: "Lạm phát %/năm", goal: "Mục tiêu", savePlan: "Lưu vào kế hoạch", noPlanChanges: "Kế hoạch đã khớp — không có gì để lưu.", undo: "Hoàn tác", saveDialog: "Lưu vào kế hoạch", yearOne: "Năm 1", fromYearTwo: "Từ năm 2", return: "Lợi nhuận", cancel: "Hủy",
   };
 }
 
@@ -57,6 +57,7 @@ export type SimulationDemoShellProps = {
   setRateInput: (v: string) => void;
   bandPctLabel: string;
   readOnly: boolean;
+  memberView?: boolean;
   goals: Goal[];
   geminiFacts: GeminiFacts;
   stressTest?: StressPortfolio | null;
@@ -118,6 +119,7 @@ export type SimulationDemoShellProps = {
 };
 
 export default function SimulationDemoShell(p: SimulationDemoShellProps) {
+  const inputsLocked=p.readOnly&&!p.memberView;
   const {
     locale, mode, setMode, planUnreachable, targetUnreachable, headlineValue, yearsForProject, monthlyForProject,
     headlineNote, startingBalanceWarning, primary, initialBalance, shownInterest, results, goalMarkers, band, baseRate,
@@ -240,13 +242,13 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
 
       {allocation && <section className="gl sim-etf-allocation" data-testid="simulation-etf-allocation" aria-label={de?"ETF-Aufteilung":"Phân bổ ETF"}>
         <div className="sim-etf-title"><h2>{de?"Zwei ETFs · ein Plan":"Hai ETF · một kế hoạch"}</h2>
-          <button type="button" className="secondary" onClick={allocation.reset} disabled={readOnly}>{de?"Depot übernehmen":"Theo sổ thực"}</button></div>
+          <button type="button" className="secondary" onClick={allocation.reset} disabled={inputsLocked}>{de?"Depot übernehmen":"Theo sổ thực"}</button></div>
         <p className="sim-etf-note">{allocation.overridden?(de?"Beispiel-Startwert nach neuer Rate aufgeteilt.":"Vốn đầu kỳ giả định chia theo tỷ lệ góp mới."):(de?"Bestehende Anteile bleiben im jeweiligen ETF.":"Phần đang giữ vẫn nằm ở từng ETF, không giả định bán hay chuyển quỹ.")}</p>
         {mode !== "B" && <div className="sim-etf-monthly">
           <label htmlFor="sim-quick-monthly">{de?"Gesamt pro Monat (€)":"Tổng góp mỗi tháng (€)"}</label>
-          <input id="sim-quick-monthly" className="inp" type="number" min="0" step="0.01" inputMode="decimal" value={monthly} onChange={e=>setMonthly(e.target.value)} disabled={readOnly}/>
+          <input id="sim-quick-monthly" className="inp" type="number" min="0" step="0.01" inputMode="decimal" value={monthly} onChange={e=>setMonthly(e.target.value)} disabled={inputsLocked}/>
           <p className="sim-etf-note">{de?"Startwert der Rate aus der aktuellen Planphase; im Modell konstant, sofern kein Beitragswachstum gewählt ist.":"Mặc định lấy mức góp của giai đoạn kế hoạch hiện tại; mô hình giữ nguyên mức này nếu không bật tăng góp theo năm."}</p>
-          <div className="sim-etf-options sim-etf-quick-rates">{[120,200,300].map(amount=><button key={amount} type="button" className="secondary" disabled={readOnly} aria-pressed={Number(monthly)===amount} onClick={()=>setMonthly(String(amount))}>{amount} €</button>)}</div>
+          <div className="sim-etf-options sim-etf-quick-rates">{[120,200,300].map(amount=><button key={amount} type="button" className="secondary" disabled={inputsLocked} aria-pressed={Number(monthly)===amount} onClick={()=>setMonthly(String(amount))}>{amount} €</button>)}</div>
         </div>}
         {mode==="B" && <p className="sim-etf-note">{de?"Die Monatsrate wird aus Zielbetrag und Zieljahr berechnet.":"Mức góp được tính từ số tiền và năm mục tiêu."}</p>}
         <div className="sim-etf-grid">
@@ -259,10 +261,10 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         <div className="sim-etf-bar" aria-hidden="true"><span style={{width:`${(1-allocation.vallShare)*100}%`}}/><span style={{width:`${allocation.vallShare*100}%`}}/></div>
         <div className="sim-etf-ratio"><span>VWCE {percent.format(1-allocation.vallShare)}</span><span>VALL {percent.format(allocation.vallShare)}</span></div>
         <div className="sim-etf-options" role="group" aria-label={de?"Neue Beiträge aufteilen":"Phân bổ góp mới"}>
-          {[[0,"VWCE"],[0.5,"50 / 50"],[1,"VALL"]].map(([share,label])=><button type="button" key={label} className="secondary" aria-pressed={allocation.vallShare===share} disabled={readOnly} onClick={()=>allocation.setVallShare(Number(share))}>{label}</button>)}
+          {[[0,"VWCE"],[0.5,"50 / 50"],[1,"VALL"]].map(([share,label])=><button type="button" key={label} className="secondary" aria-pressed={allocation.vallShare===share} disabled={inputsLocked} onClick={()=>allocation.setVallShare(Number(share))}>{label}</button>)}
         </div>
         <label className="sim-etf-slider">{de?"VALL-Anteil neuer Beiträge":"Tỷ lệ VALL của vốn góp mới"}
-          <input type="range" min="0" max="100" step="1" value={Math.round(allocation.vallShare*100)} disabled={readOnly} onChange={e=>allocation.setVallShare(Number(e.target.value)/100)}/>
+          <input type="range" min="0" max="100" step="1" value={Math.round(allocation.vallShare*100)} disabled={inputsLocked} onChange={e=>allocation.setVallShare(Number(e.target.value)/100)}/>
         </label>
         <p className="sim-etf-note">{allocation.suggested?(de?"Vorschlag aus dem letzten erfassten ETF-Kauf (ohne Kauf: 50/50). Kein bestätigter Sparplan.":"Gợi ý theo lệnh mua ETF gần nhất trong sổ (nếu chưa có: 50/50). Không phải Sparplan đã xác nhận."):(de?"Nur Simulation; kein Auftrag und keine Änderung des Sparplans.":"Chỉ là giả định mô phỏng; không đổi Sparplan hoặc đặt lệnh.")} {de?"Gleiche Bruttorendite, eigene jährliche Fondskosten je ETF.":"Cùng giả định lợi suất trước phí, trừ phí riêng từng ETF."}</p>
         <p className="sim-etf-note">{allocation.fees.fallback?(de?"VALL-Gebühr: letzte bekannte Modellannahme.":"Phí VALL: giả định theo mức đã biết gần nhất."):`VALL · Factsheet ${allocation.fees.vallAsOf}`}.</p>
@@ -302,8 +304,8 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         {p.stressTest ? <><p>{p.stressTest.date.length===10?(de?"Geplanter Verwendungstermin":"Ngày dự định dùng tiền"):(de?"Simulationsende (kein Verwendungstermin)":"Cuối kỳ mô phỏng (chưa đặt ngày dùng tiền)")}: {p.stressTest.date} · {de?"nominal, keine Prognose":"EUR danh nghĩa, không phải dự báo"}</p><dl className="sim-stress-values">{[[de?"Basis ohne Schock":"Giả định cơ sở",p.stressTest.base],["−30 %",p.stressTest.down30],["−40 %",p.stressTest.down40]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd><strong>{formatMoneyRounded(Number(value),locale)}</strong></dd></div>)}</dl><p>{de?"Einmaliger Schock auf Wertpapiere unmittelbar vor dem modellierten Zeitpunkt; Bargeld bleibt unverändert. Keine Erholung, keine Steuern oder Entnahmen modelliert.":"Giảm một lần trên chứng khoán ngay trước mốc mô hình; tiền mặt không đổi. Không giả định phục hồi, chưa tính thuế hay rút tiền."}</p></>:<p>{de?"Keine belastbare Projektion verfügbar.":"Chưa có mô phỏng đủ dữ liệu."}</p>}
         <p>{de?"Langfristige Anlage erhöht die Chance auf Erträge, beseitigt Verlustrisiken aber nicht. VALL und VWCE sind keine Garantie für feste Renditen.":"Đầu tư dài hạn tăng cơ hội sinh lời nhưng không loại bỏ nguy cơ thua lỗ. VALL và VWCE đều không ngoại lệ. ETF tích lũy dài hạn cho con, không đảm bảo lợi nhuận cố định."}</p>
       </section>
-      <ExitPlanSection goals={goals} locale={locale} actualBalance={exitPlanActualBalance} actualMonthly={exitPlanActualMonthly} />
-      <GeminiVaultExplainer locale={locale} goals={goals} facts={geminiFacts} />
+      {!p.memberView&&<ExitPlanSection goals={goals} locale={locale} actualBalance={exitPlanActualBalance} actualMonthly={exitPlanActualMonthly} />}
+      {!p.memberView&&<GeminiVaultExplainer locale={locale} goals={goals} facts={geminiFacts} />}
 
       <section className="scenario-comparison" aria-labelledby="scenario-comparison-title">
         <div className="scenario-heading">
@@ -398,7 +400,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
                 inputMode="decimal"
                 value={monthly}
                 onChange={(e) => setMonthly(e.target.value)}
-                disabled={readOnly}
+                disabled={inputsLocked}
               />
             </div>
           )}
@@ -413,7 +415,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
                   inputMode="decimal"
                   value={targetAmount}
                   onChange={(e) => setTargetAmount(e.target.value)}
-                  disabled={readOnly}
+                  disabled={inputsLocked}
                 />
               </div>
               <div className="inp-row">
@@ -425,7 +427,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
                   inputMode="decimal"
                   value={monthly}
                   onChange={(e) => setMonthly(e.target.value)}
-                  disabled={readOnly}
+                  disabled={inputsLocked}
                 />
               </div>
             </>
@@ -443,7 +445,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
               max={MAX_YEARS}
               value={years}
               onChange={(e) => setYears(Number(e.target.value))}
-              disabled={readOnly || mode === "C"}
+              disabled={inputsLocked || mode === "C"}
             />
           </div>
         </section>
@@ -460,7 +462,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
               inputMode="decimal"
               value={targetAmount}
               onChange={(e) => setTargetAmount(e.target.value)}
-              disabled={readOnly}
+              disabled={inputsLocked}
             />
           </div>
           <div className="inp-row">
@@ -472,7 +474,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
               inputMode="numeric"
               value={targetYear}
               onChange={(e) => setTargetYear(e.target.value)}
-              disabled={readOnly}
+              disabled={inputsLocked}
             />
           </div>
           <p className="sh-note" style={{ margin: 0 }}>
@@ -491,7 +493,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
             inputMode="decimal"
             value={rateInput}
             onChange={(e) => setRateInput(e.target.value)}
-            disabled={readOnly}
+            disabled={inputsLocked}
           />
         </div>
         {band > 0 ? (
@@ -508,21 +510,21 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="inp-row">
             <label className="inp-lbl" htmlFor="sim-return-band">{text.range}</label>
-            <input className="inp" id="sim-return-band" value={bandInput} onChange={(e) => setBandInput(e.target.value)} disabled={readOnly} />
+            <input className="inp" id="sim-return-band" value={bandInput} onChange={(e) => setBandInput(e.target.value)} disabled={inputsLocked} />
           </div>
           <label className="inp-row">
             <span className="inp-lbl">{text.contributionGrowth}</span>
-            <input id="sim-growth-enabled" type="checkbox" checked={growthOn} onChange={(e) => setGrowthOn(e.target.checked)} disabled={readOnly} />
+            <input id="sim-growth-enabled" type="checkbox" checked={growthOn} onChange={(e) => setGrowthOn(e.target.checked)} disabled={inputsLocked} />
           </label>
           {growthOn ? (
             <div className="inp-row">
               <label className="inp-lbl" htmlFor="sim-growth-percent">{text.perYear}</label>
-              <input className="inp" id="sim-growth-percent" value={growthPct} onChange={(e) => setGrowthPct(e.target.value)} disabled={readOnly} />
+              <input className="inp" id="sim-growth-percent" value={growthPct} onChange={(e) => setGrowthPct(e.target.value)} disabled={inputsLocked} />
             </div>
           ) : null}
           <div className="inp-row">
             <label className="inp-lbl" htmlFor="sim-initial-lump-sum">{text.initialLump}</label>
-            <input className="inp" id="sim-initial-lump-sum" value={lumpSum} onChange={(e) => setLumpSum(e.target.value)} disabled={readOnly} />
+            <input className="inp" id="sim-initial-lump-sum" value={lumpSum} onChange={(e) => setLumpSum(e.target.value)} disabled={inputsLocked} />
           </div>
           <div className="inp-row">
             <label className="inp-lbl" htmlFor="sim-starting-balance">{text.startingBalance}</label>
@@ -532,17 +534,17 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
               placeholder={String(Math.max(0, realBalance))}
               value={balanceOverride}
               onChange={(e) => setBalanceOverride(e.target.value)}
-              disabled={readOnly}
+              disabled={inputsLocked}
             />
           </div>
           <label className="inp-row">
             <span className="inp-lbl">{text.purchasingPower}</span>
-            <input id="sim-inflation-enabled" type="checkbox" checked={inflationOn} onChange={(e) => setInflationOn(e.target.checked)} disabled={readOnly} />
+            <input id="sim-inflation-enabled" type="checkbox" checked={inflationOn} onChange={(e) => setInflationOn(e.target.checked)} disabled={inputsLocked} />
           </label>
           {inflationOn ? (
             <div className="inp-row">
               <label className="inp-lbl" htmlFor="sim-inflation-percent">{text.inflation}</label>
-              <input className="inp" id="sim-inflation-percent" value={inflationPct} onChange={(e) => setInflationPct(e.target.value)} disabled={readOnly} />
+              <input className="inp" id="sim-inflation-percent" value={inflationPct} onChange={(e) => setInflationPct(e.target.value)} disabled={inputsLocked} />
             </div>
           ) : null}
           {inflationOn ? (
@@ -571,7 +573,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         </div>
       ) : null}
 
-      {(y1Diff || y2Diff || retDiff) ? (
+      {!p.memberView && (y1Diff || y2Diff || retDiff) ? (
         <button
           type="button"
           className="sim-save-cta"
@@ -582,13 +584,13 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         </button>
       ) : null}
 
-      {matchMsg && !undoVisible ? (
+      {!p.memberView && matchMsg && !undoVisible ? (
         <div className="gl" style={{ padding: 12, fontSize: 13 }}>
           {text.noPlanChanges}
         </div>
       ) : null}
 
-      {undoVisible && undoSnap ? (
+      {!p.memberView && undoVisible && undoSnap ? (
         <div className="gl" style={{ padding: 12, display: "flex", gap: 10, alignItems: "center" }}>
           <span style={{ fontSize: 13 }}>{undoSnap.message}</span>
           <button type="button" className="show-all-btn" onClick={() => void undoPersist()}>
@@ -597,7 +599,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         </div>
       ) : null}
 
-      {saveOpen ? (
+      {!p.memberView && saveOpen ? (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sim-save-dialog-title">
           <div className="modal">
             <div className="sheet-handle" aria-hidden />

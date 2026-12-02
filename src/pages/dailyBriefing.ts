@@ -8,15 +8,6 @@ export type BriefingPricePoint = {
 export type PriceDirection = "up" | "down" | "flat";
 
 export type DailyBriefing = {
-  /** Latest price point from history, or null when history is unavailable. */
-  priceToday: { date: string; price: number } | null;
-  /** Change of the latest close vs the previous close. */
-  priceChange: { direction: PriceDirection; pct: number } | null;
-  /**
-   * Display-only estimate of how the VWCE position value moved since the
-   * previous close (vwceQty * price delta). Never feeds the ledger.
-   */
-  valueDeltaEstimate: number | null;
   /** Next round milestone above current assets, or null when unknown. */
   nextMilestone: { target: number; remaining: number; progressPct: number } | null;
   /** Calendar days until the next monthly contribution date, or null. */
@@ -43,7 +34,7 @@ function isValidPoint(point: BriefingPricePoint): boolean {
  */
 export function dayChangeFromPoints(
   history: ReadonlyArray<BriefingPricePoint>,
-): DailyBriefing["priceChange"] {
+): { direction: PriceDirection; pct: number } | null {
   const points = [...history].filter(isValidPoint).sort((a, b) => a.date.localeCompare(b.date));
   const latest = points.length > 0 ? points[points.length - 1] : null;
   const previous = points.length > 1 ? points[points.length - 2] : null;
@@ -66,29 +57,14 @@ function nextContributionDate(dayOfMonth: number, now: Date): Date | null {
 /**
  * Display-only daily briefing view-model. Pure: no IO, no ledger writes,
  * no economics recomputation. All money figures are derived from already
- * computed inputs (position qty, total assets).
+ * computed total assets.
  */
 export function buildDailyBriefing(input: {
-  priceHistory: ReadonlyArray<BriefingPricePoint>;
-  vwceQty: number;
   assets: number;
   contributionDay: number | null;
   now?: Date;
 }): DailyBriefing {
   const now = input.now ?? new Date();
-
-  const points = [...input.priceHistory].filter(isValidPoint).sort((a, b) => a.date.localeCompare(b.date));
-  const latest = points.length > 0 ? points[points.length - 1] : null;
-  const previous = points.length > 1 ? points[points.length - 2] : null;
-
-  const priceChange = dayChangeFromPoints(input.priceHistory);
-  let valueDeltaEstimate: number | null = null;
-  if (latest && previous) {
-    const delta = latest.price - previous.price;
-    if (Number.isFinite(input.vwceQty) && input.vwceQty > 0) {
-      valueDeltaEstimate = input.vwceQty * delta;
-    }
-  }
 
   let nextMilestone: DailyBriefing["nextMilestone"] = null;
   if (Number.isFinite(input.assets)) {
@@ -115,9 +91,6 @@ export function buildDailyBriefing(input: {
   }
 
   return {
-    priceToday: latest ? { date: latest.date, price: latest.price } : null,
-    priceChange,
-    valueDeltaEstimate,
     nextMilestone,
     daysToNextContribution,
   };
