@@ -87,7 +87,7 @@ export function buildAnnualPortfolioReport(input: {
       if (position.qty <= 0) continue;
       const latest = closes.filter(q => normalizeIsin(q.instrumentIsin) === isin && q.asOf <= cutoff)
         .sort((a, b) => b.asOf.localeCompare(a.asOf))[0];
-      if (!latest || calendarDaysBetween(latest.asOf, cutoff) > (exact ? 0 : MAX_CLOSE_AGE_DAYS)) return { value: null, dates: [] };
+      if (!latest || calendarDaysBetween(latest.asOf, cutoff) > (exact ? 0 : MAX_CLOSE_AGE_DAYS) || rows.some(t => t.date > latest.asOf && t.date <= cutoff && resolveInstrumentIsin(t) === isin && (isSecurityBuy(t.type) || isSecuritySell(t.type)))) return { value: null, dates: [] };
       dates.add(latest.asOf);
       value += position.qty * latest.price;
     }

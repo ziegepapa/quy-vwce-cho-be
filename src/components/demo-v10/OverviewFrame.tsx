@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLocale } from "../../lib/locale";
-import { formatMoney } from "../../lib/calc";
 import { IconInfo } from "../Icons";
 import PortfolioSummary from "./PortfolioSummary";
 import type { PortfolioHeartbeat } from "../../pages/portfolioHeartbeat";

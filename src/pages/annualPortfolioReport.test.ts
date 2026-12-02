@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAnnualPortfolioReport } from "./annualPortfolioReport";
+import { buildAnnualPortfolioReport, solveXirr } from "./annualPortfolioReport";
 import { VALL_ISIN, VWCE_ISIN, type Transaction } from "../lib/types";
 
 const tx = (id: string, date: string, type: Transaction["type"], amount: number, extra: Partial<Transaction> = {}): Transaction =>
@@ -45,5 +45,29 @@ describe("annual portfolio report", () => {
     expect(buildAnnualPortfolioReport({ ...base, transactions: [old, tx("adjust", "2027-07-01", "adjust", 100, { notes: "unknown flow" })] }).status).toBe("unsupported_cash");
     const report = buildAnnualPortfolioReport({ year: 2027, today: "2027-07-01", transactions: [tx("b", "2027-07-01", "buy_vwce", 100, { quantity: 1 })], closes: [quote(VWCE_ISIN, "2027-07-01", 100)] });
     expect(report.returnPct).toBeNull();
+  });
+});
+
+describe("dated return metrics", () => {
+  it("chains same-day valuations rather than counting a deposit as return", () => {
+    const report=buildAnnualPortfolioReport({...base, transactions:[old,tx("b","2027-07-01","buy_vwce",110,{quantity:1})],closes:[...closes,quote(VWCE_ISIN,"2027-07-01",110)]});
+    expect(report.twrPct).toBeCloseTo(8,8);
+    expect(report.xirrPct).not.toBeNull();
+    expect(report.gain).toBe(6);
+  });
+  it("leaves TWR unavailable without same-day marks while XIRR and Dietz remain", () => {
+    const report=buildAnnualPortfolioReport({...base,transactions:[old,tx("b","2027-07-01","buy_vwce",100,{quantity:1})]});
+    expect(report.twrPct).toBeNull(); expect(report.xirrPct).not.toBeNull(); expect(report.returnPct).not.toBeNull();
+  });
+  it("supports inception returns and rejects a close predating the last trade", () => {
+    const all=buildAnnualPortfolioReport({...base,sinceInception:true,closes:[...closes,quote(VWCE_ISIN,"2026-11-02",100)]});
+    expect(all.twrPct).toBeCloseTo(8,8); expect(all.contributed).toBe(100); expect(all.opening).toBe(0);
+    const later=buildAnnualPortfolioReport({...base,transactions:[old,tx("late","2027-12-31","buy_vwce",100,{quantity:1})]});
+    expect(later.status).toBe("missing_prices");
+  });
+  it("solves dated annualized IRR and refuses ambiguous roots", () => {
+    expect(solveXirr([{date:"2026-01-01",amount:-100},{date:"2027-01-01",amount:110}])).toBeCloseTo(10,8);
+    expect(solveXirr([{date:"2026-01-01",amount:-100},{date:"2027-01-01",amount:230},{date:"2028-01-01",amount:-132}])).toBeNull();
+    expect(solveXirr([{date:"2026-01-01",amount:-100},{date:"2026-01-01",amount:110}])).toBeNull();
   });
 });
