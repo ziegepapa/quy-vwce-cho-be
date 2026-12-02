@@ -62,6 +62,7 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
   await button.click();
   const file=await download;
   expect(file.suggestedFilename()).toBe("vwce-annual-report-2026.pdf");
+  await page.screenshot({path:info.outputPath("annual-report-"+browserName+".png"),fullPage:true});
   const path=info.outputPath("annual-report-"+browserName+".pdf");await file.saveAs(path);
   const bytes=readFileSync(path);expect(bytes.subarray(0,8).toString()).toBe("%PDF-1.4");expect(bytes.includes(Buffer.from("%%EOF"))).toBe(true);
   expect(bytes.includes(Buffer.from("/Subtype /CIDFontType2"))).toBe(true);

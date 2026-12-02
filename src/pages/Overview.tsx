@@ -176,7 +176,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       ? null
       : `${hero.pnlPct > 0 ? "+" : hero.pnlPct < 0 ? "−" : ""}${Math.abs(hero.pnlPct).toFixed(2).replace(".", ",")}%`;
     const currentDate = new Date();
-    const qualityIssues = findTransactionQualityIssues(transactions);
+    const qualityIssues = findTransactionQualityIssues(transactions).filter(issue=>issue.code!=="missing_note");
     const heartbeat = buildPortfolioHeartbeat({
       nextContribution: nextPlanDate(settings.startDate, locale, currentDate),
       performanceState: pnl == null || lifetime.amount <= 0
@@ -193,11 +193,8 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       staleQuoteIsins: snapshot.stalePriceIsins,
       lastBackupAt,
     });
-    const priceHistory = priceHistories.get(VWCE_ISIN) ?? [];
     const contributionDay = Number(settings.startDate.slice(8, 10));
     const briefing: DailyBriefing = buildDailyBriefing({
-      priceHistory,
-      vwceQty: portfolio.vwceQty,
       assets: hero.assets,
       contributionDay:
         Number.isInteger(contributionDay) && contributionDay >= 1 && contributionDay <= 28

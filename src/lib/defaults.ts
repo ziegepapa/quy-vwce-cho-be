@@ -75,8 +75,6 @@ export function defaultGoals(): Goal[] {
   const t = nowIso();
   return [
     { id: uid("goal"), name: "Mục tiêu 06/2038", dueDate: "2038-06-30", amount: 10000, mode: "purchasing_power", baseYear: 2026, inflationRate: 0.02, bufferPct: 0.1, urgency: "hard", protectedAmount: 0, notes: "", createdAt: t, updatedAt: t },
-    { id: uid("goal"), name: "Mục tiêu 06/2039", dueDate: "2039-06-30", amount: 2000, mode: "purchasing_power", baseYear: 2026, inflationRate: 0.02, bufferPct: 0.1, urgency: "hard", protectedAmount: 0, notes: "", createdAt: t, updatedAt: t },
-    { id: uid("goal"), name: "Mục tiêu cuối 06/2042", dueDate: "2042-06-30", amount: 0, mode: "nominal", baseYear: 2026, inflationRate: 0.02, bufferPct: 0.1, urgency: "hard", protectedAmount: 0, notes: "Hạn cứng mặc định", createdAt: t, updatedAt: t },
   ];
 }
 export const CHECKLIST_LABELS = [

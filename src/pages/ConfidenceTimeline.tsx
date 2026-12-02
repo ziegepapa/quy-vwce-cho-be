@@ -1,3 +1,4 @@
+import type { SharedSnapshot } from "../lib/mu4SharedReader";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSettings, listQuotes, listTransactions } from "../lib/db";
@@ -283,11 +284,11 @@ function eventHeading(event: ConfidenceTimelineEvent, locale: "vi" | "de", text:
   return event.kind === "quote" ? text.quote : event.kind === "transaction_created" ? text.transactionCreated : event.kind === "transaction_updated" ? text.transactionUpdated : text.imported;
 }
 
-export default function ConfidenceTimeline({ syncStatus, pending }: { syncStatus: SyncStatus; pending: number }) {
+export default function ConfidenceTimeline({ syncStatus, pending, shared }: { syncStatus: SyncStatus; pending: number; shared?: Pick<SharedSnapshot,"quotes"|"transactions"> }) {
   const { locale } = useLocale();
   const text = timelineCopy(locale);
-  const [data, setData] = useState<{
-    settings: Awaited<ReturnType<typeof getSettings>>;
+  const [localData, setData] = useState<{
+    settings: Pick<Awaited<ReturnType<typeof getSettings>>,"depotStatements"|"notfallmappe">;
     quotes: Awaited<ReturnType<typeof listQuotes>>;
     transactions: Awaited<ReturnType<typeof listTransactions>>;
   } | null>(null);
@@ -298,14 +299,17 @@ export default function ConfidenceTimeline({ syncStatus, pending }: { syncStatus
   const [limit, setLimit] = useState(30);
   const [tradeDayLimit, setTradeDayLimit] = useState(30);
 
+  const memberView=Boolean(shared);
+  const data=useMemo(()=>shared?{settings:{depotStatements:[],notfallmappe:undefined},quotes:shared.quotes,transactions:shared.transactions.map(tx=>({...tx,notes:""}))}:localData,[shared,localData]);
   useEffect(() => {
+    if(memberView)return;
     let alive = true;
     setFailed(false);
     void Promise.all([getSettings(), listQuotes(), listTransactions()]).then(([settings, quotes, transactions]) => {
       if (alive) setData({ settings, quotes, transactions });
     }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [attempt]);
+  }, [attempt,memberView]);
 
   const timeline = useMemo(() => data ? buildConfidenceTimeline({
     quotes: data.quotes,
@@ -374,7 +378,7 @@ export default function ConfidenceTimeline({ syncStatus, pending }: { syncStatus
         {tradeDays.length === 0 ? (
           <div className="ct-trade-empty">
             <p className="ct-empty">{text.noTrades}</p>
-            <Link className="ct-back" to="/transactions">{text.toTrades} ›</Link>
+            {!memberView&&<Link className="ct-back" to="/transactions">{text.toTrades} ›</Link>}
           </div>
         ) : (
           <div className="ct-days ct-trade-rail">
@@ -413,10 +417,10 @@ export default function ConfidenceTimeline({ syncStatus, pending }: { syncStatus
       <details className="ct-card ct-confidence" open={tradeDays.length === 0}>
         <summary><h2>{text.title}</h2></summary>
         <p className="ct-confidence-intro">{text.intro}</p>
-        <div className={`ct-sync is-${timeline.sync.status}`}>
+        {!memberView&&<div className={`ct-sync is-${timeline.sync.status}`}>
           <div><span>{text.sync}</span><strong>{syncLabel}</strong></div>
           <p>{timeline.sync.pending > 0 ? text.pending(timeline.sync.pending) : text.syncIdle}</p>
-        </div>
+        </div>}
         <section className="ct-card ct-lenses">
           <div className="ct-lens-group">
             <span>{text.timeLens}</span>
@@ -427,13 +431,13 @@ export default function ConfidenceTimeline({ syncStatus, pending }: { syncStatus
           <div className="ct-lens-group">
             <span>{text.sources}</span>
             <div role="group" aria-label={text.sources}>
-              {sourceOptions.map((option) => <button type="button" key={option.key} aria-pressed={sources.includes(option.key)} onClick={() => toggleSource(option.key)}>{option.label}</button>)}
+              {sourceOptions.filter(option=>!memberView||option.key!=="contacts").map((option) => <button type="button" key={option.key} aria-pressed={sources.includes(option.key)} onClick={() => toggleSource(option.key)}>{option.label}</button>)}
             </div>
           </div>
         </section>
 
         <section className="ct-journal">
-          <p className="ct-privacy" role="note">{text.privacy}</p>
+          <p className="ct-privacy" role="note">{memberView?(locale==="de"?"Freigegebene Daten · Nur Lesen":"Dữ liệu được chia sẻ · Chỉ xem"):text.privacy}</p>
           {timeline.events.length === 0 ? <p className="ct-empty">{emptyMessage}</p> : (
             <div className="ct-days">
               {dayGroups.map((group, index) => (
@@ -504,7 +508,7 @@ export default function ConfidenceTimeline({ syncStatus, pending }: { syncStatus
           {timeline.events.length < timeline.totalEvents ? <button className="ct-more" type="button" onClick={() => setLimit((value) => value + 30)}>{text.showMore(timeline.events.length, timeline.totalEvents)}</button> : null}
         </section>
       </details>
-      <Link className="ct-back" to="/">‹ {text.back}</Link>
+      {!memberView&&<Link className="ct-back" to="/">‹ {text.back}</Link>}
     </main>
   );
 }

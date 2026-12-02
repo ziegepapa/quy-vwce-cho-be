@@ -306,7 +306,7 @@ describe("Overview bản 2", () => {
 
   it("renders one merged attention list that links to the existing review surfaces", async () => {
     dbMocks.getSettings.mockResolvedValue(defaultSettings());
-    dbMocks.listTransactions.mockResolvedValue([buyVwce("tx-health", "2026-08-01")]);
+    dbMocks.listTransactions.mockResolvedValue([{...buyVwce("tx-health", "2026-08-01"),unitPrice:undefined}]);
     dbMocks.listQuotes.mockResolvedValue([quoteVwce(110, "2026-08-19")]);
 
     const { container } = renderOverview();
@@ -321,7 +321,7 @@ describe("Overview bản 2", () => {
     expect(links[1]?.textContent).toContain("Chưa ghi nhận sao lưu");
   });
 
-  it("uses precise missing-notes wording when Data Health only has missing notes", async () => {
+  it("does not request invented or optional notes on Overview", async () => {
     dbMocks.getSettings.mockResolvedValue(defaultSettings());
     dbMocks.db.appMetadata.get.mockResolvedValue({ lastBackupAt: "2026-08-01T00:00:00Z" });
     dbMocks.listTransactions.mockResolvedValue([
@@ -330,8 +330,9 @@ describe("Overview bản 2", () => {
     ]);
     dbMocks.listQuotes.mockResolvedValue([quoteVwce(110, "2026-08-19")]);
     const { container } = renderOverview();
-    await waitFor(() => expect(container.querySelector(".ovb2-attention")).toBeTruthy());
-    expect(container.textContent).toContain("2 ghi chú còn thiếu");
+    await waitFor(() => expect(container.querySelector(".ovb2-big")).toBeTruthy());
+    expect(container.querySelector(".ovb2-attention")).toBeNull();
+    expect(container.textContent).not.toContain("2 ghi chú còn thiếu");
     expect(container.textContent).not.toContain("2 mục dữ liệu cần rà soát");
   });
 

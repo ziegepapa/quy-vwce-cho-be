@@ -1,3 +1,4 @@
+import type { SharedSnapshot } from "../lib/mu4SharedReader";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   parseDate,
@@ -49,27 +50,31 @@ function simulationPageCopy(locale: "vi" | "de") {
   };
 }
 
-export default function Simulation() {
+export default function Simulation({shared}:{shared?:Pick<SharedSnapshot,"settings"|"transactions"|"quotes">}={}) {
   const { locale } = useLocale();
   const text = useMemo(() => simulationPageCopy(locale), [locale]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [txs, setTxs] = useState<Transaction[]>([]);
-  const [quotes, setQuotes] = useState<Awaited<ReturnType<typeof listQuotes>>>([]);
-  const [loading, setLoading] = useState(true);
-  const { readOnly, showBlocked } = useRecoveryReadOnly();
+  const [localTxs, setTxs] = useState<Transaction[]>([]);
+  const [localQuotes, setQuotes] = useState<Awaited<ReturnType<typeof listQuotes>>>([]);
+  const memberView=Boolean(shared);
+  const txs=shared?.transactions??localTxs;
+  const quotes=shared?.quotes??localQuotes;
+  const [loading, setLoading] = useState(!memberView);
+  const { readOnly: recoveryReadOnly, showBlocked } = useRecoveryReadOnly();
+  const readOnly=recoveryReadOnly||memberView;
 
   const [mode, setMode] = useState<Mode>("A");
-  const [years, setYears] = useState(30);
-  const [monthly, setMonthly] = useState("0");
+  const [years, setYears] = useState(memberView?16:30);
+  const [monthly, setMonthly] = useState(String(shared?.settings?.contributionY2??0));
   const [growthOn, setGrowthOn] = useState(false);
   const [growthPct, setGrowthPct] = useState("2");
   const [lumpSum, setLumpSum] = useState("0");
   const [balanceOverride, setBalanceOverride] = useState("");
   const [allocationOverride, setAllocationOverride] = useState<number | null>(null);
-  const [rateInput, setRateInput] = useState("5");
+  const [rateInput, setRateInput] = useState(String((shared?.settings?.vwceReturn??.05)*100));
   const [bandInput, setBandInput] = useState("2");
-  const [inflationOn, setInflationOn] = useState(true);
+  const [inflationOn, setInflationOn] = useState(!memberView);
   const [inflationPct, setInflationPct] = useState("2");
   const [showPP, setShowPP] = useState(false);
   const [showAllYears, setShowAllYears] = useState(false);
@@ -94,6 +99,7 @@ export default function Simulation() {
   }, []);
 
   useEffect(() => {
+    if(memberView)return;
     (async () => {
       const s = await getSettings();
       setSettings(s);
@@ -110,14 +116,14 @@ export default function Simulation() {
       }
       setLoading(false);
     })();
-  }, []);
+  }, [memberView]);
 
-  const startValue = useMemo(() => buildSimulationStartValue({
+  const startValue = useMemo(() => {const result=buildSimulationStartValue({
     transactions: txs,
     quotes,
     legacyVwcePrice: settings?.latestVwcePrice ?? 0,
     legacyVwcePriceAsOf: settings?.latestPriceDate ?? "",
-  }), [txs, quotes, settings]);
+  });return memberView&&shared?.settings?.trackInAppCash!==true?{...result,balance:result.balance-result.cash,cash:0}:result;}, [txs, quotes, settings,memberView,shared?.settings?.trackInAppCash]);
 
   // Match Overview's asset semantics: all priced security positions plus positive cash.
   const realBalance = startValue.balance;
@@ -523,6 +529,7 @@ export default function Simulation() {
       setRateInput={setRateInput}
       bandPctLabel={bandPctLabel}
       readOnly={readOnly}
+      memberView={memberView}
       goals={goals}
       geminiFacts={geminiFacts}
       stressTest={stressTest}

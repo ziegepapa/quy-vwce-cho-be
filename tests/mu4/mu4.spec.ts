@@ -140,12 +140,14 @@ test("MU4 actual app two synthetic accounts, isolated reader and revocation",asy
   await expect(page.getByRole("heading",{name:"VALL",exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath("mu4-member-overview.png")});
   await page.getByRole("button",{name:"Verlauf",exact:true}).click();
-  await expect(page.getByRole("heading",{name:"Transaktionen",exact:true})).toBeVisible();
-  await expect(page.locator(".mu4-rows").first().locator("li")).toHaveCount(2);
+  await expect(page.locator(".ct-trades h2")).toBeVisible();
+  await expect(page.locator(".ct-trades .ct-events li")).toHaveCount(2);
   await page.screenshot({path:info.outputPath("mu4-member-history.png")});
   await page.getByRole("button",{name:"Simulation",exact:true}).click();
-  await expect(page.getByText("Geschätzter Endwert",{exact:true})).toBeVisible();
-  await expect(page.locator(".mu4-total")).not.toHaveText("—");
+  await expect(page.getByTestId("simulation-growth-chart")).toBeVisible();
+  await expect(page.getByTestId("simulation-hero-amount")).not.toHaveText("—");
+  await expect(page.locator("#sim-quick-monthly")).toHaveValue("120");
+  await expect(page.locator(".ct-event-note")).toHaveCount(0);
   await page.screenshot({path:info.outputPath("mu4-member-simulation.png")});
   await page.getByRole("button",{name:"Ziele",exact:true}).click();
   await expect(page.getByText("Testziel",{exact:true})).toBeVisible();
