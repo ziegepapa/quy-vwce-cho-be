@@ -9,12 +9,6 @@ const appReleaseVersion = appPackage.version;
 
 export default defineConfig({
   base: "/quy-vwce-cho-be/",
-  // Preserve all offline assets. Use standard semantics-preserving compression
-  // for both route code and worker builds, with no unsafe or property mangling.
-  build: {
-    minify: "terser",
-    terserOptions: { compress: { passes: 3 }, mangle: true, format: { comments: false } },
-  },
   define: {
     __APP_RELEASE_VERSION__: JSON.stringify(appReleaseVersion),
   },
