@@ -266,7 +266,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         <p>{de?"VALL und VWCE garantieren keine Rendite. Auch langfristig sind Verluste möglich.":"VALL và VWCE không đảm bảo lợi nhuận; đầu tư dài hạn vẫn có thể thua lỗ."}</p>
       </section>
 
-      {allocation && <details className="gl sim-disclosure" data-testid="simulation-etf-details"><summary><span>{de?"ETF-Aufteilung":"Phân bổ ETF"}</span><small>VWCE {percent.format(1-allocation.vallShare)} · VALL {percent.format(allocation.vallShare)}</small></summary><section className="sim-etf-allocation" data-testid="simulation-etf-allocation" aria-label={de?"ETF-Aufteilung":"Phân bổ ETF"}>
+      {allocation && <details className="gl sim-disclosure" data-testid="simulation-etf-details"><summary><span>{de?"ETF-Aufteilung":"Phân bổ ETF"}</span><small>{de?"Neue Rate":"Góp mới"} · VWCE {percent.format(1-allocation.vallShare)} / VALL {percent.format(allocation.vallShare)}</small></summary><section className="sim-etf-allocation" data-testid="simulation-etf-allocation" aria-label={de?"ETF-Aufteilung":"Phân bổ ETF"}>
         <div className="sim-etf-title"><h2>{de?"Startwert und neue Beiträge":"Vốn đầu kỳ và góp mới"}</h2>
           <button type="button" className="secondary" onClick={allocation.reset} disabled={inputsLocked}>{de?"Depot übernehmen":"Theo sổ thực"}</button></div>
         <p className="sim-etf-note">{allocation.overridden?(de?"Beispiel-Startwert nach neuer Rate aufgeteilt.":"Vốn đầu kỳ giả định chia theo tỷ lệ góp mới."):(de?"Bestehende Anteile bleiben im jeweiligen ETF.":"Phần đang giữ vẫn nằm ở từng ETF, không giả định bán hay chuyển quỹ.")}</p>

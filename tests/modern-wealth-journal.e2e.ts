@@ -622,3 +622,85 @@ test(`German reference screenshots · 390x844 · ${germanTheme}`, async ({ page 
   }
 });
 }
+
+
+// Matched before/after evidence: exactly the same synthetic ledger, settings,
+// fixed date and 390x844 viewport in the original and new builds.
+test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
+  test.skip(process.env.SIM_COMPACT_EVIDENCE !== "1", "dedicated matched local-only evidence");
+  await page.setViewportSize(viewport);
+  await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
+  await page.addInitScript(() => {
+    localStorage.setItem("vwce-theme", "premium");
+    localStorage.setItem("vwce-locale", "vi");
+  });
+  await page.route("**/data/quotes.json", route=>route.abort());
+  await page.goto("./");
+  const start = page.getByRole("button",{name:"Bắt đầu",exact:true});
+  await expect(start).toBeVisible();
+  await start.click();
+  await expect(page.locator(".ovb2")).toBeVisible();
+  await seedLedger(page);
+  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
+    const req=indexedDB.open("quy_vwce_cho_be");
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const db=req.result;
+      const tx=db.transaction("settings","readwrite");
+      tx.oncomplete=()=>{db.close();resolve();};
+      tx.onabort=()=>{db.close();reject(tx.error);};
+      const store=tx.objectStore("settings");
+      const get=store.get("settings");
+      get.onsuccess=()=>{
+        if(!get.result){tx.abort();return;}
+        store.put({...get.result, contributionY1:120,contributionY2:120,
+          startDate:"2026-08-02",vwceReturn:.05,planTarget:{targetUseDate:"2050-01-28",needFullAmount:true}});
+      };
+    };
+  }));
+  await page.reload();
+  await page.goto("./#/simulation");
+  const hero=page.getByTestId("simulation-hero-amount");
+  const stress=page.getByRole("region",{name:"Giảm mạnh trước khi dùng tiền"});
+  await expect(stress).toContainText("2050-01-28");
+  await expect(page.locator(".sh-sub")).toContainText("30 năm");
+  await expect(page.locator(".sim-assumptions")).toContainText(/120,00\s*€/);
+  await expect(stress.locator(".sim-stress-values > div")).toHaveCount(3);
+  const isBefore=process.env.SIM_COMPACT_BASELINE==="1";
+  if(!isBefore){
+    await expect(hero).toBeVisible();
+    await expect(page.getByTestId("simulation-stress-horizon")).toContainText("277 tháng");
+    await expect(page.locator(".sim-mode-badge")).toContainText("360 tháng");
+    await expect(page.locator(".sim-disclosure[open]")).toHaveCount(0);
+    await expect(page.getByTestId("simulation-growth-chart")).not.toBeVisible();
+    await expect(page.getByTestId("simulation-etf-allocation")).not.toBeVisible();
+  }
+  await assertFits(page);
+  await page.locator(".mwj-layout > .app-shell").evaluate(el=>{el.scrollTop=0;});
+  await page.screenshot({path:testInfo.outputPath("simulation-top.png"),animations:"disabled"});
+  const metrics=await page.evaluate(()=>{
+    const shell=document.querySelector(".mwj-layout > .app-shell")!;
+    const wrap=document.querySelector(".sim-wrap")!;
+    const texts=(selector:string)=>Array.from(document.querySelectorAll(selector),el=>(el.textContent??"").replace(/\s/g,""));
+    return {
+      viewport:[innerWidth,innerHeight],
+      contentHeight:Math.round(wrap.getBoundingClientRect().height),
+      scrollHeight:shell.scrollHeight, clientHeight:shell.clientHeight,
+      scrollDistance:Math.max(0,shell.scrollHeight-shell.clientHeight),
+      visibleBlocks:Array.from(wrap.children).filter(el=>el.getBoundingClientRect().height>0).length,
+      values:{hero:texts(".sim-hero-amount"),stress:texts(".sim-stress-values > div dd strong"),
+        capitalAndGain:texts(".summary-strip dd strong").slice(-2),chart:texts(".sim-chart-values strong"),
+        scenarios:texts(".scenario-chip-value")},
+    };
+  });
+  expect(metrics.viewport).toEqual([390,844]);
+  expect(metrics.values.hero).toHaveLength(1);
+  expect(metrics.values.stress).toHaveLength(3);
+  expect(metrics.values.capitalAndGain).toHaveLength(2);
+  expect(metrics.values.chart).toHaveLength(1);
+  expect(metrics.values.scenarios).toHaveLength(3);
+  writeFileSync(testInfo.outputPath("simulation-metrics.json"),JSON.stringify(metrics,null,2));
+  console.log("SIMULATION_COMPACT_METRICS "+JSON.stringify(metrics));
+  await page.locator(".mwj-layout > .app-shell").evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await page.screenshot({path:testInfo.outputPath("simulation-bottom.png"),animations:"disabled"});
+});

@@ -2,11 +2,6 @@ name: MU5 Local UI Isolation
 on:
   push:
     branches: [feature/simulation-compact]
-    paths:
-      - 'src/components/demo-v10/SimulationDemoShell.tsx'
-      - 'src/pages/Simulation.tsx'
-      - 'tests/mu4/**'
-      - '.github/workflows/mu5-local-ui.yml'
   pull_request:
     branches: [main]
     paths:

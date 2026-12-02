@@ -2,11 +2,6 @@ name: MU4 Local Read Only
 on:
   push:
     branches: [feature/simulation-compact]
-    paths:
-      - 'src/components/demo-v10/SimulationDemoShell.tsx'
-      - 'src/pages/Simulation.tsx'
-      - 'tests/mu4/**'
-      - '.github/workflows/mu4-local-reader.yml'
   pull_request:
     branches: [main]
     paths:

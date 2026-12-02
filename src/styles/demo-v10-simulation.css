@@ -1295,3 +1295,4 @@
 .sim-wrap .sim-stress-base strong{font-size:clamp(23px,6.6vw,30px);line-height:1.15;color:var(--text-primary)}
 .sim-wrap .sim-stress-detail>summary{font-size:12px;cursor:pointer;padding:7px 0}
 .sim-wrap .sim-stress-detail[open]>p{margin-top:4px}
+.sim-wrap .sim-disclosure>section.gl{border:0;box-shadow:none;border-radius:0}

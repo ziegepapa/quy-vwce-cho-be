@@ -21,8 +21,8 @@ function renderShell(locale: "vi" | "de", startingBalanceWarning = "", shownInte
     setMode: noop,
     planUnreachable: false,
     targetUnreachable,
-    headlineValue: mode === "B" ? 200 : mode === "C" ? (targetUnreachable ? 40 : 15) : 1000,
-    yearsForProject: mode === "C" && targetUnreachable ? 40 : 15,
+    headlineValue: stressTest && mode === "A" ? 99431 : mode === "B" ? 200 : mode === "C" ? (targetUnreachable ? 40 : 15) : 1000,
+    yearsForProject: stressTest ? 30 : mode === "C" && targetUnreachable ? 40 : 15,
     monthlyForProject: 200,
     headlineNote: locale === "de"
       ? "Schätzung · ohne deutsche Steuern · ohne Inflationsanpassung"
@@ -388,7 +388,8 @@ it("shows two independent ETF fees, allocation controls and missing quotes witho
 it("separates the two horizons and keeps secondary controls behind disclosures",()=>{
   const {container}=renderShell("vi","",0,false,false,"A",.02,false,undefined,{date:"2050-01-28",base:62848,down30:43993.6,down40:37708.8});
   const hero=screen.getByTestId("simulation-hero-amount");
-  expect(hero.closest("section")?.textContent).toContain("15 năm · 180 tháng");
+  expect(hero.closest("section")?.textContent).toContain("30 năm · 360 tháng");
+  expect(hero.textContent).toContain("99.431");
   const stress=screen.getByRole("region",{name:"Giảm mạnh trước khi dùng tiền"});
   expect(stress.textContent).toContain("2050-01-28 · 277 tháng");
   expect(stress.textContent).toContain("62.848");
