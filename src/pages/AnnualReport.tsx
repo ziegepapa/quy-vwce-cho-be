@@ -27,7 +27,9 @@ export default function AnnualReport() {
     const firstContribution=valid.filter(t=>data.cash?t.type==="cash_in":isSecurityBuy(t.type)).map(t=>t.date).sort()[0];
     const years=Array.from({length:currentYear-first+1},(_,i)=>currentYear-i);
     const build=(year:number,sinceInception=false)=>buildAnnualPortfolioReport({year,today,transactions:data.transactions,closes:data.closes,trackInAppCash:data.cash,sinceInception});
-    return {years,rows:years.map(year=>({year,report:build(year)})),total:build(currentYear,true),baseMonth:firstContribution?.slice(0,7)??""};
+    const cpiEnd=new Date(Date.UTC(Number(CPI_LATEST.slice(0,4)),Number(CPI_LATEST.slice(5)),0)).toISOString().slice(0,10);
+    const cpiReport=cpiEnd<today&&firstContribution&&firstContribution<=cpiEnd?buildAnnualPortfolioReport({year:Number(cpiEnd.slice(0,4)),today:cpiEnd,transactions:data.transactions,closes:data.closes,trackInAppCash:data.cash,sinceInception:true}):null;
+    return {years,rows:years.map(year=>({year,report:build(year)})),total:build(currentYear,true),baseMonth:firstContribution?.slice(0,7)??"",cpiReport};
   },[data,today,currentYear]);
   const title=de?"Jahresbericht":"Báo cáo năm (Jahresbericht)";
   const money=(v:number|null|undefined)=>v==null?"—":new Intl.NumberFormat(de?"de-DE":"vi-VN",{style:"currency",currency:"EUR"}).format(v);
@@ -37,6 +39,7 @@ export default function AnnualReport() {
   const year=result.years.includes(selected??0)?selected!:currentYear,report=result.rows.find(x=>x.year===year)!.report,total=result.total;
   const valuationMonth=report.through.slice(0,7);
   const real=purchasingPowerAt(report.closing,result.baseMonth,valuationMonth);
+  const latestReal=result.cpiReport&&valuationMonth>CPI_LATEST?purchasingPowerAt(result.cpiReport.closing,result.baseMonth,CPI_LATEST):null;
   const status=(q:AnnualPortfolioReport)=>q.status==="available"?(q.current?(de?"Vorläufig":"Tạm tính"):(de?"Historisch berechnet":"Tính từ dữ liệu lịch sử")):q.status==="missing_prices"?(de?"Historische Kurse fehlen":"Thiếu giá lịch sử"):q.status==="invalid_ledger"?(de?"Buchungen prüfen":"Cần kiểm tra giao dịch"):q.status==="unsupported_cash"?(de?"Geldflüsse nicht eindeutig":"Dòng tiền chưa rõ"):(de?"Keine Buchungen":"Chưa có giao dịch");
   const items:[string,string,string][]=[
     [de?"Anfangswert":"Đầu kỳ (Anfangswert)",money(report.opening),de?"Depotwert zu Beginn.":"Giá trị quỹ lúc bắt đầu kỳ."],
@@ -51,6 +54,7 @@ export default function AnnualReport() {
     [de?"Erfasste Steuern":"Thuế đã ghi (Steuern)",money(report.taxes),de?"Nur erfasste Steuern, keine Steuerberechnung.":"Chỉ khoản thuế đã nhập, không tính thuế Đức."],
     [de?"Inflationsbereinigt":"Sức mua thực (Inflationsbereinigt)",money(real),de?`Kaufkraft in EUR von ${result.baseMonth||"—"}; VPI ${valuationMonth} nötig.`:`Quy về sức mua tháng bắt đầu ${result.baseMonth||"—"}; cần CPI tháng ${valuationMonth}.`],
   ];
+  if(real===null&&latestReal!==null)items.push([de?"Letzte verfügbare Kaufkraft":"Sức mua tại mốc CPI gần nhất",money(latestReal),de?`Nur Depotwert zum ${result.cpiReport!.through}, nicht der heutige Wert.`:`Dùng giá trị quỹ tại ${result.cpiReport!.through}, không phải giá trị hôm nay.`]);
   const totalItems:[string,string,string][]=[
     [de?"Gesamtrendite · TWR":"Từ khi bắt đầu (Gesamtrendite · TWR)",pct(total.twrPct),de?"Kumuliert, nicht annualisiert.":"Tăng trưởng tích lũy, không quy năm."],
     [de?"Gesamtrendite · XIRR p.a.":"Từ khi bắt đầu (XIRR · quy năm)",pct(total.xirrPct),de?"Persönliche geldgewichtete Jahresrendite.":"Lợi suất cá nhân bình quân theo dòng tiền."],
