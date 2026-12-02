@@ -51,6 +51,33 @@ export function stripUnusedPdfGlobals(code) {
   return code;
 }
 
+// This is a private text-only adapter, not a PDF viewer. PDFPageProxy.render
+// is an external canvas API; the pinned upstream display/api.js uses
+// InternalRenderTask only in render() and inside that class itself.
+// Keep all document/worker, text extraction (including XFA), font, annotation,
+// cleanup and error handling paths intact. Never modify the worker bundle.
+export function stripUnusedPdfCanvasEntry(code) {
+  const tokens = [];
+  const ast = parse(code, { ecmaVersion: "latest", sourceType: "module", onToken: tokens });
+  const classes = ast.body.filter(n=>n.type==="ClassDeclaration");
+  const pages=classes.filter(n=>n.id?.name==="PDFPageProxy");
+  const tasks=classes.filter(n=>n.id?.name==="InternalRenderTask");
+  if(pages.length!==1||tasks.length!==1)throw new Error("PDF text-only guard: upstream class shape changed");
+  const methods=pages[0].body.body.filter(n=>n.type==="MethodDefinition"&&!n.static&&!n.computed&&n.key.name==="render");
+  if(methods.length!==1)throw new Error("PDF text-only guard: render entry changed");
+  const method=methods[0], task=tasks[0];
+  const inRange=(tok,node)=>tok.start>=node.start&&tok.end<=node.end;
+  const refs=tokens.filter(t=>t.type.label==="name"&&t.value==="InternalRenderTask");
+  if(!refs.some(t=>inRange(t,method))||refs.some(t=>!inRange(t,method)&&!inRange(t,task)))
+    throw new Error("PDF text-only guard: renderer has other callers");
+  if(!pages[0].body.body.some(n=>n.type==="MethodDefinition"&&n.key.name==="getTextContent")||
+     !pages[0].body.body.some(n=>n.type==="MethodDefinition"&&n.key.name==="cleanup"))
+    throw new Error("PDF text-only guard: text/cleanup API changed");
+  // Retain a fail-loud method if a future app feature unexpectedly calls it;
+  // no canvas API is exposed by readPdf.ts or used by the PWA.
+  return code.slice(0,method.start)+'render(){throw new Error("Canvas rendering is not part of the private text-only adapter");}'+code.slice(method.end);
+}
+
 export function pdfjsModuleOnly() {
   let transformed = false;
   return {
@@ -65,7 +92,7 @@ export function pdfjsModuleOnly() {
     transform(code, id) {
       if (!id.replaceAll("\\","/").endsWith("/node_modules/pdfjs-dist/build/pdf.mjs")) return;
       transformed = true;
-      return {code: stripUnusedPdfGlobals(code), map: null};
+      return {code: stripUnusedPdfCanvasEntry(stripUnusedPdfGlobals(code)), map: null};
     },
     buildEnd(error) {
       if (!error && !transformed) throw new Error("PDF module-only transform did not run");
