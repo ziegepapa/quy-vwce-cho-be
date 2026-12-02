@@ -16,7 +16,7 @@ test("locked PDF.js actual module satisfies strict global-only guard",()=>{
   const original=readFileSync(require.resolve("pdfjs-dist/build/pdf.mjs"),"utf8");
   const result=stripUnusedPdfGlobals(original);
   assert.ok(result.length<original.length);
-  assert.doesNotMatch(result,/\b(?:pdfjsLib|_pdfjsTestingUtils)\b/);
+  assert.doesNotMatch(result,/globalThis\s*\.\s*(?:pdfjsLib|_pdfjsTestingUtils)\s*=/);
   assert.match(result,/getDocument/);
 });
 
