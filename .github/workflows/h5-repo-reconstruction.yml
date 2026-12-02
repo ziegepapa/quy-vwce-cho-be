@@ -9,7 +9,7 @@ on:
       - 'docs/evidence/h5-repo-catalog-*.json'
       - '.github/workflows/h5-repo-reconstruction.yml'
   push:
-    branches: [main]
+    branches: [main, h5/production-recovery-reconcile]
     paths:
       - 'scripts/h5-repo-*'
       - 'scripts/family-slot-candidate.sql'

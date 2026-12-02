@@ -3,7 +3,7 @@ name: H4 H5 Evidence
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, h5/production-recovery-reconcile]
     paths:
       - "supabase/**"
       - "docs/LONG_TERM_READINESS.md"
@@ -26,6 +26,9 @@ on:
       - "scripts/h5-schema-inventory.sql"
       - "scripts/h5-compare-catalog.mjs"
       - "docs/evidence/h5-hosted-catalog-*.json"
+      - "scripts/h5-repo-*"
+      - "docs/evidence/h5-repo-catalog-*.json"
+      - ".github/workflows/h5-repo-reconstruction.yml"
       - ".github/workflows/h4-h5-evidence.yml"
   pull_request:
     paths:
@@ -51,6 +54,9 @@ on:
       - "scripts/h5-schema-inventory.sql"
       - "scripts/h5-compare-catalog.mjs"
       - "docs/evidence/h5-hosted-catalog-*.json"
+      - "scripts/h5-repo-*"
+      - "docs/evidence/h5-repo-catalog-*.json"
+      - ".github/workflows/h5-repo-reconstruction.yml"
       - ".github/workflows/h4-h5-evidence.yml"
 
 concurrency:
