@@ -1,5 +1,4 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { auditGuardianSnapshot } from "../_shared/silentGuardianAudit.mjs";
 
 // This endpoint is a manual, read-only checkpoint for the signed-in owner.
 // It intentionally has no Resend access, service-role credential or write operations.
@@ -29,24 +28,16 @@ Deno.serve(async (req: Request) => {
     if (typeof identity?.id !== "string" || !/^[a-f0-9-]{36}$/i.test(identity.id)) {
       return json({ ok: false, error: "Sign-in required" }, 401);
     }
-    const userId: string = identity.id;
-
-    async function load(domain: string) {
-      const query = new URLSearchParams({ select: "id,data,deleted_at", user_id: "eq." + userId, limit: "1000" });
-      const result = await fetch(url + "/rest/v1/" + domain + "?" + query, {
-        headers: { Authorization: auth, apikey: apiKey, Accept: "application/json" },
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!result.ok) throw new Error("Database read blocked: " + domain + ":" + result.status);
-      const rows = await result.json();
-      if (!Array.isArray(rows)) throw new Error("Unexpected data response");
-      return rows;
-    }
-
-    const [transactions, goals, app_settings] = await Promise.all([
-      load("transactions"), load("goals"), load("app_settings"),
-    ]);
-    const audit = auditGuardianSnapshot({ transactions, goals, app_settings });
+    const responseAudit = await fetch(url + "/rest/v1/rpc/guardian_manual_audit", {
+      method: "POST",
+      headers: { Authorization: auth, apikey: apiKey, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (responseAudit.status === 401 || responseAudit.status === 403) return json({ ok: false, error: "Guardian owner required" }, 403);
+    if (!responseAudit.ok) throw new Error("Read-only RPC unavailable");
+    const audit = await responseAudit.json();
+    if (!audit || !["pass_basic_checks","review","incomplete"].includes(audit.status) || !audit.checks || !Array.isArray(audit.limitations)) throw new Error("Invalid audit response");
     return json({
       ok: true, mode: "read_only", notificationsEnabled: false,
       checkedAt: new Date().toISOString(), ...audit,

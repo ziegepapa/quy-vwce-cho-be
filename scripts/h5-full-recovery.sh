@@ -27,6 +27,10 @@ node scripts/h5-full-seed.mjs
 [[ "$(sp -c "select count(*) from pg_namespace where nspname in ('ai_internal','guardian_internal')")" == 0 ]]
 { echo "SET h5.synthetic_recovery = 'local-only';"; cat scripts/h5-private-recovery-fixture.sql; } | sp >/dev/null
 echo "PASS: eight private operational tables seeded without provider dispatch"
+# Apply exact canonical non-dispatch audit block only in synthetic local source.
+node scripts/guardian-audit-candidate.mjs | sp >/dev/null
+sp < scripts/h5-guardian-parity.sql >/dev/null
+echo "PASS: canonical Guardian audit, manual owner check, worker claim and cap before backup"
 sp -c "select jsonb_build_object('version',current_setting('server_version'),'extensions',(select jsonb_agg(extname order by extname) from pg_extension))" > "$tmp/engine.json"
 # Use the source image's own pg_dump/pg_restore versions, with ownership, ACLs and data intact.
 docker exec "$src" pg_dumpall -U supabase_admin --globals-only > "$tmp/globals.sql"
@@ -130,6 +134,8 @@ done
 [[ "$(dp -c "select count(*) from pg_roles r cross join pg_proc p join pg_namespace n on n.oid=p.pronamespace where r.rolname in ('anon','authenticated') and n.nspname='public' and p.proname ~ '^(gemini_|guardian_worker_)' and has_function_privilege(r.rolname,p.oid,'EXECUTE')")" == 0 ]]
 [[ "$(dp -c "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname ~ '^(gemini_|guardian_worker_)' and has_function_privilege('service_role',p.oid,'EXECUTE')")" == 8 ]]
 echo "PASS: restored private schema and server RPC grants, identity sequence preserved"
+dp < scripts/h5-guardian-parity.sql >/dev/null
+echo "PASS: restored Guardian audit parity, owner denial, ticket replay and tombstone caps"
 # SQL role-level RLS tests on restored DB, using restored synthetic subject IDs.
 # H4 elsewhere uses real Auth + PostgREST; this does not claim restored HTTP-service verification.
 mapfile -t u < <(node -e 'for(const id of require(process.argv[1])) {if(!/^[0-9a-f-]{36}$/.test(id))process.exit(1);console.log(id)}' "$RUNNER_TEMP/h5-full-users.json")

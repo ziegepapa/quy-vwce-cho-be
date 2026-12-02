@@ -105,11 +105,11 @@ test("retired hosted source snapshots and repo email stub return 410 with no out
   }
 });
 
-test("health-check repo candidate uses shared audit without service role or provider dispatch", () => {
+test("health-check repo candidate delegates to single SQL audit without service role or provider dispatch", () => {
   const source = readFileSync("supabase/functions/silent-guardian-health-check/index.ts", "utf8");
-  assert.match(source, /import \{ auditGuardianSnapshot \} from "\.\.\/_shared\/silentGuardianAudit\.mjs"/);
-  assert.match(source, /auditGuardianSnapshot\(\{ transactions, goals, app_settings \}\)/);
-  assert.match(source, /limit: "1000"/);
+  assert.match(source, /\/rest\/v1\/rpc\/guardian_manual_audit/);
+  assert.match(source, /body: "\{\}"/);
+  assert.doesNotMatch(source, /auditGuardianSnapshot|\/rest\/v1\/.*domain|user_id:/);
   assert.match(source, /notificationsEnabled: false/);
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|guardian_worker_claim|api\.resend\.com/);
 });
