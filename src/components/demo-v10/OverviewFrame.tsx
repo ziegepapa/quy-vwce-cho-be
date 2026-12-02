@@ -155,10 +155,6 @@ function overviewCopy(locale: "vi" | "de") {
     rhythmMissingPrices: (count: number) => `Kurse für ${count} Wertpapier${count === 1 ? "" : "e"} fehlen`,
     rhythmStalePrices: (count: number) => `Kurse für ${count} Wertpapier${count === 1 ? "" : "e"} aktualisieren`,
     yearReview: "Jahresrückblick",
-    yearReviewExport: "Bericht exportieren",
-    yearReviewTransactions: "Buchungen",
-    yearReviewFees: "Gebühren",
-    reviewYear: "Prüfjahr",
   } : {
     pageLabel: "Tổng quan",
     contributedByYou: "Bạn đã góp",
@@ -205,10 +201,6 @@ function overviewCopy(locale: "vi" | "de") {
     rhythmMissingPrices: (count: number) => `Thiếu giá cho ${count} mã`,
     rhythmStalePrices: (count: number) => `Cần cập nhật giá cho ${count} mã`,
     yearReview: "Tổng kết năm",
-    yearReviewExport: "Xuất báo cáo",
-    yearReviewTransactions: "giao dịch",
-    yearReviewFees: "Phí",
-    reviewYear: "Năm",
   };
 }
 

@@ -104,11 +104,6 @@
 .ovb2-attention a,.ovb2-attention .ovb2-static {display:flex;align-items:center;justify-content:space-between;gap:10px;color:inherit;text-decoration:none}
 .ovb2-go {color:var(--primary-600);font-size:12.5px;font-weight:650;white-space:nowrap}
 .ovb2-foot {grid-area:foot;padding:4px 2px;align-self:start}
-.ovb2-foothead {display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:7px}
-.ovb2-title {color:var(--text-primary);font-size:13px;font-weight:720}
-.ovb2-foothead select {min-width:0;padding:5px 8px;color:var(--text-primary);font:inherit;font-size:12px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--r-control,10px)}
-.ovb2-export {padding:5px 0;color:var(--primary-600);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;background:transparent;border:0}
-.ovb2-foot .ovb2-muted {margin:0;color:var(--text-secondary);font-size:12px}
 
 /* Keep desktop balanced until cards would become cramped. */
 @media (max-width:1180px) and (min-width:1024px) {
@@ -349,7 +344,3 @@
   .ovb2-metric-menu {animation:none}
 }
 
-.ovb2-annual-rows {margin:10px 0;display:grid;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
-.ovb2-annual-rows div {display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.ovb2-annual-rows dt {color:var(--text-secondary)}
-.ovb2-annual-rows dd {margin:0;color:var(--text-primary);font-weight:650;text-align:right;white-space:nowrap}
