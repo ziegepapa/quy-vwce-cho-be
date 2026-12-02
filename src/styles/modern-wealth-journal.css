@@ -724,7 +724,6 @@
 .mwj-layout .sim-wrap .mode-tabs .mtab small{font-size:9px}
 .mwj-layout .sim-wrap .sim-headline{gap:4px;padding:9px 11px 7px;border-radius:18px;background:linear-gradient(135deg,var(--surface-raised),var(--primary-050))}
 .mwj-layout .sim-wrap .sim-headline .sim-mode-badge{margin:0;font-weight:800}
-.mwj-layout .sim-headline.mwj-sim-projection-first .sim-hero-amount{display:none}
 .mwj-layout .sim-wrap .sim-headline .sh-sub{margin:0;font-size:13px;font-weight:780;color:var(--text-primary)}
 .mwj-layout .sim-wrap .sim-headline .sh-note{margin:0;font-size:10px}
 .mwj-layout .sim-wrap .sim-assumptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0;padding:6px 0}
@@ -734,9 +733,6 @@
 .mwj-layout .sim-wrap .sim-parameters-trigger{min-height:35px}
 .mwj-layout .sim-wrap .sim-chart-card{margin:0;padding:8px 10px 5px;border-radius:18px;background:var(--mwj-card);border:1px solid var(--border-subtle);box-shadow:var(--shadow-raised)}
 .mwj-layout .sim-chart-card .sim-chart-svg{height:154px;min-height:0;max-width:100%}
-.mwj-layout .sim-headline.mwj-sim-projection-first .sim-hero-actions{position:absolute;top:10px;right:10px;margin:0}
-.mwj-layout .mwj-sim-float-button{width:38px;min-width:38px;min-height:38px;padding:4px}
-.mwj-layout .sim-headline.mwj-sim-projection-first .sim-mode-badge{display:none}
 .mwj-layout .sim-results>h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .mwj-layout .sim-results{margin:0}
 .mwj-layout .sim-results .summary-strip{gap:6px}

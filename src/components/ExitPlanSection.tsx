@@ -223,7 +223,7 @@ export default function ExitPlanSection({ goals, locale, actualBalance, actualMo
     </div>
     <a className="exit-plan-link" href="#/simulation" onClick={(event) => {
       const chart = document.getElementById("simulation-growth-chart");
-      if (chart) { event.preventDefault(); chart.scrollIntoView({ behavior: "smooth" }); }
+      if (chart) { event.preventDefault(); const details = chart.closest("details"); if (details) details.open = true; chart.scrollIntoView({ behavior: "smooth" }); }
     }}>{t.look}</a>
     <p className="exit-plan-disclaimer">{t.disclaimer}</p>
   </section>;

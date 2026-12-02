@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import type { VallHealthSnapshot } from "../src/lib/vallHealthSnapshot";
 const vallSnapshot = JSON.parse(readFileSync(new URL("../src/data/vall-health.json", import.meta.url), "utf8")) as VallHealthSnapshot;
 import type { Goal, Quote, Transaction } from "../src/lib/types";
@@ -10,7 +10,7 @@ const routes = {
   annualReport: ["/annual-report", ".ar-page .ar-controls"],
   transactions: ["/transactions", ".tx-ledger-workspace"],
   settings: ["/settings", ".set2"],
-  simulation: ["/simulation", ".sim-chart-card"],
+  simulation: ["/simulation", ".sim-primary-result"],
   timeline: ["/timeline", ".ct-head"],
   goals: ["/goals", ".goals-hero"],
   notfallmappe: ["/notfallmappe", ".nfm"],
@@ -240,6 +240,8 @@ for (const theme of themes) {
       }
       let currentPlanMonthly = "";
       if (name === "simulation") {
+        await page.getByTestId("simulation-etf-details").locator("summary").first().click();
+        await page.getByTestId("simulation-projection-details").locator("summary").first().click();
         const allocation = page.getByTestId("simulation-etf-allocation");
         await expect(allocation).toBeVisible();
         currentPlanMonthly=await allocation.locator("#sim-quick-monthly").inputValue();
@@ -269,7 +271,7 @@ for (const theme of themes) {
         await expect(page.locator(".summary-strip")).toContainText(rounded(projected - 120 * 12 * 30));
         await expect(page.locator(".sim-assumptions")).toContainText(/Phí góp mới\s*0,14\s*%/);
         await expect(page.locator(".sim-assumptions")).toContainText(/Lợi suất \/ năm\s*5\s*%/);
-        await expect(page.locator(".sim-chart-card + .sim-results")).toBeVisible();
+        await expect(page.locator(".sim-primary-result .sim-results")).toBeVisible();
         const chart = page.getByTestId("simulation-growth-chart");
         await expect(chart.locator(".sim-chart-values strong")).toContainText(rounded(projected));
         await expect(chart.locator("svg")).toBeVisible();
@@ -302,6 +304,7 @@ for (const theme of themes) {
       }
       await page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: "disabled" });
       if (name === "simulation") {
+        await page.getByTestId("simulation-exit-details").locator("summary").first().click();
         const plan = page.getByTestId("simulation-exit-plan");
         await expect(plan).toBeVisible();
         // The fixture's Goal is present, but MUST NOT be selected automatically.
@@ -324,6 +327,7 @@ for (const theme of themes) {
         await assertFits(page);
         await page.locator(".exit-plan-table").evaluate((element) => element.scrollIntoView({ block: "center" }));
         await page.screenshot({ path: testInfo.outputPath("simulation-exit-plan-schedule.png"), animations: "disabled" });
+        await page.getByTestId("simulation-ai-details").locator("summary").first().click();
         const ai = page.getByTestId("gemini-vault-explainer");
         await expect(ai).toBeVisible();
         await expect(ai).toContainText("Từ Vault · không trừ lượt");
@@ -579,9 +583,12 @@ test(`German reference screenshots · 390x844 · ${germanTheme}`, async ({ page 
     }
     if (name === "simulation") {
       // Same zero-start 120 €/month, 5 %, 30 years, TER fixture as the approved mockup.
+      await page.getByTestId("simulation-etf-details").locator("summary").first().click();
+      await page.getByTestId("simulation-projection-details").locator("summary").first().click();
       await page.getByRole("button", { name: /Beispiel ab 0 € laden/ }).click();
       await page.getByTestId("simulation-etf-allocation").getByRole("button",{name:"VWCE",exact:true}).click();
       await expect(page.locator(".sim-chart-values strong")).toContainText(/95\.277/);
+      await page.getByTestId("simulation-exit-details").locator("summary").first().click();
       const plan = page.getByTestId("simulation-exit-plan");
       await expect(plan).toContainText("Stellen Sie sich Ihr Depot wie ein Sparschwein vor:");
       await expect(plan.locator(".exit-plan-steps > li")).toHaveCount(3);
@@ -596,6 +603,7 @@ test(`German reference screenshots · 390x844 · ${germanTheme}`, async ({ page 
       await assertFits(page);
       await plan.locator(".exit-plan-table").scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath("simulation-exit-plan-de-schedule.png"), animations: "disabled" });
+      await page.getByTestId("simulation-ai-details").locator("summary").first().click();
       const ai = page.getByTestId("gemini-vault-explainer");
       await expect(ai).toBeVisible();
       await expect(ai).toContainText("Vault · ohne KI-Limit");

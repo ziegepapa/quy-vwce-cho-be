@@ -1269,3 +1269,29 @@
 .sim-etf-quick-rates button {font-variant-numeric:tabular-nums;}
 
 .sim-stress-card{padding:16px;border-radius:20px;display:grid;gap:8px;min-width:0}.sim-stress-card h2{margin:0;font-size:17px}.sim-stress-card p{margin:0;font-size:13px;line-height:1.55;color:var(--text-secondary)}.sim-stress-values{display:grid;gap:8px;margin:0}.sim-stress-values div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--border-subtle);padding-top:8px}.sim-stress-values dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+
+/* Compact result-first Simulation. Secondary sections stay mounted and are
+   available through native disclosures, with all original controls intact. */
+.sim-wrap .sim-primary-result {padding:12px;gap:6px;border-radius:18px}
+.sim-wrap .sim-primary-result .sim-mode-badge{display:flex;width:fit-content;min-height:0;margin:0 0 6px;padding:4px 8px;border-radius:8px}
+.sim-wrap .sim-primary-result .sim-hero-amount{display:block}
+.sim-wrap .sim-primary-result .sh-sub{margin:5px 0 0}
+.sim-wrap .sim-primary-result .sim-results{padding:0;border:0;background:none;box-shadow:none}
+.sim-wrap .sim-primary-result .sim-results>h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.sim-wrap .sim-primary-result .sim-summary-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sim-wrap .sim-primary-result .sim-hero-actions{margin-top:5px}
+.sim-wrap .sim-primary-result .sim-parameters-trigger{min-height:44px;padding:6px 10px}
+.sim-wrap .sim-disclosure{padding:0;display:block;overflow:hidden}
+.sim-wrap .sim-disclosure>summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-height:48px;padding:11px 14px;cursor:pointer;font-size:14px;font-weight:750;list-style:none;color:var(--text-primary)}
+.sim-wrap .sim-disclosure>summary::-webkit-details-marker{display:none}
+.sim-wrap .sim-disclosure>summary::after{content:"＋";margin-left:auto;color:var(--primary-600)}
+.sim-wrap .sim-disclosure[open]>summary::after{content:"−"}
+.sim-wrap .sim-disclosure>summary small{font-size:11px;font-weight:600;color:var(--text-secondary)}
+.sim-wrap .sim-disclosure[open]>summary{border-bottom:1px solid var(--border-subtle)}
+.sim-wrap .sim-disclosure-body{padding:10px;display:grid;gap:10px}
+.sim-wrap .sim-stress-card{padding:12px;gap:6px}
+.sim-wrap .sim-stress-horizon{font-weight:700;color:var(--text-primary)}
+.sim-wrap .sim-stress-base{border-top:0;padding:4px 0}
+.sim-wrap .sim-stress-base strong{font-size:clamp(23px,6.6vw,30px);line-height:1.15;color:var(--text-primary)}
+.sim-wrap .sim-stress-detail>summary{font-size:12px;cursor:pointer;padding:7px 0}
+.sim-wrap .sim-stress-detail[open]>p{margin-top:4px}

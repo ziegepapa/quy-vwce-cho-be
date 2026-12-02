@@ -14,7 +14,7 @@ const simulationPageSource = readFileSync("src/pages/Simulation.tsx", "utf8");
 
 const noop = vi.fn();
 
-function renderShell(locale: "vi" | "de", startingBalanceWarning = "", shownInterest = 0, targetUnreachable = false, planChanged = false, mode: "A" | "B" | "C" = "A", band = 0, showInflation = false, etfAllocation?: SimulationDemoShellProps["etfAllocation"]) {
+function renderShell(locale: "vi" | "de", startingBalanceWarning = "", shownInterest = 0, targetUnreachable = false, planChanged = false, mode: "A" | "B" | "C" = "A", band = 0, showInflation = false, etfAllocation?: SimulationDemoShellProps["etfAllocation"], stressTest?: SimulationDemoShellProps["stressTest"]) {
   const props: SimulationDemoShellProps = {
     locale,
     mode,
@@ -57,6 +57,8 @@ function renderShell(locale: "vi" | "de", startingBalanceWarning = "", shownInte
     readOnly: false,
     goals: [],
     geminiFacts: { portfolioValue:null, contributed:null, monthly:null, yearRecorded:null, yearPlanned:null, year:2026, goalAmount:null, goalYear:null, goalMode:null, simulationYear:null, cautious:null, base:null, optimistic:null },
+    stressTest,
+    stressMonths: stressTest ? 277 : null,
     exitPlanActualBalance: null,
     exitPlanActualMonthly: null,
     applyYearsFromGoal: noop,
@@ -157,6 +159,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
 
   it("compares three nominal scenarios and labels them as assumptions, not forecasts", () => {
     renderShell("vi");
+    fireEvent.click(screen.getByTestId("simulation-projection-details").querySelector("summary")!);
     expect(screen.getByRole("heading", { name: "So sánh kịch bản" })).toBeTruthy();
     expect(screen.getByText("Thận trọng")).toBeTruthy();
     expect(screen.getAllByText("Cơ sở")).toHaveLength(2);
@@ -167,6 +170,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     expect(screen.getByText(/không phải xác suất hay dự báo/i)).toBeTruthy();
     cleanup();
     renderShell("de");
+    fireEvent.click(screen.getByTestId("simulation-projection-details").querySelector("summary")!);
     expect(screen.getByRole("heading", { name: "Szenariovergleich" })).toBeTruthy();
     expect(document.querySelectorAll(".scenario-chip")).toHaveLength(3);
     expect(document.querySelectorAll(".scenario-card")).toHaveLength(0);
@@ -262,6 +266,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     expect(screen.getByRole("button", { name: /Góp → Nhận/ }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".sim-year-disclosure")?.hasAttribute("open")).toBe(false);
     fireEvent.click(container.querySelector(".sim-sheet-close")!);
+    fireEvent.click(screen.getByTestId("simulation-projection-details").querySelector("summary")!);
     fireEvent.click(screen.getByText("Bảng mô phỏng theo năm"));
     expect(screen.getByRole("table", { name: "Bảng mô phỏng theo năm" })).toBeTruthy();
     expect(document.querySelectorAll(".scenario-chip")).toHaveLength(3);
@@ -281,6 +286,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     expect(screen.getByRole("button", { name: /Einzahlen → Ergebnis/ }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".sim-year-disclosure")?.hasAttribute("open")).toBe(false);
     fireEvent.click(container.querySelector(".sim-sheet-close")!);
+    fireEvent.click(screen.getByTestId("simulation-projection-details").querySelector("summary")!);
     fireEvent.click(screen.getByText("Jährliche Projektion"));
     expect(screen.getByRole("table", { name: "Jährliche Projektion" })).toBeTruthy();
     expect(document.querySelectorAll(".scenario-chip")).toHaveLength(3);
@@ -349,7 +355,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     renderShell("vi");
     expect(screen.queryByRole("button", { name: "Lưu vào kế hoạch" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Điều chỉnh giả định" }));
-    const details = document.querySelector("details.gl:not(.sim-year-disclosure)") as HTMLDetailsElement | null;
+    const details = document.querySelector(".sim-sheet-panel details.gl") as HTMLDetailsElement | null;
     expect(details?.open).toBe(false);
     expect(screen.queryByRole("button", { name: "Lưu vào kế hoạch" })).toBeNull();
 
@@ -370,10 +376,24 @@ describe("SimulationDemoShell financial-policy containment", () => {
 it("shows two independent ETF fees, allocation controls and missing quotes without inventing values",()=>{
   const setVallShare=vi.fn();const reset=vi.fn();
   renderShell("vi","",0,false,false,"A",.02,false,{vallShare:1,setVallShare,reset,suggested:true,fees:{vwce:.0014,vall:.0007,vallAsOf:"2026-10-31",fallback:false},sleeves:[{id:"VWCE",initialBalance:350,contributionShare:0,ter:.0014},{id:"VALL",initialBalance:0,contributionShare:1,ter:.0007}],missingFunds:["VALL"],overridden:false,ter:.0007});
+  fireEvent.click(screen.getByTestId("simulation-etf-details").querySelector("summary")!);
   expect(screen.getByTestId("simulation-etf-allocation").textContent).toContain("Thiếu giá");
   expect(screen.getByText("Phí góp mới").nextElementSibling?.textContent).toContain("0,07");
   expect(screen.getByLabelText("Tổng góp mỗi tháng (€)")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"50 / 50"}));expect(setVallShare).toHaveBeenCalledWith(.5);
   fireEvent.click(screen.getByRole("button",{name:"Theo sổ thực"}));expect(reset).toHaveBeenCalled();
   expect(screen.getByText("Vốn mô phỏng",{selector:"dt"})).toBeTruthy();
+});
+
+it("separates the two horizons and keeps secondary controls behind disclosures",()=>{
+  const {container}=renderShell("vi","",0,false,false,"A",.02,false,undefined,{date:"2050-01-28",base:62848,down30:43993.6,down40:37708.8});
+  const hero=screen.getByTestId("simulation-hero-amount");
+  expect(hero.closest("section")?.textContent).toContain("15 năm · 180 tháng");
+  const stress=screen.getByRole("region",{name:"Giảm mạnh trước khi dùng tiền"});
+  expect(stress.textContent).toContain("2050-01-28 · 277 tháng");
+  expect(stress.textContent).toContain("62.848");
+  expect(stress.textContent).toContain("43.994");
+  expect(stress.textContent).toContain("37.709");
+  expect(container.querySelectorAll(".summary-strip dt")).toHaveLength(2);
+  expect([...container.querySelectorAll(".sim-disclosure")].every(el=>!el.hasAttribute("open"))).toBe(true);
 });

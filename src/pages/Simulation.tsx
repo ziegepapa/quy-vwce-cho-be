@@ -533,6 +533,7 @@ export default function Simulation({shared}:{shared?:Pick<SharedSnapshot,"settin
       goals={goals}
       geminiFacts={geminiFacts}
       stressTest={stressTest}
+      stressMonths={stressMonths}
       exitPlanActualBalance={startValue.valuationStatus === "fresh" ? realBalance : null}
       exitPlanActualMonthly={configuredMonthlyAt(settings,new Date())}
       applyYearsFromGoal={applyYearsFromGoal}
