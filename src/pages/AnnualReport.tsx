@@ -9,7 +9,11 @@ import { CPI_SOURCE, CPI_AS_OF, CPI_LATEST, purchasingPowerAt } from "../data/ge
 import "../styles/annual-report.css";
 
 type ReportCopy = {metrics:[string,string][]; inflation:string;inflationNote:string;latest:string;latestNote:string;s0:string;s1:string;s2:string;s3:string;s4:string;s5:string;s6:string;s7:string;s8:string;s9:string;s10:string;s11:string;s12:string;s13:string;s14:string;s15:string;s16:string;s17:string};
+let exportModule:ReturnType<typeof loadExporter>|undefined;
+const loadExporter=()=>import(/* @vite-ignore */ import.meta.env.BASE_URL+"data/annual-report-export.js");
+const exporter=()=>exportModule??=(loadExporter().catch((e:unknown)=>{exportModule=undefined;throw e;}));
 async function loadReportCopy(locale:"de"|"vi"):Promise<ReportCopy>{
+  void exporter().catch(()=>undefined);
   const res=await fetch(import.meta.env.BASE_URL+"data/annual-report-copy.json",{cache:"no-cache"});
   if(!res.ok)throw Error("report copy unavailable");
   const c=(await res.json())?.[locale];
@@ -75,15 +79,14 @@ export default function AnnualReport() {
   ];
   const dates=`${c.s6}: ${report.openingPriceDates.join(", ")||"—"} / ${report.closingPriceDates.join(", ")||"—"}`;
   const cpiLine=`Destatis · VPI/CPI Deutschland (2020=100) · ${CPI_LATEST} · ${CPI_AS_OF}`;
-  function download(){
-    const lines=[title+" "+year,report.from+" – "+report.through,status(report),dates,...items.map(x=>x.join(" | ")),...totalItems.map(x=>x.join(" | ")),cpiLine,CPI_SOURCE,"",c.s7,...result!.rows.map(({year,report:q})=>[year,status(q),money(q.contributed),money(q.gain),pct(q.twrPct),pct(q.xirrPct)].join(" | "))];
-    const url=URL.createObjectURL(new Blob([lines.join("\n")+"\n"],{type:"text/plain;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download=`vwce-annual-report-${year}.txt`;a.click();URL.revokeObjectURL(url);
+  async function download(pdf=true){
+    const lines=[title+" "+year,report.from+" – "+report.through,status(report),dates,...items.map(x=>x.join(" | ")),c.s13,total.from+" – "+total.through+" · "+status(total),...totalItems.map(x=>x.join(" | ")),cpiLine,CPI_SOURCE,c.s12,"",c.s14,c.s7,...result!.rows.map(({year,report:q})=>[year,status(q),money(q.contributed),money(q.gain),pct(q.twrPct),pct(q.xirrPct)].join(" | "))];
+    try { await (await exporter()).saveReport(lines,`vwce-annual-report-${year}`,pdf); } catch { window.alert(de?"Export fehlgeschlagen":"Không xuất được báo cáo"); }
   }
   const metrics=(rows:typeof items)=><dl className="ar-metrics">{rows.map(([label,value,note])=><div key={label}><dt>{label}</dt><dd>{value}</dd><p>{note}</p></div>)}</dl>;
   return <section className="ar-page" aria-label={title}>
     <Link to="/">{c.s8}</Link><header><h1>{title}</h1><p>{c.s9}</p></header>
-    <div className="ar-controls"><label>{c.s10} <select value={year} onChange={e=>setSelected(Number(e.target.value))}>{result.years.map(y=><option key={y}>{y}</option>)}</select></label><button onClick={download}>{c.s11}</button></div>
+    <div className="ar-controls"><label>{c.s10} <select value={year} onChange={e=>setSelected(Number(e.target.value))}>{result.years.map(y=><option key={y}>{y}</option>)}</select></label><button onClick={()=>void download()}>{c.s11} PDF</button><button onClick={()=>void download(false)}>TXT</button></div>
     <section className="ar-card"><h2>{year} · {status(report)}</h2><p>{report.from} – {report.through}</p><p>{dates}</p>{metrics(items)}<p><a href={CPI_SOURCE} target="_blank" rel="noreferrer">{cpiLine}</a>. {c.s12}</p></section>
     <section className="ar-card"><h2>{c.s13}</h2><p>{total.from} – {total.through} · {status(total)}</p>{metrics(totalItems)}</section>
     <section className="ar-card"><h2>{c.s14}</h2><div className="ar-table" tabIndex={0}><table><thead><tr>{[c.s15,c.s16,c.s17,"TWR","XIRR p.a."].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{result.rows.map(({year:y,report:q})=><tr key={y}><th scope="row"><button onClick={()=>setSelected(y)}>{y}</button><small>{status(q)}</small></th><td>{money(q.contributed)}</td><td>{money(q.gain)}</td><td>{pct(q.twrPct)}</td><td>{pct(q.xirrPct)}</td></tr>)}</tbody></table></div></section>

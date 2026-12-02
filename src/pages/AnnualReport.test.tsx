@@ -16,7 +16,7 @@ it("moves export and the real report into a separate German screen",async()=>{
   vi.setSystemTime(new Date("2026-10-31T12:00:00Z")); localStorage.setItem(LOCALE_KEY,"de");
   db.getSettings.mockResolvedValue(defaultSettings());db.listTransactions.mockResolvedValue([{id:"a",date:"2026-08-03",type:"buy_vwce",amount:100,quantity:1,notes:"",createdAt:"2026-08-03",updatedAt:"2026-08-03"}]);
   render(createElement(MemoryRouter,null,createElement(LocaleProvider,null,createElement(AnnualReport))));
-  await waitFor(()=>expect(screen.getByRole("button",{name:"Bericht exportieren"})).toBeTruthy());
+  await waitFor(()=>expect(screen.getByRole("button",{name:"Bericht exportieren PDF"})).toBeTruthy());
   expect(screen.getByRole("heading",{name:/^Jahresbericht$/})).toBeTruthy();
   expect(screen.getByText("Zeitraumrendite · TWR")).toBeTruthy();expect(screen.getByText("XIRR · annualisiert")).toBeTruthy();
   expect(screen.getByText("Inflationsbereinigt")).toBeTruthy();expect(screen.getByRole("heading",{name:"Jahresvergleich"})).toBeTruthy();
