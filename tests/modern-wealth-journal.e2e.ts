@@ -254,6 +254,17 @@ for (const theme of themes) {
         const projected = annualContributions * (annualFactor ** 30 - 1) / (annualFactor - 1);
         const rounded = (value: number) => Math.round(value).toLocaleString("vi-VN");
         await expect(page.getByTestId("simulation-hero-amount")).toContainText(rounded(projected));
+        const stress = page.getByRole("region", {name:"Giảm mạnh trước khi dùng tiền"});
+        const stressRows = stress.locator(".sim-stress-values > div");
+        await expect(stressRows).toHaveCount(3);
+        await expect(stressRows.nth(0)).toContainText("Không giảm");
+        await expect(stressRows.nth(0).locator("strong")).toContainText(rounded(projected));
+        await expect(stressRows.nth(1).locator("strong")).toContainText(rounded(projected*.7));
+        await expect(stressRows.nth(1).locator("p")).toContainText("Mất "+rounded(projected*.3));
+        await expect(stressRows.nth(2).locator("strong")).toContainText(rounded(projected*.6));
+        await expect(stressRows.nth(2).locator("p")).toContainText("Mất "+rounded(projected*.4));
+        await expect(stress).toContainText("không đảm bảo lợi nhuận");
+
         await expect(page.locator(".summary-strip")).toContainText(rounded(120 * 12 * 30));
         await expect(page.locator(".summary-strip")).toContainText(rounded(projected - 120 * 12 * 30));
         await expect(page.locator(".sim-assumptions")).toContainText(/Phí góp mới\s*0,14\s*%/);
@@ -282,6 +293,12 @@ for (const theme of themes) {
         await allocation.getByRole("button",{name:"Theo sổ thực"}).click();
         await allocation.getByRole("button",{name:"120 €",exact:true}).click();
         await assertFits(page);
+        await expect(stressRows).toHaveCount(3);
+        await expect(stressRows.nth(1).locator("p")).toContainText("Mất");
+        await expect(stressRows.nth(2).locator("p")).toContainText("Mất");
+        await stress.screenshot({path:testInfo.outputPath("simulation-stress.png"),animations:"disabled"});
+        await page.locator(".sim-screen").evaluate(el=>el.scrollIntoView({block:"start"}));
+
       }
       await page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: "disabled" });
       if (name === "simulation") {
