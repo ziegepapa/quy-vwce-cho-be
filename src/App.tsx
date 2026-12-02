@@ -27,6 +27,7 @@ import { recordLocalDiagnostic } from "./components/localDiagnostics";
 const LocalSharingGate = (import.meta.env.VITE_MU3_LOCAL_REHEARSAL === "true" && import.meta.env.VITE_SUPABASE_URL === "http://127.0.0.1:54321" || (import.meta.env.VITE_FAMILY_RELEASE_ENABLED === "true" && import.meta.env.VITE_SUPABASE_URL === "https://gylultvdyakhgjtyatbz.supabase.co"))
   ? lazy(() => import("./components/LocalSharingGate")) : null;
 const Overview = lazy(() => import("./pages/Overview"));
+const AnnualReport = lazy(() => import("./pages/AnnualReport"));
 const Transactions = lazy(() => import("./pages/Transactions"));
 const Goals = lazy(() => import("./pages/Goals"));
 const Simulation = lazy(() => import("./pages/SimulationRoute"));
@@ -192,7 +193,7 @@ function OwnerApp() {
   // remaining destinations live behind "Mehr". The desktop sidebar keeps
   // primaryNav unchanged.
   const [moreOpen, setMoreOpen] = useState(false);
-  const secondaryRoutes = ["/simulation", "/goals", "/notfallmappe", "/settings", "/handoff", "/lot-evidence"];
+  const secondaryRoutes = ["/simulation", "/goals", "/notfallmappe", "/settings", "/handoff", "/lot-evidence", "/annual-report"];
   const dockItems = useMemo(() => [
     { to: "/", label: t("overviewTab"), icon: <IconHome /> },
     { to: "/transactions", label: t("transactions"), icon: <IconTx /> },
@@ -493,6 +494,7 @@ function OwnerApp() {
 
       <NavActionsProvider api={navActionsApi}><main className={`premium-screen premium-screen-${screenName}`}><RecoveryReadOnlyProvider readOnly={recoveryActive}><Suspense fallback={<RouteLoading label={text.loading} />}><Routes>
         <Route path="/" element={<Overview key={quoteRefreshVersion} />} />
+        <Route path="/annual-report" element={<AnnualReport key={quoteRefreshVersion} />} />
         <Route path="/transactions" element={<Transactions />} />
         <Route path="/goals" element={<Goals />} />
         <Route path="/simulation" element={<Simulation />} />

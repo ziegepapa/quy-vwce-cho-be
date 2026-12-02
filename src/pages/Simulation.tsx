@@ -26,6 +26,7 @@ import SimulationDemoShell from "../components/demo-v10/SimulationDemoShell";
 import { configuredMonthlyAt } from "../lib/configuredMonthly";
 import { isValidAsOfDate } from "../lib/instrument";
 import { buildGeminiVaultFacts } from "../lib/geminiVaultFacts";
+import { monthsBeforeUse, stressPortfolio } from "../lib/simulation/stressPortfolio";
 import "../styles/demo-v10-simulation.css";
 import "../styles/clean-shared.css";
 
@@ -480,6 +481,11 @@ export default function Simulation() {
     },
   });
 
+  const useDate = settings?.planTarget?.targetUseDate;
+  const todayBerlin = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const stressMonths = useDate ? monthsBeforeUse(todayBerlin,useDate) : yearsForProject*12;
+  const stressTest = !planUnreachable && !targetUnreachable && stressMonths!==null && (balanceOverride.trim() || startValue.valuationStatus !== "missing") ? stressPortfolio(projectEnd({...baseCommon, years:Math.floor(stressMonths/12), months:stressMonths, monthlyContribution:monthlyForProject, annualReturn:baseRate}),useDate??String(nowY+yearsForProject)) : null;
+
   return (
     <SimulationDemoShell
       locale={locale}
@@ -519,6 +525,7 @@ export default function Simulation() {
       readOnly={readOnly}
       goals={goals}
       geminiFacts={geminiFacts}
+      stressTest={stressTest}
       exitPlanActualBalance={startValue.valuationStatus === "fresh" ? realBalance : null}
       exitPlanActualMonthly={configuredMonthlyAt(settings,new Date())}
       applyYearsFromGoal={applyYearsFromGoal}

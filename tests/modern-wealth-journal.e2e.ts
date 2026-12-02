@@ -7,6 +7,7 @@ import type { Goal, Quote, Transaction } from "../src/lib/types";
 const viewport = { width: 390, height: 844 };
 const routes = {
   overview: ["/", ".ovb2"],
+  annualReport: ["/annual-report", ".ar-page .ar-controls"],
   transactions: ["/transactions", ".tx-ledger-workspace"],
   settings: ["/settings", ".set2"],
   simulation: ["/simulation", ".sim-chart-card"],
@@ -175,6 +176,12 @@ for (const theme of themes) {
         await expect(chart.locator('[data-month="2026-11"]')).toHaveCount(1);
         await expect(chart.locator('[data-series="portfolio-value"]')).toHaveAttribute("d", /^M[0-9.,]+ L[0-9.,]+$/);
         await expect(page.getByText(/Khoảng trống trên đường giá trị/)).toBeVisible();
+      }
+      if (name === "annualReport") {
+        await expect(page.getByRole("heading",{name:"Báo cáo năm (Jahresbericht)"})).toBeVisible();
+        await expect(page.getByText("Hiệu suất kỳ (Jahresrendite · TWR)",{exact:true})).toBeVisible();
+        await expect(page.getByText("Hiệu suất cá nhân (XIRR · quy năm)",{exact:true})).toBeVisible();
+        await expect(page.getByRole("button",{name:"Xuất báo cáo"})).toBeVisible();
       }
       if (name === "transactions") {
         await expect(page.locator(".tx-ledger-month-group")).toHaveCount(4);

@@ -9,41 +9,11 @@ import OverviewFrame, { type AllocationSlice, type UpdateItem } from "../compone
 import { useLocale } from "../lib/locale";
 import { findTransactionQualityIssues } from "./transactionQualityInbox";
 import { buildPortfolioHeartbeat } from "./portfolioHeartbeat";
-import { buildPlanVsReality } from "./planVsReality";
-import { buildYearInReview, yearInReviewYears } from "./yearInReview";
 
 import { buildPortfolioDataHealth } from "./portfolioDataHealth";
 import { buildDailyBriefing, type BriefingPricePoint, type DailyBriefing } from "./dailyBriefing";
 import { buildValueHistory } from "../lib/valueHistory";
-
-function priceHistoryUrl(isin: string): string {
-  const baseUrl = import.meta.env.BASE_URL as string | undefined;
-  const base = baseUrl && baseUrl.endsWith("/") ? baseUrl : `${baseUrl || "/"}/`;
-  return `${base}data/price-history/${isin}.json`;
-}
-
-function readPriceHistory(payload: unknown, isin: string): BriefingPricePoint[] {
-  if (!payload || typeof payload !== "object") return [];
-  const series = payload as { isin?: unknown; currency?: unknown; points?: unknown };
-  if (series.isin !== isin || series.currency !== "EUR") return [];
-  const raw = series.points;
-  if (!Array.isArray(raw)) return [];
-  const valid = raw
-    .filter(
-      (row): row is { date: string; price: number } =>
-        !!row &&
-        typeof row === "object" &&
-        typeof (row as { date?: unknown }).date === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test((row as { date: string }).date) &&
-        Number.isFinite((row as { price?: unknown }).price) &&
-        (row as { price: number }).price > 0,
-    )
-    .map((row) => ({ date: row.date, price: row.price as number }))
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const byDate = new Map<string, BriefingPricePoint>();
-  for (const point of valid) byDate.set(point.date, point);
-  return [...byDate.values()];
-}
+import { loadPriceHistories } from "./portfolioPriceHistory";
 
 /** Latest known close versus the previous close; display-only, never affects assets. */
 function dailyMoveFromHistory(
@@ -137,14 +107,6 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
   const [quotes, setQuotes] = useState<Awaited<ReturnType<typeof listQuotes>>>([]);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [priceHistories, setPriceHistories] = useState<Map<string, BriefingPricePoint[]>>(new Map());
-  const [yearReviewYear, setYearReviewYear] = useState<number | null>(null);
-  const [reportModule, setReportModule] = useState<typeof import("./annualPortfolioReport") | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void import("./annualPortfolioReport").then(module => { if (alive) setReportModule(module); }).catch(() => undefined);
-    return () => { alive = false; };
-  }, [refreshKey, loadAttempt]);
-
   useEffect(() => {
     let alive = true;
     setLoading(true);
@@ -172,18 +134,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
   // This stays best-effort and never blocks the overview or changes the total.
   useEffect(() => {
     let alive = true;
-    const historyIsins = [VWCE_ISIN, VALL_ISIN] as const;
-    void Promise.all(historyIsins.map(async (isin) => {
-      try {
-        const response = await fetch(priceHistoryUrl(isin), { cache: "no-store" });
-        const history = response.ok ? readPriceHistory(await response.json(), isin) : [];
-        return [isin, history] as const;
-      } catch {
-        return [isin, [] as BriefingPricePoint[]] as const;
-      }
-    })).then((entries) => {
-      if (alive) setPriceHistories(new Map(entries));
-    });
+    void loadPriceHistories().then(entries => { if (alive) setPriceHistories(entries); });
     return () => {
       alive = false;
     };
@@ -197,7 +148,7 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       legacyVwcePrice: settings.latestVwcePrice ?? 0,
       legacyVwcePriceAsOf: settings.latestPriceDate ?? "",
     });
-    const { portfolio, market, totalQuantity, vwcePrice } = snapshot;
+    const { portfolio, market, totalQuantity } = snapshot;
     const totalCostBasis = Object.values(portfolio.positions).reduce(
       (sum, pos) => sum + Math.max(0, pos.costBasis),
       0,
@@ -343,41 +294,9 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       }
     }
 
-    const planToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(currentDate);
-    const knownReviewYears = yearInReviewYears({
-      today: planToday,
-      transactions,
-      qualityIssues,
-    });
-    const newestYear = knownReviewYears[0];
-    const oldestYear = knownReviewYears[knownReviewYears.length - 1];
-    const yearReviewYears = Array.from({ length: newestYear - oldestYear + 1 }, (_, index) => newestYear - index);
-    const selectedYearReviewYear = yearReviewYear && yearReviewYears.includes(yearReviewYear)
-      ? yearReviewYear
-      : yearReviewYears[0] ?? currentDate.getFullYear();
-    const planVsReality = buildPlanVsReality({
-      startDate: settings.startDate,
-      contributionY1: settings.contributionY1,
-      contributionY2: settings.contributionY2,
-      trackInAppCash: settings.trackInAppCash,
-      transactions,
-      today: planToday,
-      year: selectedYearReviewYear,
-    });
-    const yearInReview = buildYearInReview({
-      today: planToday,
-      trackInAppCash: settings.trackInAppCash,
-      transactions,
-      qualityIssues,
-      planProgress: planVsReality,
-      latestPrice: vwcePrice,
-      latestPriceDate: snapshot.vwceAsOf ?? "",
-      year: selectedYearReviewYear,
-    });
     const historicalQuotes = [...priceHistories].flatMap(([instrumentIsin, points]) =>
       points.map(({ date, price }) => ({ instrumentIsin, asOf: date, price })),
     );
-    const annualPortfolioReport = reportModule?.presentAnnualPortfolioReport(reportModule.buildAnnualPortfolioReport({ year: selectedYearReviewYear, today: planToday, transactions, closes: historicalQuotes, trackInAppCash: settings.trackInAppCash }), locale);
     const valueHistory = buildValueHistory({
       transactions,
       quotes: [...historicalQuotes, ...quotes.filter((quote) => quote.currency === "EUR")],
@@ -407,12 +326,8 @@ export default function Overview({ refreshKey = 0 }: { refreshKey?: number }) {
       updates,
       heartbeat,
       dataHealth,
-      yearInReview,
-      annualPortfolioReport,
-      yearReviewYears,
-      onYearReviewYearChange: setYearReviewYear,
     };
-  }, [lastBackupAt, locale, yearReviewYear, settings, text, transactions, quotes, priceHistories, reportModule]);
+  }, [lastBackupAt, locale, settings, text, transactions, quotes, priceHistories]);
 
   if (loading) return <main className="demo-v10-screen" role="status" aria-label={text.loading} aria-busy="true" />;
   if (failed || !view) {

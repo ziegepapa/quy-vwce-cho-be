@@ -1267,3 +1267,5 @@
 .sim-etf-monthly label {font-size:.82rem;font-weight:700;}
 .sim-etf-monthly input {width:100%;min-width:0;box-sizing:border-box;min-height:44px;}
 .sim-etf-quick-rates button {font-variant-numeric:tabular-nums;}
+
+.sim-stress-card{padding:16px;border-radius:20px;display:grid;gap:8px;min-width:0}.sim-stress-card h2{margin:0;font-size:17px}.sim-stress-card p{margin:0;font-size:13px;line-height:1.55;color:var(--text-secondary)}.sim-stress-values{display:grid;gap:8px;margin:0}.sim-stress-values div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--border-subtle);padding-top:8px}.sim-stress-values dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}

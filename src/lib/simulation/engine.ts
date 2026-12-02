@@ -16,6 +16,8 @@ export type YearPoint = {
 
 export type ProjectInput = {
   years: number;
+  /** Optional complete months for a dated stress scenario; default projection unchanged. */
+  months?: number;
   monthlyContribution: number;
   annualReturn: number;
   initialBalance: number;
@@ -63,7 +65,7 @@ export function projectEnd(input: ProjectInput): ProjectOutput {
     };
   }
   const years = Math.max(0, Math.min(MAX_YEARS, Math.floor(input.years)));
-  const months = years * 12;
+  const months = input.months === undefined ? years * 12 : Math.max(0, Math.min(MAX_YEARS*12, Math.floor(input.months)));
   const rMonth =
     input.annualReturn > -1
       ? Math.pow(1 + input.annualReturn, 1 / 12) - 1
@@ -107,6 +109,7 @@ export function projectEnd(input: ProjectInput): ProjectOutput {
     }
   }
 
+  if (input.months !== undefined && months % 12 && ter > 0) balance *= Math.pow(1-ter,(months%12)/12);
   const terminal = round2(balance);
   const contrib = round2(contributed);
   return {

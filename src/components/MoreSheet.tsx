@@ -26,6 +26,7 @@ export default function MoreSheet({ open, onClose }: { open: boolean; onClose: (
   if (!open) return null;
 
   const links = [
+    { to: "/annual-report", label: locale === "de" ? "Jahresbericht" : "Báo cáo năm", icon: <IconSim /> },
     { to: "/simulation", label: t("simulation"), icon: <IconSim /> },
     { to: "/goals", label: t("goals"), icon: <IconGoal /> },
     { to: "/notfallmappe", label: t("emergencyFile"), icon: <IconLifebuoy /> },
@@ -73,8 +74,8 @@ export default function MoreSheet({ open, onClose }: { open: boolean; onClose: (
         </nav>
         <p className="mwj-more-note">
           {locale === "de"
-            ? "Simulation, Ziele, Notfallmappe und Einstellungen."
-            : "Mô phỏng, Mục tiêu, Hồ sơ khẩn cấp và Cài đặt."}
+            ? "Jahresbericht, Simulation, Ziele, Notfallmappe und Einstellungen."
+            : "Báo cáo năm, Mô phỏng, Mục tiêu, Hồ sơ khẩn cấp và Cài đặt."}
         </p>
       </div>
     </>,

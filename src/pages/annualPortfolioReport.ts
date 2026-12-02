@@ -3,7 +3,7 @@ import { calendarDaysBetween, isSecurityBuy, isSecuritySell, isValidAsOfDate, no
 import { classifyTransactionAgainstHoldings, compareTransactionReplayOrder } from "../lib/transactionValidation";
 import type { Quote, Transaction } from "../lib/types";
 
-type Close = Pick<Quote, "instrumentIsin" | "asOf" | "price">;
+export type Close = Pick<Quote, "instrumentIsin" | "asOf" | "price">;
 type Valuation = { value: number | null; dates: string[] };
 export type AnnualPortfolioReport = {
   from: string; through: string; current: boolean;
@@ -12,6 +12,7 @@ export type AnnualPortfolioReport = {
   contributed: number | null; withdrawn: number | null;
   gain: number | null; returnPct: number | null;
   fees: number | null; taxes: number | null;
+  twrPct?: number | null; xirrPct?: number | null;
   openingPriceDates: string[]; closingPriceDates: string[];
 };
 
@@ -33,11 +34,12 @@ const money = (value: number) => Math.round(value * 100) / 100;
  */
 export function buildAnnualPortfolioReport(input: {
   year: number; today: string; transactions: readonly Transaction[];
-  closes: readonly Close[]; trackInAppCash?: boolean | null;
+  closes: readonly Close[]; trackInAppCash?: boolean | null; sinceInception?: boolean;
 }): AnnualPortfolioReport {
   const current = input.year === Number(input.today.slice(0, 4));
   const through = current ? input.today : `${input.year}-12-31`;
-  const prior = `${input.year - 1}-12-31`;
+  const firstYear = input.transactions.filter(t => !t.deletedAt && isValidAsOfDate(t.date) && t.date <= through).reduce((min,t) => Math.min(min, Number(t.date.slice(0,4))), input.year);
+  const prior = `${(input.sinceInception ? firstYear : input.year) - 1}-12-31`;
   const report: AnnualPortfolioReport = {
     from: prior, through, current, status: "empty", opening: null, closing: null,
     contributed: null, withdrawn: null, gain: null, returnPct: null, fees: null, taxes: null,
@@ -50,15 +52,17 @@ export function buildAnnualPortfolioReport(input: {
   if (!rows.length) return report;
   const cash = input.trackInAppCash === true;
   const flows: { date: string; amount: number }[] = [];
-  let opening = emptyPortfolio(), state = emptyPortfolio();
+  const boundaries = new Map<string,{ before: PortfolioState; after: PortfolioState; flow: number; inFlow: number; outFlow: number }>();
+  let opening = emptyPortfolio(), state = emptyPortfolio(), unsupportedCash = false;
   for (const tx of rows) {
     const isin = resolveInstrumentIsin(tx);
     const checked = classifyTransactionAgainstHoldings(tx, isin ? getPosition(state, isin).qty : undefined);
     if (checked.status !== "accepted") return { ...report, status: "invalid_ledger" };
     const t = checked.normalized;
     if (t.type === "adjust" || (!cash && ["tax", "fee", "safe_interest"].includes(t.type))) {
-      return { ...report, status: "unsupported_cash" };
+      unsupportedCash = true;
     }
+    const before = state;
     state = applyTransaction(state, t);
     if (t.date <= prior) { opening = state; continue; }
     let flow = 0;
@@ -70,17 +74,20 @@ export function buildAnnualPortfolioReport(input: {
       if (isSecuritySell(t.type)) flow = -(t.amount - (t.fee ?? 0) - (t.tax ?? 0));
     }
     if (flow) flows.push({ date: t.date, amount: flow });
+    const day = boundaries.get(t.date) ?? { before, after: state, flow: 0, inFlow: 0, outFlow: 0 };
+    day.after = state; day.flow += flow; day.inFlow += Math.max(0, flow); day.outFlow += Math.max(0, -flow); boundaries.set(t.date, day);
+    if (cash && state.cashBalance < -0.005) unsupportedCash = true;
   }
-  if (cash && (opening.cashBalance < -0.005 || state.cashBalance < -0.005)) return { ...report, status: "unsupported_cash" };
+  if (unsupportedCash || (cash && (opening.cashBalance < -0.005 || state.cashBalance < -0.005))) return { ...report, status: "unsupported_cash", fees: money(state.totalFees-opening.totalFees), taxes: money(state.totalTax-opening.totalTax) };
   const closes = input.closes.filter(q => isValidAsOfDate(q.asOf) && Number.isFinite(q.price) && q.price > 0);
-  function valueAt(portfolio: PortfolioState, cutoff: string): Valuation {
+  function valueAt(portfolio: PortfolioState, cutoff: string, exact = false): Valuation {
     let value = cash ? portfolio.cashBalance : 0;
     const dates = new Set<string>();
     for (const [isin, position] of Object.entries(portfolio.positions)) {
       if (position.qty <= 0) continue;
       const latest = closes.filter(q => normalizeIsin(q.instrumentIsin) === isin && q.asOf <= cutoff)
         .sort((a, b) => b.asOf.localeCompare(a.asOf))[0];
-      if (!latest || calendarDaysBetween(latest.asOf, cutoff) > MAX_CLOSE_AGE_DAYS) return { value: null, dates: [] };
+      if (!latest || calendarDaysBetween(latest.asOf, cutoff) > (exact ? 0 : MAX_CLOSE_AGE_DAYS) || rows.some(t => t.date > latest.asOf && t.date <= cutoff && resolveInstrumentIsin(t) === isin && (isSecurityBuy(t.type) || isSecuritySell(t.type)))) return { value: null, dates: [] };
       dates.add(latest.asOf);
       value += position.qty * latest.price;
     }
@@ -107,8 +114,32 @@ export function buildAnnualPortfolioReport(input: {
   const days = calendarDaysBetween(report.from, through);
   const weightedCapital = start.value + flows.reduce((sum, f) =>
     sum + f.amount * (days > 0 ? calendarDaysBetween(f.date, through) / days : 0), 0);
+  const flowBoundaries = [...boundaries].filter(([, day]) => day.inFlow || day.outFlow);
+  let factor = 1, lastValue = start.value, twrValid = true;
+  for (const [date, day] of flowBoundaries) {
+    // Same-day closing marks around external flows. No stale fill at flow boundaries.
+    const before = valueAt(day.before, date, true).value;
+    const after = valueAt(day.after, date, true).value;
+    if (before === null || after === null || (day.inFlow && day.outFlow)) { twrValid = false; break; }
+    if (day.flow < 0) {
+      // End-of-day withdrawal: include proceeds in pre-withdrawal wealth, even on full liquidation.
+      if (lastValue <= 0 || after < 0) { twrValid = false; break; }
+      factor *= (after-day.flow)/lastValue;
+    } else {
+      if (lastValue > 0) factor *= before / lastValue;
+      else if (before > 0.005) { twrValid = false; break; }
+      const funded=before+day.flow;
+      if (funded<=0.005 || after<0) { twrValid=false; break; }
+      factor *= after/funded;
+    }
+    lastValue = after;
+  }
+  if (lastValue > 0) factor *= end.value / lastValue;
+  else if (end.value > 0.005) twrValid = false;
+  const twrPct = twrValid && (start.value > 0 || contributed > 0) && Number.isFinite(factor) && factor >= 0 ? (factor-1)*100 : null;
+  const xirrPct = solveXirr([{date: report.from, amount: -start.value}, ...flows.map(f => ({date: f.date, amount: -f.amount})), {date: through, amount: end.value}]);
   // A non-positive denominator cannot give a meaningful Dietz return.
-  return { ...report, status: "available", gain: money(gain),
+  return { ...report, status: "available", gain: money(gain), twrPct, xirrPct,
     returnPct: days > 0 && weightedCapital > 0.005 && Number.isFinite(gain / weightedCapital)
       ? 100 * gain / weightedCapital : null };
 }
@@ -133,3 +164,16 @@ export function presentAnnualPortfolioReport(report: AnnualPortfolioReport, loca
   return { reportRows, reportStatus, reportPeriod, reportDates };
 }
 export type AnnualReportPresentation = ReturnType<typeof presentAnnualPortfolioReport>;
+
+/** ACT/365, annualized. Non-conventional cash flows can have multiple IRRs: return null rather than choose a root. */
+export function solveXirr(flows: readonly {date:string;amount:number}[]): number | null {
+  const grouped = new Map<string,number>();
+  for (const f of flows) { if (!isValidAsOfDate(f.date) || !Number.isFinite(f.amount)) return null; grouped.set(f.date,(grouped.get(f.date)??0)+f.amount); }
+  const series = [...grouped].filter(([,v])=>Math.abs(v)>1e-8).sort(([a],[b])=>a.localeCompare(b));
+  if (series.length<2 || series[0][1]>=0 || series.at(-1)![1]<=0 || series.slice(1).filter(([,v],i)=>Math.sign(v)!==Math.sign(series[i][1])).length!==1) return null;
+  const start = series[0][0];
+  const npv = (logRate:number) => series.reduce((sum,[date,amount])=>sum+amount*Math.exp(-logRate*calendarDaysBetween(start,date)/365),0);
+  let lo=-20, hi=20; if (!(npv(lo)>0 && npv(hi)<0)) return null;
+  for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(npv(mid)>0)lo=mid;else hi=mid;}
+  const result=Math.expm1((lo+hi)/2)*100; return Number.isFinite(result)?result:null;
+}

@@ -1,0 +1,158 @@
+{
+  "vi": {
+    "metrics": [
+      [
+        "Đầu kỳ (Anfangswert)",
+        "Giá trị quỹ lúc bắt đầu kỳ."
+      ],
+      [
+        "Tiền góp (Einzahlungen)",
+        "Số tiền bạn bỏ thêm trong kỳ."
+      ],
+      [
+        "Tiền rút (Entnahmen)",
+        "Số tiền đã rút khỏi quỹ."
+      ],
+      [
+        "Cuối kỳ (Endwert)",
+        "Giá trị quỹ cuối kỳ."
+      ],
+      [
+        "Lãi / lỗ (Gewinn / Verlust)",
+        "Tăng giảm thật sau khi loại tiền góp/rút."
+      ],
+      [
+        "Hiệu suất kỳ (Jahresrendite · TWR)",
+        "Loại ảnh hưởng dòng tiền, ghép lợi suất bằng giá đóng cửa ngày góp/rút (quy ước cuối ngày); thiếu giá thì không tính."
+      ],
+      [
+        "Hiệu suất cá nhân (XIRR · quy năm)",
+        "Tính theo số tiền và ngày góp/rút thật, quy năm; kỳ ngắn có thể dao động mạnh."
+      ],
+      [
+        "Hiệu suất gần đúng (Modified Dietz)",
+        "Ước tính theo thời gian vốn tham gia; không quy năm."
+      ],
+      [
+        "Phí đã ghi (Gebühren)",
+        "Chỉ các khoản phí đã nhập."
+      ],
+      [
+        "Thuế đã ghi (Steuern)",
+        "Chỉ khoản thuế đã nhập, không tính thuế Đức."
+      ],
+      [
+        "Từ khi bắt đầu (Gesamtrendite · TWR)",
+        "Tăng trưởng tích lũy, không quy năm."
+      ],
+      [
+        "Từ khi bắt đầu (XIRR · quy năm)",
+        "Lợi suất cá nhân bình quân theo dòng tiền."
+      ],
+      [
+        "Tổng lãi / lỗ",
+        "Toàn bộ lãi/lỗ từ khi bắt đầu, loại tiền góp/rút."
+      ]
+    ],
+    "inflation": "Sức mua thực (Inflationsbereinigt)",
+    "inflationNote": "Quy về sức mua tháng bắt đầu {base}; cần CPI tháng {month}.",
+    "latest": "Sức mua tại mốc CPI gần nhất",
+    "latestNote": "Dùng giá trị quỹ tại {date}, không phải giá trị hôm nay.",
+    "s0": "Tạm tính",
+    "s1": "Tính từ dữ liệu lịch sử",
+    "s2": "Thiếu giá lịch sử",
+    "s3": "Cần kiểm tra giao dịch",
+    "s4": "Dòng tiền chưa rõ",
+    "s5": "Chưa có giao dịch",
+    "s6": "Ngày giá đầu / cuối",
+    "s7": "Năm | Góp | Lãi/lỗ | TWR | XIRR/năm",
+    "s8": "‹ Tổng quan",
+    "s9": "Giao dịch thật và giá đóng cửa EUR. Không phải dự báo.",
+    "s10": "Năm",
+    "s11": "Xuất báo cáo",
+    "s12": "Thiếu CPI tháng thì để trống, không giả định lạm phát.",
+    "s13": "Từ khi bắt đầu (Gesamtrendite)",
+    "s14": "So sánh từng năm (Jahresvergleich)",
+    "s15": "Năm",
+    "s16": "Góp",
+    "s17": "Lãi/lỗ"
+  },
+  "de": {
+    "metrics": [
+      [
+        "Anfangswert",
+        "Depotwert zu Beginn."
+      ],
+      [
+        "Einzahlungen",
+        "Zuflüsse in diesem Zeitraum."
+      ],
+      [
+        "Entnahmen",
+        "Abflüsse in diesem Zeitraum."
+      ],
+      [
+        "Endwert",
+        "Wert am Ende des Berichtszeitraums."
+      ],
+      [
+        "Gewinn / Verlust",
+        "Endwert minus Anfangswert und Nettozuflüsse."
+      ],
+      [
+        "Zeitraumrendite · TWR",
+        "Verkettete Rendite mit Tagesendkursen an Geldflusstagen; ohne Kurse keine TWR."
+      ],
+      [
+        "XIRR · annualisiert",
+        "Geldgewichtete Rendite ACT/365; kein Ergebnis bei nicht eindeutiger Lösung."
+      ],
+      [
+        "Modified Dietz · ca.",
+        "Näherung mit zeitgewichteten Geldflüssen, nicht annualisiert."
+      ],
+      [
+        "Erfasste Gebühren",
+        "Nur gebuchte Kosten."
+      ],
+      [
+        "Erfasste Steuern",
+        "Nur erfasste Steuern, keine Steuerberechnung."
+      ],
+      [
+        "Gesamtrendite · TWR",
+        "Kumuliert, nicht annualisiert."
+      ],
+      [
+        "Gesamtrendite · XIRR p.a.",
+        "Persönliche geldgewichtete Jahresrendite."
+      ],
+      [
+        "Gesamter Gewinn / Verlust",
+        "Wertänderung seit Beginn ohne Nettozuflüsse."
+      ]
+    ],
+    "inflation": "Inflationsbereinigt",
+    "inflationNote": "Kaufkraft in EUR von {base}; VPI {month} nötig.",
+    "latest": "Letzte verfügbare Kaufkraft",
+    "latestNote": "Nur Depotwert zum {date}, nicht der heutige Wert.",
+    "s0": "Vorläufig",
+    "s1": "Historisch berechnet",
+    "s2": "Historische Kurse fehlen",
+    "s3": "Buchungen prüfen",
+    "s4": "Geldflüsse nicht eindeutig",
+    "s5": "Keine Buchungen",
+    "s6": "Kurse Anfang / Ende",
+    "s7": "Jahr | Einzahlungen | Gewinn | TWR | XIRR p.a.",
+    "s8": "‹ Übersicht",
+    "s9": "Reale Buchungen und historische EUR-Schlusskurse. Keine Prognose.",
+    "s10": "Jahr",
+    "s11": "Bericht exportieren",
+    "s12": "Fehlende Monatswerte bleiben offen; keine geschätzte Inflation.",
+    "s13": "Seit Beginn",
+    "s14": "Jahresvergleich",
+    "s15": "Jahr",
+    "s16": "Einzahlungen",
+    "s17": "Gewinn"
+  }
+}

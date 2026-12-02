@@ -147,7 +147,8 @@ describe("Overview German locale", () => {
     expect(screen.getByText(/Nächster Meilenstein/)).toBeTruthy();
     expect(screen.getByLabelText("Zu beachten")).toBeTruthy();
     expect(screen.getByLabelText("Jahresrückblick")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Bericht exportieren" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Jahresbericht/ }).getAttribute("href")).toBe("/annual-report");
+    expect(screen.queryByRole("button", { name: "Bericht exportieren" })).toBeNull();
     expect(screen.getByRole("button", { name: "Kennzahl: Seit Kauf (%)" })).toBeTruthy();
     expect(document.body.textContent).toContain("Seit Kauf (%)");
     expect(document.querySelector(".ovb2-metric-toolbar")?.textContent).not.toMatch(/Từ lúc mua|So với phiên trước|Chỉ số/);
