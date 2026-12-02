@@ -1410,3 +1410,8 @@
 .sim-modern .sim-wrap .sim-hero-details .summary-strip.sim-summary-two {grid-template-columns:repeat(2,minmax(0,1fr))}
 .sim-modern .sim-wrap .sim-hero-details .sim-estimate-note {font-size:12px;color:var(--text-secondary)}
 .sim-modern .sim-wrap .sim-chart-card {background:var(--surface-raised);box-shadow:none}
+.sim-modern .sim-wrap .sim-parameters-trigger > span:first-child {
+  display:inline;width:auto;height:auto;flex:0 1 auto;font:inherit;
+  background:none;border-radius:0;color:inherit;
+}
+.sim-modern .sim-wrap .sim-trigger-chevron {margin:0;font-size:16px}
