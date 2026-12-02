@@ -10,14 +10,13 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
   await page.clock.setFixedTime(new Date("2026-10-31T12:00:00Z"));
   await page.addInitScript(()=>{
     localStorage.setItem("vwce-locale","vi");
-    const global=window as typeof window & {__pdfDrawn:string[];__shared?:{name:string;type:string;size:number;signature:string};__sharePdf?:boolean};
+    const global=window as typeof window & {__pdfDrawn:string[];__shared?:{name:string;type:string;size:number;signature:string;content?:string};__sharePdf?:boolean};
     global.__pdfDrawn=[];
-    const original=CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText=function(text,x,y,maxWidth){global.__pdfDrawn.push(text);return maxWidth===undefined?original.call(this,text,x,y):original.call(this,text,x,y,maxWidth);};
-    Object.defineProperty(navigator,"canShare",{configurable:true,value:(data:ShareData)=>Boolean(global.__sharePdf&&data.files?.[0]?.type==="application/pdf")});
+
+    Object.defineProperty(navigator,"canShare",{configurable:true,value:(data:ShareData)=>Boolean(global.__sharePdf&&data.files?.[0])});
     Object.defineProperty(navigator,"share",{configurable:true,value:async(data:ShareData)=>{
       const f=data.files?.[0];if(!f)throw Error("Missing file");
-      global.__shared={name:f.name,type:f.type,size:f.size,signature:await f.slice(0,8).text()};
+      global.__shared={name:f.name,type:f.type,size:f.size,signature:await f.slice(0,8).text(),content:f.type==="text/plain"?await f.text():undefined};
     }});
   });
   await page.goto("./");
@@ -50,7 +49,7 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
     if(!publicCache||!routeCache)return false;
     const urls=(await (await caches.open(publicCache)).keys()).map(q=>q.url);
     const routes=(await (await caches.open(routeCache)).keys()).map(q=>q.url);
-    return urls.some(x=>x.endsWith("/annual-report-export.js"))&&urls.some(x=>x.endsWith("/annual-report-copy.json"))&&urls.some(x=>x.endsWith("/IE00BK5BQT80.json"))&&routes.some(x=>x.includes("/AnnualReport-"));
+    return urls.some(x=>x.endsWith("/annual-report-font.ttf"))&&urls.some(x=>x.endsWith("/annual-report-export.js"))&&urls.some(x=>x.endsWith("/annual-report-copy.json"))&&urls.some(x=>x.endsWith("/IE00BK5BQT80.json"))&&routes.some(x=>x.includes("/AnnualReport-"));
   })).toBe(true);
   // Real offline reload (not just a page that happened to be open).
   await context.setOffline(true);
@@ -65,13 +64,29 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
   expect(file.suggestedFilename()).toBe("vwce-annual-report-2026.pdf");
   const path=info.outputPath("annual-report-"+browserName+".pdf");await file.saveAs(path);
   const bytes=readFileSync(path);expect(bytes.subarray(0,8).toString()).toBe("%PDF-1.4");expect(bytes.includes(Buffer.from("%%EOF"))).toBe(true);
-  expect(bytes.includes(Buffer.from("/Filter /DCTDecode"))).toBe(true);
-  const text=normalize((await page.evaluate(()=>(window as any).__pdfDrawn as string[])).join(" "));
-  for(const metric of metrics)expect(text).toContain(normalize(metric.label+" • "+metric.value));
-  for(const value of await page.locator(".ar-table tbody td").allTextContents())expect(text).toContain(normalize(value));
+  expect(bytes.includes(Buffer.from("/Subtype /CIDFontType2"))).toBe(true);
+  expect(bytes.includes(Buffer.from("/ToUnicode"))).toBe(true);
+  expect(bytes.includes(Buffer.from("/Filter /DCTDecode"))).toBe(false);
+  const pdfjs=await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task=pdfjs.getDocument({data:new Uint8Array(bytes),useSystemFonts:false});
+  const doc=await task.promise;let extracted="";
+  try{expect(doc.numPages).toBe(1);const p=await doc.getPage(1);const content=await p.getTextContent();extracted=normalize(content.items.map(item=>"str" in item?item.str:"").join(" "));}
+  finally{await task.destroy();}
+  for(const metric of metrics){expect(extracted).toContain(normalize(metric.label));expect(extracted).toContain(normalize(metric.value));}
+  for(const value of await page.locator(".ar-table tbody td").allTextContents())expect(extracted).toContain(normalize(value));
+  expect(extracted).toContain("So sánh từng năm (Jahresvergleich)");
+  const txtDownload=page.waitForEvent("download");
+  await page.getByRole("button",{name:"TXT",exact:true}).click();
+  const txt=await txtDownload;expect(txt.suggestedFilename()).toBe("vwce-annual-report-2026.txt");
+  const txtPath=info.outputPath("annual-report-"+browserName+".txt");await txt.saveAs(txtPath);
+  const txtText=normalize(readFileSync(txtPath,"utf8"));
+  for(const metric of metrics){expect(txtText).toContain(normalize(metric.label));expect(txtText).toContain(normalize(metric.value));}
   // Browser share API contract with the generated real File, no physical iPhone claim.
   await page.evaluate(()=>{(window as any).__sharePdf=true;});
   await button.click();
   await expect.poll(()=>page.evaluate(()=>(window as any).__shared)).toMatchObject({name:"vwce-annual-report-2026.pdf",type:"application/pdf",signature:"%PDF-1.4"});
+  await page.getByRole("button",{name:"TXT",exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).__shared)).toMatchObject({name:"vwce-annual-report-2026.txt",type:"text/plain"});
+  const shared=await page.evaluate(()=>(window as any).__shared.content as string);for(const metric of metrics)expect(normalize(shared)).toContain(normalize(metric.label));
   await context.setOffline(false);
 });

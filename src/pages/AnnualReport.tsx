@@ -5,7 +5,7 @@ import { isSecurityBuy, isValidAsOfDate } from "../lib/instrument";
 import { useLocale } from "../lib/locale";
 import { buildAnnualPortfolioReport, type AnnualPortfolioReport } from "./annualPortfolioReport";
 import { loadPriceHistories } from "./portfolioPriceHistory";
-import { CPI_SOURCE, CPI_AS_OF, CPI_LATEST, purchasingPowerAt } from "../data/germanyCpi";
+import { CPI_SOURCE, CPI_AS_OF, CPI_LATEST, cpiIndex, purchasingPowerAt } from "../data/germanyCpi";
 import "../styles/annual-report.css";
 
 type ReportCopy = {metrics:[string,string][]; inflation:string;inflationNote:string;latest:string;latestNote:string;s0:string;s1:string;s2:string;s3:string;s4:string;s5:string;s6:string;s7:string;s8:string;s9:string;s10:string;s11:string;s12:string;s13:string;s14:string;s15:string;s16:string;s17:string};
@@ -13,7 +13,7 @@ let exportModule:ReturnType<typeof loadExporter>|undefined;
 const loadExporter=()=>import(/* @vite-ignore */ import.meta.env.BASE_URL+"data/annual-report-export.js");
 const exporter=()=>exportModule??=(loadExporter().catch((e:unknown)=>{exportModule=undefined;throw e;}));
 async function loadReportCopy(locale:"de"|"vi"):Promise<ReportCopy>{
-  void exporter().catch(()=>undefined);
+  void exporter().then(m=>m.prepareReportExport()).catch(()=>undefined);
   const res=await fetch(import.meta.env.BASE_URL+"data/annual-report-copy.json",{cache:"no-cache"});
   if(!res.ok)throw Error("report copy unavailable");
   const c=(await res.json())?.[locale];
@@ -71,13 +71,17 @@ export default function AnnualReport() {
     metric(9,money(report.taxes)),
     [c.inflation,money(real),c.inflationNote.replace("{base}",result.baseMonth||"—").replace("{month}",valuationMonth)],
   ];
-  if(real===null&&latestReal!==null)items.push([c.latest,money(latestReal),c.latestNote.replace("{date}",result.cpiReport!.through)]);
+  const equation=(nominal:number|null,month:string)=>{const base=cpiIndex(result.baseMonth),end=cpiIndex(month);return nominal===null||base===undefined||end===undefined?"":` ${money(nominal)} × ${base.toLocaleString(de?"de-DE":"vi-VN",{minimumFractionDigits:1})} / ${end.toLocaleString(de?"de-DE":"vi-VN",{minimumFractionDigits:1})}.`;};
+  if(real!==null)items[items.length-1][2]+=equation(report.closing,valuationMonth);
+  if(real===null&&latestReal!==null)items.push([c.latest,money(latestReal),c.latestNote.replace("{date}",result.cpiReport!.through)+equation(result.cpiReport!.closing,CPI_LATEST)]);
   const totalItems:[string,string,string][]=[
     metric(10,pct(total.twrPct)),
     metric(11,pct(total.xirrPct)),
     metric(12,money(total.gain)),
   ];
-  const dates=`${c.s6}: ${report.openingPriceDates.join(", ")||"—"} / ${report.closingPriceDates.join(", ")||"—"}`;
+  const priceStart=report.openingPriceDates.join(", ")||(report.opening===0?(de?"Kein Bestand zu Beginn":"Chưa có chứng chỉ đầu kỳ"):(de?"Anfangskurse fehlen":"Thiếu giá đầu kỳ"));
+  const priceEnd=report.closingPriceDates.join(", ")||(report.closing===0?(de?"Kein Bestand am Ende":"Không còn chứng chỉ cuối kỳ"):(de?"Endkurse fehlen":"Thiếu giá cuối kỳ"));
+  const dates=`${c.s6}: ${priceStart} / ${priceEnd}`;
   const cpiLine=`Destatis · VPI/CPI Deutschland (2020=100) · ${CPI_LATEST} · ${CPI_AS_OF}`;
   async function download(pdf=true){
     const lines=[title+" "+year,report.from+" – "+report.through,status(report),dates,...items.map(x=>x.join(" | ")),c.s13,total.from+" – "+total.through+" · "+status(total),...totalItems.map(x=>x.join(" | ")),cpiLine,CPI_SOURCE,c.s12,"",c.s14,c.s7,...result!.rows.map(({year,report:q})=>[year,status(q),money(q.contributed),money(q.gain),pct(q.twrPct),pct(q.xirrPct)].join(" | "))];
@@ -86,7 +90,7 @@ export default function AnnualReport() {
   const metrics=(rows:typeof items)=><dl className="ar-metrics">{rows.map(([label,value,note])=><div key={label}><dt>{label}</dt><dd>{value}</dd><p>{note}</p></div>)}</dl>;
   return <section className="ar-page" aria-label={title}>
     <Link to="/">{c.s8}</Link><header><h1>{title}</h1><p>{c.s9}</p></header>
-    <div className="ar-controls"><label>{c.s10} <select value={year} onChange={e=>setSelected(Number(e.target.value))}>{result.years.map(y=><option key={y}>{y}</option>)}</select></label><button onClick={()=>void download()}>{c.s11} PDF</button><button onClick={()=>void download(false)}>TXT</button></div>
+    <div className="ar-controls"><label>{c.s10} <select value={year} onChange={e=>setSelected(Number(e.target.value))}>{result.years.map(y=><option key={y}>{y}</option>)}</select></label><div className="ar-export"><button aria-label={`${c.s11} PDF`} onClick={()=>void download()}>PDF</button><button aria-label="TXT" onClick={()=>void download(false)}>TXT</button></div></div>
     <section className="ar-card"><h2>{year} · {status(report)}</h2><p>{report.from} – {report.through}</p><p>{dates}</p>{metrics(items)}<p><a href={CPI_SOURCE} target="_blank" rel="noreferrer">{cpiLine}</a>. {c.s12}</p></section>
     <section className="ar-card"><h2>{c.s13}</h2><p>{total.from} – {total.through} · {status(total)}</p>{metrics(totalItems)}</section>
     <section className="ar-card"><h2>{c.s14}</h2><div className="ar-table" tabIndex={0}><table><thead><tr>{[c.s15,c.s16,c.s17,"TWR","XIRR p.a."].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{result.rows.map(({year:y,report:q})=><tr key={y}><th scope="row"><button onClick={()=>setSelected(y)}>{y}</button><small>{status(q)}</small></th><td>{money(q.contributed)}</td><td>{money(q.gain)}</td><td>{pct(q.twrPct)}</td><td>{pct(q.xirrPct)}</td></tr>)}</tbody></table></div></section>
