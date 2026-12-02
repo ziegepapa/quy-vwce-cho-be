@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { stripUnusedPdfGlobals } from "./pdfjs-module-only.mjs";
 const require=createRequire(import.meta.url);
@@ -18,4 +18,20 @@ test("locked PDF.js actual module satisfies strict global-only guard",()=>{
   assert.ok(result.length<original.length);
   assert.doesNotMatch(result,/\b(?:pdfjsLib|_pdfjsTestingUtils)\b/);
   assert.match(result,/getDocument/);
+});
+
+test("application sources do not depend on the removed global viewer namespaces",()=>{
+  function walk(dir){
+    for(const entry of readdirSync(dir,{withFileTypes:true})){
+      const path=dir+"/"+entry.name;
+      if(entry.isDirectory()) walk(path);
+      else if(/\.(?:[cm]?js|jsx|tsx?|html)$/.test(path)){
+        const source=readFileSync(path,"utf8");
+        assert.doesNotMatch(source,/\b(?:pdfjsLib|_pdfjsTestingUtils)\b|pdfjs-dist\/(?:legacy\/)?web\//,path);
+      }
+    }
+  }
+  walk("src");
+  walk("public");
+  assert.doesNotMatch(readFileSync("index.html","utf8"),/\b(?:pdfjsLib|_pdfjsTestingUtils)\b/);
 });
