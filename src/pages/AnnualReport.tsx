@@ -9,7 +9,9 @@ import { CPI_SOURCE, CPI_AS_OF, CPI_LATEST, purchasingPowerAt } from "../data/ge
 import "../styles/annual-report.css";
 
 type ReportCopy = {metrics:[string,string][]; inflation:string;inflationNote:string;latest:string;latestNote:string;s0:string;s1:string;s2:string;s3:string;s4:string;s5:string;s6:string;s7:string;s8:string;s9:string;s10:string;s11:string;s12:string;s13:string;s14:string;s15:string;s16:string;s17:string};
-const exporter=()=>import(/* @vite-ignore */ import.meta.env.BASE_URL+"data/annual-report-export.js");
+let exportModule:ReturnType<typeof loadExporter>|undefined;
+const loadExporter=()=>import(/* @vite-ignore */ import.meta.env.BASE_URL+"data/annual-report-export.js");
+const exporter=()=>exportModule??=(loadExporter().catch((e:unknown)=>{exportModule=undefined;throw e;}));
 async function loadReportCopy(locale:"de"|"vi"):Promise<ReportCopy>{
   void exporter().catch(()=>undefined);
   const res=await fetch(import.meta.env.BASE_URL+"data/annual-report-copy.json",{cache:"no-cache"});

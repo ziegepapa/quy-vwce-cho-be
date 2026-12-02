@@ -20,7 +20,7 @@ export function pdfFromJpegs(pages) {
 }
 export function createReportPdf(lines) {
   const pages=[];let canvas,ctx,y,page=0;
-  const W=595,H=842,M=39,limit=790, font="system-ui, -apple-system, Arial, sans-serif";
+  const W=595,H=842,M=36,limit=790, font="system-ui, -apple-system, Arial, sans-serif";
   function finish(){
     if(!canvas)return;
     ctx.fillStyle="#64748b";ctx.font="9px "+font;
@@ -37,7 +37,7 @@ export function createReportPdf(lines) {
     ctx.fillStyle="#15354b";ctx.fillRect(0,0,W,77);
     ctx.fillStyle="#ffffff";ctx.font="bold 19px "+font;ctx.fillText(lines[0],M,37);
     ctx.font="11px "+font;ctx.fillText(lines[1]+"  |  "+lines[2],M,57);
-    y=103;
+    y=97;
   }
   function wrap(text,max){
     const words=String(text).split(/\s+/),rows=[];let row="";
@@ -58,19 +58,35 @@ export function createReportPdf(lines) {
       ctx.fillStyle=color;ctx.fillText(row,M,y);y+=step;
     }
   }
+  let tableHead=null;
+  const columns=[44,117,99,99,76,88];
+  function tableRow(parts,heading=false){
+    ctx.font=(heading?"bold ":"")+"9px "+font;
+    const cells=parts.map((v,i)=>wrap(v,columns[i]-12));
+    const height=Math.max(...cells.map(c=>c.length))*12+10;
+    if(y+height>limit){next();if(!heading&&tableHead)tableRow(tableHead,true);}
+    ctx.fillStyle=heading?"#e8eff3":"#f6f8fa";ctx.fillRect(M,y-10,W-2*M,height);
+    ctx.fillStyle=heading?"#15354b":"#334155";ctx.font=(heading?"bold ":"")+"9px "+font;
+    let x=M;
+    cells.forEach((cell,i)=>{ctx.textAlign=i<2?"left":"right";cell.forEach((line,j)=>ctx.fillText(line,i<2?x+6:x+columns[i]-6,y+12*j));x+=columns[i];});
+    ctx.textAlign="left";y+=height+2;
+  }
   next();
   for(const line of lines.slice(3)){
     if(!line){y+=8;continue;}
     const parts=line.split(" | ");
-    if(parts.length===3){
-      ctx.font="10px "+font;
-      const noteHeight=wrap(parts[2],W-M*2).length*14;
-      if(y+noteHeight+36>limit)next();
-      paragraph(parts[0]+"  •  "+parts[1],12,"#102d40",true);
-      paragraph(parts[2],10,"#475569");y+=8;
+    if(parts.length===6){
+      const header=tableHead===null;if(header)tableHead=parts;
+      tableRow(parts,header);
+    }else if(parts.length===3){
+      ctx.font="9.5px "+font;
+      const noteHeight=wrap(parts[2],W-M*2).length*13.5;
+      if(y+noteHeight+27>limit)next();
+      paragraph(parts[0]+"  •  "+parts[1],11,"#102d40",true);
+      paragraph(parts[2],9.5,"#475569");y+=4;
     }else{
       const section=parts.length===1&&!line.includes(":")&&!line.startsWith("http")&&!line.startsWith("Destatis");
-      paragraph(line,section?13:10,section?"#15354b":"#475569",section);y+=section?8:4;
+      paragraph(line,section?12:9.5,section?"#15354b":"#475569",section);y+=section?5:3;
     }
   }
   finish();return pdfFromJpegs(pages);
