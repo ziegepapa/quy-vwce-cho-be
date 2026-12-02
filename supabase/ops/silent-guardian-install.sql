@@ -107,6 +107,98 @@ grant execute on function guardian_internal.enqueue(text) to postgres;
 
 -- Only the Edge Function's server-side service_role may invoke either public RPC.
 -- These restricted RPC wrappers are intentionally placed in an exposed schema.
+-- BEGIN GUARDIAN AUDIT PARITY (single source; extracted verbatim for isolated CI)
+-- No scheduling, dispatch, config changes or financial writes in this block.
+create or replace function guardian_internal.valid_audit_date(p_date text)
+returns boolean language plpgsql immutable security invoker set search_path = '' as $date$
+begin
+  if p_date is null or p_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}create or replace function public.guardian_worker_finish(p_delivery_id uuid,p_ok boolean,p_provider_id text default null)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare v_delivery guardian_internal.deliveries%rowtype;
+begin
+  update guardian_internal.deliveries
+    set status=case when p_ok then 'sent' else 'failed' end,
+        finished_at=now(),
+        provider_id=case when p_ok then left(coalesce(p_provider_id,''),100) else null end
+    where id=p_delivery_id and status='reserved'
+    returning * into v_delivery;
+  if not found then return false; end if;
+  if p_ok and v_delivery.kind='alert' then
+    update guardian_internal.config set last_sent_fingerprint=v_delivery.fingerprint,
+      last_sent_at=now() where singleton;
+  end if;
+  return true;
+end;
+$fn$;
+revoke all on function public.guardian_worker_claim(text) from public, anon, authenticated;
+revoke all on function public.guardian_worker_finish(uuid,boolean,text) from public, anon, authenticated;
+grant execute on function public.guardian_worker_claim(text) to service_role;
+grant execute on function public.guardian_worker_finish(uuid,boolean,text) to service_role;
+ then return false; end if;
+  perform pg_catalog.make_date(substring(p_date,1,4)::integer,substring(p_date,6,2)::integer,substring(p_date,9,2)::integer);
+  return true;
+exception when datetime_field_overflow or invalid_datetime_format then return false;
+end;
+$date$;
+revoke all on function guardian_internal.valid_audit_date(text) from public, anon, authenticated, service_role;
+
+create or replace function guardian_internal.audit_owner(p_owner uuid)
+returns jsonb language sql stable security invoker set search_path = '' as $audit$
+with rows as (
+  select 'transactions'::text as domain,id,data,deleted_at from public.transactions where user_id=p_owner
+  union all select 'goals',id,data,deleted_at from public.goals where user_id=p_owner
+  union all select 'app_settings',id,data,deleted_at from public.app_settings where user_id=p_owner
+), domains(domain) as (values ('transactions'::text),('goals'),('app_settings')),
+counts as (
+  select d.domain,
+    count(r.id) filter(where r.deleted_at is null) as active,
+    count(r.id) filter(where r.deleted_at is not null) as tombstones,
+    count(r.id) filter(where r.deleted_at is null and (
+      jsonb_typeof(r.data) is distinct from 'object' or jsonb_typeof(r.data->'id') is distinct from 'string' or r.data->>'id' is distinct from r.id)) as mismatched,
+    count(r.id) filter(where r.deleted_at is null and jsonb_typeof(r.data)='object' and d.domain<>'app_settings' and
+      case when jsonb_typeof(r.data->'amount')='number' then abs((r.data->>'amount')::numeric)>1.7976931348623157e308::numeric else true end) as amount,
+    count(r.id) filter(where r.deleted_at is null and jsonb_typeof(r.data)='object' and d.domain='transactions' and (
+      jsonb_typeof(r.data->'type') is distinct from 'string' or coalesce(r.data->>'type','') not in
+      ('buy_vwce','sell_vwce','buy_security','sell_security','cash_in','cash_out','tax','fee','safe_interest','adjust'))) as kind,
+    count(r.id) filter(where r.deleted_at is null and jsonb_typeof(r.data)='object' and d.domain='transactions' and (
+      jsonb_typeof(r.data->'date') is distinct from 'string' or not guardian_internal.valid_audit_date(r.data->>'date'))) as dt
+  from domains d left join rows r on r.domain=d.domain group by d.domain
+), totals as (
+  select coalesce(sum(mismatched+amount+kind+dt),0) as findings,
+    bool_or(active+tombstones>=1000) as incomplete,
+    jsonb_object_agg(domain,jsonb_build_object('active',active,'tombstones',tombstones,'issues',
+      jsonb_build_object('mismatchedIds',mismatched,'invalidAmount',amount,'invalidType',kind,'invalidDate',dt))) as checks
+  from counts
+)
+select jsonb_build_object('status',case when incomplete then 'incomplete' when findings>0 then 'review' else 'pass_basic_checks' end,
+  'findings',findings,'checks',checks,'limitations',
+  jsonb_build_array('Server-side rows only; local Dexie and pending outbox are not visible',
+  'Basic structural checks only; not a financial or sync completeness audit') ||
+  case when incomplete then jsonb_build_array('At least one domain reached the row cap; review is incomplete') else '[]'::jsonb end)
+from totals;
+$audit$;
+revoke all on function guardian_internal.audit_owner(uuid) from public, anon, authenticated, service_role;
+
+-- Restricted definer wrapper is necessary to read the private configured owner.
+-- Caller cannot supply a user id; only the configured owner may use it.
+create or replace function public.guardian_manual_audit()
+returns jsonb language plpgsql stable security definer set search_path = '' as $manual$
+declare v_owner uuid;
+begin
+  select owner_user_id into v_owner from guardian_internal.config where singleton=true;
+  if auth.uid() is null or v_owner is null or auth.uid() is distinct from v_owner then
+    raise exception 'Guardian owner required' using errcode='42501';
+  end if;
+  return guardian_internal.audit_owner(v_owner);
+end;
+$manual$;
+revoke all on function public.guardian_manual_audit() from public, anon, authenticated, service_role;
+grant execute on function public.guardian_manual_audit() to authenticated;
+
 create or replace function public.guardian_worker_claim(p_token text)
 returns jsonb
 language plpgsql
@@ -116,12 +208,38 @@ as $fn$
 declare
   v_ticket guardian_internal.tickets%rowtype;
   v_conf guardian_internal.config%rowtype;
-  v_tx integer; v_deleted integer; v_goal integer; v_settings integer;
-  v_issues integer; v_goal_issues integer; v_setting_issues integer;
+  v_tx integer; v_deleted integer; v_goal integer;
+  v_issues integer; v_audit jsonb;
   v_status text; v_sig text; v_streak integer;
   v_id uuid;
 begin
-  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
+  if p_token is null or p_token !~ '^[0-9a-f]{64}create or replace function public.guardian_worker_finish(p_delivery_id uuid,p_ok boolean,p_provider_id text default null)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare v_delivery guardian_internal.deliveries%rowtype;
+begin
+  update guardian_internal.deliveries
+    set status=case when p_ok then 'sent' else 'failed' end,
+        finished_at=now(),
+        provider_id=case when p_ok then left(coalesce(p_provider_id,''),100) else null end
+    where id=p_delivery_id and status='reserved'
+    returning * into v_delivery;
+  if not found then return false; end if;
+  if p_ok and v_delivery.kind='alert' then
+    update guardian_internal.config set last_sent_fingerprint=v_delivery.fingerprint,
+      last_sent_at=now() where singleton;
+  end if;
+  return true;
+end;
+$fn$;
+revoke all on function public.guardian_worker_claim(text) from public, anon, authenticated;
+revoke all on function public.guardian_worker_finish(uuid,boolean,text) from public, anon, authenticated;
+grant execute on function public.guardian_worker_claim(text) to service_role;
+grant execute on function public.guardian_worker_finish(uuid,boolean,text) to service_role;
+ then
     return jsonb_build_object('accepted',false);
   end if;
   select * into v_ticket from guardian_internal.tickets
@@ -142,35 +260,12 @@ begin
     return jsonb_build_object('accepted',true,'action','noop','reason','disabled');
   end if;
 
-  select count(*) filter(where deleted_at is null),
-         count(*) filter(where deleted_at is not null),
-         count(*) filter(where deleted_at is null and (
-           data->>'id' is distinct from id
-           or jsonb_typeof(data->'amount') is distinct from 'number'
-           or coalesce(data->>'type','') not in
-             ('buy_vwce','sell_vwce','buy_security','sell_security','cash_in','cash_out','tax','fee','safe_interest','adjust')
-           or coalesce(data->>'date','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-         ))
-  into v_tx,v_deleted,v_issues
-  from public.transactions where user_id=v_conf.owner_user_id;
-
-  select count(*) filter(where deleted_at is null),
-         count(*) filter(where deleted_at is null and (
-           data->>'id' is distinct from id or jsonb_typeof(data->'amount') is distinct from 'number'
-         ))
-  into v_goal,v_goal_issues
-  from public.goals where user_id=v_conf.owner_user_id;
-  select count(*) filter(where deleted_at is null),
-         count(*) filter(where deleted_at is null and data->>'id' is distinct from id)
-  into v_settings,v_setting_issues
-  from public.app_settings where user_id=v_conf.owner_user_id;
-  v_issues := v_issues + v_goal_issues + v_setting_issues;
-  v_status := case
-    when v_tx+v_deleted >= 1000 or v_goal >= 1000 or v_settings >= 1000
-      then 'incomplete'
-    when v_issues > 0 then 'review'
-    else 'pass_basic_checks'
-  end;
+  v_audit := guardian_internal.audit_owner(v_conf.owner_user_id);
+  v_tx := (v_audit#>>'{checks,transactions,active}')::integer;
+  v_deleted := (v_audit#>>'{checks,transactions,tombstones}')::integer;
+  v_goal := (v_audit#>>'{checks,goals,active}')::integer;
+  v_issues := (v_audit->>'findings')::integer;
+  v_status := v_audit->>'status';
   v_streak := case when v_status = 'review' then v_conf.bad_streak + 1 else 0 end;
   v_sig := case when v_status='review' then 'structural-issue' else null end;
 
@@ -204,6 +299,9 @@ begin
 end;
 $fn$;
 
+revoke all on function public.guardian_worker_claim(text) from public, anon, authenticated;
+grant execute on function public.guardian_worker_claim(text) to service_role;
+-- END GUARDIAN AUDIT PARITY
 create or replace function public.guardian_worker_finish(p_delivery_id uuid,p_ok boolean,p_provider_id text default null)
 returns boolean
 language plpgsql

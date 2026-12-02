@@ -23,7 +23,7 @@ test("RPC functions are not callable by anonymous or authenticated browser clien
 
 test("daily scanner is scoped and does not mutate live ledger", () => {
   for (const table of ["transactions", "goals", "app_settings"]) {
-    assert.match(sql, new RegExp("from public\\." + table + " where user_id=v_conf.owner_user_id"));
+    assert.match(sql, new RegExp("from public\\." + table + " where user_id=p_owner"));
   }
   assert.doesNotMatch(sql, /\b(update|delete|insert into)\s+public\.(transactions|goals|app_settings)\b/i);
   assert.match(sql, /v_streak < 2/);
@@ -46,4 +46,13 @@ test("no cron schedule is created by install; enabling is an explicit operation"
   assert.doesNotMatch(sql, /cron\.schedule\s*\(/);
   assert.match(sql, /monitoring_enabled boolean not null default false/);
   assert.match(sql, /notifications_enabled boolean not null default false/);
+});
+
+test("both server endpoints use one read-only owner-scoped audit; no client-supplied subject",()=>{
+  assert.match(sql,/v_audit := guardian_internal\.audit_owner\(v_conf\.owner_user_id\)/);
+  assert.match(sql,/return guardian_internal\.audit_owner\(v_owner\)/);
+  assert.match(sql,/auth\.uid\(\) is distinct from v_owner/);
+  assert.match(sql,/revoke all on function guardian_internal\.audit_owner\(uuid\) from public, anon, authenticated, service_role/);
+  assert.match(sql,/grant execute on function public\.guardian_manual_audit\(\) to authenticated/);
+  assert.match(sql,/active\+tombstones>=1000/);
 });
