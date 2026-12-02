@@ -1,6 +1,8 @@
 /** Thin PDF-to-text adapter. All parsing stays in pure, testable modules. */
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
-import PdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?worker";
+// Vite minifies the same pinned upstream worker once, rather than re-minifying
+// the upstream Terser-minified build. Both builds implement the same PDF API.
+import PdfWorker from "pdfjs-dist/build/pdf.worker.mjs?worker";
 import { parseTrDocumentText } from "./depotStatement";
 import type { TrDocumentParseResult } from "./depotStatement";
 
