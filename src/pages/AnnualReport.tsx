@@ -8,7 +8,7 @@ import { loadPriceHistories } from "./portfolioPriceHistory";
 import { CPI_SOURCE, CPI_AS_OF, CPI_LATEST, cpiIndex, purchasingPowerAt } from "../data/germanyCpi";
 import "../styles/annual-report.css";
 
-type ReportCopy = {metrics:[string,string][]; inflation:string;inflationNote:string;latest:string;latestNote:string;s0:string;s1:string;s2:string;s3:string;s4:string;s5:string;s6:string;s7:string;s8:string;s9:string;s10:string;s11:string;s12:string;s13:string;s14:string;s15:string;s16:string;s17:string};
+type ReportCopy = {metrics:[string,string][]; inflation:string;inflationNote:string;latest:string;latestNote:string;s0:string;s1:string;s2:string;s3:string;s4:string;s5:string;s6:string;s7:string;s8:string;s9:string;s10:string;s11:string;s12:string;s13:string;s14:string;s15:string;s16:string;s17:string;priceStartEmpty:string;priceStartMissing:string;priceEndEmpty:string;priceEndMissing:string};
 let exportModule:ReturnType<typeof loadExporter>|undefined;
 const loadExporter=()=>import(/* @vite-ignore */ import.meta.env.BASE_URL+"data/annual-report-export.js");
 const exporter=()=>exportModule??=(loadExporter().catch((e:unknown)=>{exportModule=undefined;throw e;}));
@@ -17,7 +17,7 @@ async function loadReportCopy(locale:"de"|"vi"):Promise<ReportCopy>{
   const res=await fetch(import.meta.env.BASE_URL+"data/annual-report-copy.json",{cache:"no-cache"});
   if(!res.ok)throw Error("report copy unavailable");
   const c=(await res.json())?.[locale];
-  if(!c||!Array.isArray(c.metrics)||c.metrics.length!==13||!c.metrics.every((m:unknown)=>Array.isArray(m)&&m.length===2&&m.every(s=>typeof s==="string"))||!["inflation","inflationNote","latest","latestNote","s0","s1","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","s12","s13","s14","s15","s16","s17"].every(k=>typeof c[k]==="string"))throw Error("invalid report copy");
+  if(!c||!Array.isArray(c.metrics)||c.metrics.length!==13||!c.metrics.every((m:unknown)=>Array.isArray(m)&&m.length===2&&m.every(s=>typeof s==="string"))||!["inflation","inflationNote","latest","latestNote","s0","s1","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","s12","s13","s14","s15","s16","s17","priceStartEmpty","priceStartMissing","priceEndEmpty","priceEndMissing"].every(k=>typeof c[k]==="string"))throw Error("invalid report copy");
   return c;
 }
 
@@ -79,8 +79,8 @@ export default function AnnualReport() {
     metric(11,pct(total.xirrPct)),
     metric(12,money(total.gain)),
   ];
-  const priceStart=report.openingPriceDates.join(", ")||(report.opening===0?(de?"Kein Bestand zu Beginn":"Chưa có chứng chỉ đầu kỳ"):(de?"Anfangskurse fehlen":"Thiếu giá đầu kỳ"));
-  const priceEnd=report.closingPriceDates.join(", ")||(report.closing===0?(de?"Kein Bestand am Ende":"Không còn chứng chỉ cuối kỳ"):(de?"Endkurse fehlen":"Thiếu giá cuối kỳ"));
+  const priceStart=report.openingPriceDates.join(", ")||(report.opening===0?c.priceStartEmpty:c.priceStartMissing);
+  const priceEnd=report.closingPriceDates.join(", ")||(report.closing===0?c.priceEndEmpty:c.priceEndMissing);
   const dates=`${c.s6}: ${priceStart} / ${priceEnd}`;
   const cpiLine=`Destatis · VPI/CPI Deutschland (2020=100) · ${CPI_LATEST} · ${CPI_AS_OF}`;
   async function download(pdf=true){
