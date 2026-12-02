@@ -47,7 +47,7 @@ export function parseOfficial(html){
 }
 export function decide(src,official,today){
   const old=readSnapshot(src),target=previousMonth(today),latest=[...official.values.keys()].sort().at(-1);
-  if(!official.values.has(old.latest)||official.values.get(old.latest)!==old.values.get(old.latest))throw Error("Latest stored CPI does not match official table; manual correction required");
+  if(!official.values.has(old.latest)||official.values.get(old.latest)!==old.values.get(old.latest))throw Error("Latest stored CPI does not match official table; manual correction required: stored "+old.latest+"="+old.values.get(old.latest)+"; official="+String(official.values.get(old.latest))+"; latest="+latest+"; as of="+official.asOf+"; recent="+JSON.stringify([...official.values].sort(([a],[b])=>b.localeCompare(a)).slice(0,6)));
   const revisions=[...old.values].filter(([key,value])=>official.values.has(key)&&official.values.get(key)!==value).map(([key])=>key);
   if(latest>target||official.asOf>today)throw Error("Unexpected future official data");
   if(!official.values.has(target)||target<=old.latest)return {decision:"noop",old:old.latest,target,verified:old.values.get(old.latest),latest,asOf:official.asOf,revisions};

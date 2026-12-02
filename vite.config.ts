@@ -87,8 +87,8 @@ export default defineConfig({
           "**/assets/SharedMemberVault-*.js", "**/assets/SharedMemberVault-*.css", "**/assets/FamilyAccessScreen-*.js", "**/assets/FamilyAccessScreen-*.css", "**/assets/mu4SharedReader-*.js"],
         // Optional annual-report resources are cached only when used online. No private ledger is cached.
         runtimeCaching: [
-          { urlPattern: ({url,sameOrigin}) => sameOrigin && /\\/assets\\/(AnnualReport|annualPortfolioReport)-[^/]+\\.(js|css)$/.test(url.pathname), handler:"CacheFirst", options:{cacheName:"vault-annual-route-v1",expiration:{maxEntries:8,maxAgeSeconds:2592000}} },
-          { urlPattern: ({url,sameOrigin}) => sameOrigin && /\\/data\\/(annual-report-(copy\\.json|export\\.js)|price-history\\/(IE00BK5BQT80|IE000VAHT5T0)\\.json)$/.test(url.pathname), handler:"NetworkFirst", options:{cacheName:"vault-annual-public-v1",networkTimeoutSeconds:3,expiration:{maxEntries:4,maxAgeSeconds:2592000}} },
+          { urlPattern: ({url,sameOrigin}) => sameOrigin && /\/assets\/(AnnualReport|annualPortfolioReport)-[^/]+\.(js|css)$/.test(url.pathname), handler:"CacheFirst", options:{cacheName:"vault-annual-route-v1",expiration:{maxEntries:8,maxAgeSeconds:2592000}} },
+          { urlPattern: ({url,sameOrigin}) => sameOrigin && /\/data\/(annual-report-(copy\.json|export\.js)|price-history\/(IE00BK5BQT80|IE000VAHT5T0)\.json)$/.test(url.pathname), handler:"NetworkFirst", options:{cacheName:"vault-annual-public-v1",networkTimeoutSeconds:3,expiration:{maxEntries:4,maxAgeSeconds:2592000}} },
         ],
         navigateFallback: "/quy-vwce-cho-be/index.html",
         cleanupOutdatedCaches: true,
