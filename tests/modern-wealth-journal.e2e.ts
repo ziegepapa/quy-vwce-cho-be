@@ -734,4 +734,113 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
     await detail.scrollIntoViewIfNeeded();
     await page.screenshot({path:testInfo.outputPath("simulation-details.png"),animations:"disabled"});
   }
+
+  // A/B/C proposals are test-only browser styling; no variant selector or new
+  // visualization code is bundled in the PWA. All disclosures are real app DOM.
+  if (!isBefore && process.env.SIM_DESIGN_CHOICES === "1") {
+    await page.addStyleTag({content:readFileSync(new URL("./simulation-design-choices.css",import.meta.url),"utf8")});
+    const ids=["simulation-hero-details","simulation-etf-details","simulation-projection-details","simulation-exit-details","simulation-ai-details"];
+    const shell=page.locator(".mwj-layout > .app-shell");
+    const snap=async(name:string)=>{
+      await page.screenshot({path:testInfo.outputPath(name+".png"),animations:"disabled",scale:"css"});
+    };
+    const getValues=()=>page.evaluate(()=>{
+      const texts=(selector:string)=>Array.from(document.querySelectorAll(selector),el=>(el.textContent??"").replace(/\s/g,""));
+      return {hero:texts(".sim-hero-amount"),stress:texts(".sim-stress-values > div dd strong"),losses:texts(".sim-stress-values > div dd p"),capitalAndGain:texts(".summary-strip dd strong").slice(-2),chart:texts(".sim-chart-values strong"),scenarios:texts(".scenario-chip-value")};
+    });
+    const output=[];
+    for(const choice of ["A","B","C"] as const){
+      await page.evaluate(({choice,ids})=>{
+        const main=document.querySelector<HTMLElement>(".sim-screen")!;
+        main.dataset.designChoice=choice;
+        main.querySelectorAll("[data-choice-decoration]").forEach(el=>el.remove());
+        ids.forEach(id=>{const el=main.querySelector<HTMLDetailsElement>('[data-testid="'+id+'"]')!;el.open=false;});
+        const numberText=(selector:string)=>main.querySelector(selector)?.textContent?.trim()??"";
+        const capital=numberText(".summary-strip > div:nth-last-child(2) strong");
+        const gain=numberText(".summary-strip > div:last-child strong");
+        const parse=(v:string)=>Number(v.replace(/\./g,"").replace(",",".").replace(/[^\d.-]/g,""));
+        const make=(tag:string,cls:string,parent:Element,text?:string)=>{
+          const n=document.createElement(tag);n.className=cls;n.dataset.choiceDecoration="1";if(text)n.textContent=text;parent.append(n);return n;
+        };
+        const hero=main.querySelector(".sim-primary-result")!;
+        if(choice==="B"){
+          const composition=make("div","choice-composition",hero);
+          const bar=make("div","choice-bar",composition);bar.setAttribute("aria-label","Tỷ trọng vốn mô phỏng và lãi/lỗ");
+          const fill=make("i","",bar);fill.style.width=(100*parse(capital)/(parse(capital)+parse(gain)))+"%";
+          const legend=make("div","choice-legend",composition);
+          for(const [label,value] of [["Vốn mô phỏng",capital],["Lãi / lỗ",gain]]){
+            const item=make("div","",legend);make("span","",item,label);make("strong","",item,value);
+          }
+          const base=parse(numberText(".sim-stress-base dd strong"));
+          main.querySelectorAll(".sim-stress-values>div:not(:first-child) dd").forEach(dd=>{
+            const remaining=parse(dd.querySelector("strong")?.textContent??"");
+            const track=make("span","choice-risk-bar",dd);
+            const fill=make("i","",track);fill.style.width=(100*remaining/base)+"%";
+          });
+        }
+        if(choice==="C"){
+          const strip=make("div","choice-key-metrics",hero);
+          const values=[["Góp / tháng",numberText(".sim-assumptions>div:first-child dd")],["Lợi suất / năm",numberText(".sim-assumptions>div:nth-child(3) dd")]];
+          for(const [label,value] of values){const item=make("div","",strip);make("span","",item,label);make("strong","",item,value);}
+          const rows=main.querySelector(".sim-stress-values")!;
+          // A separate table header sits outside the dl to retain original rows
+          // and semantic labels; losses are not recomputed for the mockup.
+          const header=make("div","choice-risk-head",main.querySelector(".sim-stress-card")!);
+          for(const label of ["Giảm","Còn lại","Số tiền mất"])make("span","",header,label);
+          // Keep the heading before the table. The no-drawdown base remains first.
+          rows.before(header);
+        }
+      },{choice,ids});
+      await assertFits(page);
+      await expect(page.getByTestId("simulation-hero-amount")).toContainText("99.431");
+      await expect(page.getByTestId("simulation-hero-details").locator(".sim-assumptions")).not.toBeVisible();
+      const visual=await page.evaluate(()=>{
+        const h=document.querySelector<HTMLElement>(".sim-wrap h1")!;
+        const etf=document.querySelector<HTMLElement>('[data-testid="simulation-etf-details"] summary')!;
+        return {viewport:[innerWidth,innerHeight],titleColor:getComputedStyle(h).color,titleFont:getComputedStyle(h).fontFamily,etfHeight:etf.getBoundingClientRect().height,etfFits:etf.scrollWidth<=etf.clientWidth+1,scrollWidth:document.documentElement.scrollWidth};
+      });
+      expect(visual.viewport).toEqual([390,844]);
+      expect(visual.titleColor).toBe("rgb(21, 28, 35)");
+      expect(visual.etfFits).toBe(true);
+      expect(visual.etfHeight).toBeGreaterThanOrEqual(48);
+      expect(await getValues()).toEqual(metrics.values);
+      await shell.evaluate(el=>{el.scrollTop=0;});
+      await snap("simulation-"+choice+"-collapsed");
+      await shell.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await snap("simulation-"+choice+"-collapsed-bottom");
+      for(const id of ids){
+        const detail=page.getByTestId(id);
+        await detail.locator("summary").first().click();
+        await expect(detail).toHaveAttribute("open","");
+      }
+      // All five actual sections are expanded simultaneously. Include the
+      // existing year table, estimate information and stress assumptions too.
+      await page.locator(".sim-year-disclosure>summary").click();
+      await page.locator(".sim-stress-detail>summary").click();
+      await page.getByRole("button",{name:"Giải thích về ước tính"}).click();
+      await expect(page.getByTestId("simulation-etf-allocation")).toBeVisible();
+      await expect(page.getByTestId("simulation-growth-chart")).toBeVisible();
+      await expect(page.getByTestId("simulation-exit-plan")).toBeVisible();
+      await expect(page.getByTestId("gemini-vault-explainer")).toBeVisible();
+      await assertFits(page);
+      expect(await getValues()).toEqual(metrics.values);
+      await shell.evaluate(el=>{el.scrollTop=0;});
+      await snap("simulation-"+choice+"-expanded");
+      // Every image is a real 390x844 viewport, including the bottom of long
+      // expanded sections. Capture in order so nothing is hidden by the dock.
+      const dims=await shell.evaluate(el=>({max:el.scrollHeight-el.clientHeight,step:Math.max(300,el.clientHeight-160)}));
+      const positions=Array.from({length:Math.ceil(dims.max/dims.step)+1},(_,i)=>Math.min(i*dims.step,dims.max));
+      for(let i=0;i<positions.length;i++){
+        await shell.evaluate((el,y)=>{el.scrollTop=y;},positions[i]);
+        await snap("simulation-"+choice+"-expanded-"+String(i).padStart(2,"0"));
+      }
+      output.push({choice,...visual,expandedPages:positions.length,values:await getValues()});
+      // Restore nested disclosure states so each proposal starts identically.
+      await page.locator(".sim-year-disclosure>summary").click();
+      await page.locator(".sim-stress-detail>summary").click();
+      await page.getByRole("button",{name:"Giải thích về ước tính"}).click();
+    }
+    writeFileSync(testInfo.outputPath("design-choices.json"),JSON.stringify(output,null,2));
+    console.log("SIMULATION_DESIGN_CHOICES "+JSON.stringify(output));
+  }
 });

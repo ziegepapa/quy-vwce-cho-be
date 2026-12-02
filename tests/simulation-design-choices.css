@@ -1,0 +1,107 @@
+
+/* Browser-only visual proposals. Never imported by src or a production build. */
+.sim-modern[data-design-choice] {
+ --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+ --mwj-display:var(--font-sans);--text-primary:#151c23;--text-secondary:#4b5864;
+ --text-tertiary:#68737b;--primary-600:#16645a;--primary-050:#edf6f2;
+ --surface-raised:#fff;--surface-sunken:#f5f7f8;--border-subtle:#e0e5e8;
+ --bg-base:#fff;--shadow-raised:none;--success-600:#16645a;--danger-600:#ad3b3b;
+ color:#151c23!important;background:#fff!important;
+}
+.sim-modern[data-design-choice] .sim-wrap {font-family:var(--font-sans);gap:12px}
+.sim-modern[data-design-choice] .sim-wrap .mwj-page-head h1 {color:#151c23!important;font:700 29px/1.2 var(--font-sans)!important;letter-spacing:-.04em}
+.sim-modern[data-design-choice] .sim-wrap .mwj-page-head {margin:0;padding:0 0 3px}
+.sim-modern[data-design-choice] .sim-wrap .sim-hero-amount {font-variant-numeric:tabular-nums;overflow-wrap:normal}
+.sim-modern[data-design-choice] .sim-wrap .mode-tabs .mtab {font-size:11px;white-space:nowrap;min-height:40px}
+.sim-modern[data-design-choice] .sim-wrap .sim-disclosure>summary {display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:4px 10px;min-height:48px;color:var(--text-primary)}
+.sim-modern[data-design-choice] .sim-wrap .sim-disclosure>summary:has(small) {padding-block:12px}
+.sim-modern[data-design-choice] .sim-wrap .sim-disclosure>summary small {grid-column:1;grid-row:2;font-size:12px;font-weight:500;line-height:1.35;white-space:normal}
+.sim-modern[data-design-choice] .sim-wrap .sim-disclosure>summary::after {grid-column:2;grid-row:1 / span 2;justify-self:end}
+.sim-modern[data-design-choice] .sim-wrap :is(h1,h2,h3,h4,summary,button,input,select,textarea,strong) {font-family:var(--font-sans)}
+.sim-modern[data-design-choice] .sim-wrap :is(.exit-plan,.gemini-vault,.sim-etf-allocation,.sim-chart-card,.sim-disclosure-body) {min-width:0;box-shadow:none;background:#fff}
+.sim-modern[data-design-choice] .sim-wrap :is(.exit-plan,.gemini-vault) :is(h2,h3) {font:650 16px/1.35 var(--font-sans);color:var(--text-primary)}
+.sim-modern[data-design-choice] .sim-wrap :is(.exit-plan,.gemini-vault) :is(p,label,li) {line-height:1.5}
+.sim-modern[data-design-choice] .sim-wrap :is(.exit-plan-story,.exit-plan-goal,.exit-plan-todo,.exit-plan-example,.gemini-vault-local,.gemini-vault-payload,.gemini-vault-consent) {color:var(--text-primary);background:var(--surface-sunken);border-color:var(--border-subtle);box-shadow:none}
+.sim-modern[data-design-choice] .sim-wrap .sim-stress-values dd strong {font-variant-numeric:tabular-nums}
+.sim-modern[data-design-choice] .sim-wrap .sim-stress-values dd p {color:var(--danger-600)}
+.sim-modern[data-design-choice] .sim-wrap .sim-etf-row {grid-template-columns:minmax(0,.65fr) minmax(0,1fr) minmax(0,1.15fr)}
+.sim-modern[data-design-choice] .sim-wrap .sim-etf-row span {font-size:12px}
+.sim-modern[data-design-choice] .sim-wrap .sim-etf-row small {font-size:10px}
+.sim-modern[data-design-choice] .sim-wrap :is(.sim-etf-options button,.gemini-vault-suggestions button,.exit-plan-choices button) {min-height:44px}
+.sim-modern[data-design-choice] .sim-wrap .sim-etf-bar span:first-child {background:#bccac7}
+.sim-modern[data-design-choice] .sim-wrap .sim-etf-bar span:last-child {background:var(--primary-600)}
+/* A — flat account statement. No top-level cards; aligned list rows. */
+.sim-modern[data-design-choice="A"] .sim-wrap {gap:0}
+.sim-modern[data-design-choice="A"] .sim-wrap .mwj-page-head {padding-bottom:18px}
+.sim-modern[data-design-choice="A"] .sim-wrap .mode-tabs {background:none;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0;padding:0}
+.sim-modern[data-design-choice="A"] .sim-wrap .mode-tabs .mtab {border:0;border-radius:0;background:none}
+.sim-modern[data-design-choice="A"] .sim-wrap .mode-tabs .mtab.on {border-bottom:2px solid var(--primary-600);color:var(--primary-600)}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-primary-result {padding:23px 0 14px;gap:8px}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-hero-amount {font:650 41px/1.08 var(--font-sans)}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-hero-actions {margin:0 0 16px;padding-bottom:8px}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-stress-card {border:0;border-radius:0;padding:0 0 16px;background:none}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-stress-base {border-bottom:1px solid var(--border-subtle)!important;padding:9px 0!important}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-disclosure {border:0;border-top:1px solid var(--border-subtle);border-radius:0;background:none}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-disclosure>summary {padding-inline:0;min-height:49px}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-disclosure-body,
+.sim-modern[data-design-choice="A"] .sim-wrap :is(.sim-etf-allocation,.exit-plan,.gemini-vault) {padding:12px 0;border:0;border-radius:0}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-hero-details :is(.sim-assumptions,.summary-strip) {display:block}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-hero-details :is(.sim-assumptions,.summary-strip)>div {display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--border-subtle);padding:10px 0;background:none;border-radius:0}
+.sim-modern[data-design-choice="A"] .sim-wrap .sim-hero-details :is(.sim-assumptions,.summary-strip) dd {margin:0;text-align:right}
+.sim-modern[data-design-choice="A"] .sim-wrap :is(.exit-plan-story,.exit-plan-goal,.exit-plan-todo,.exit-plan-example,.gemini-vault-local,.gemini-vault-payload,.gemini-vault-consent,.sim-chart-card,.sim-year-disclosure) {background:none;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0;padding:12px 0}
+.sim-modern[data-design-choice="A"] .sim-wrap .scenario-chips {display:grid;grid-template-columns:1fr}
+.sim-modern[data-design-choice="A"] .sim-wrap .scenario-chip {display:grid;grid-template-columns:1fr 48px auto;align-items:center;gap:8px;background:none;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0;padding:10px 0}
+/* B — a portfolio composition visual with a dated risk milestone. */
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-primary-result {padding:18px 16px;gap:8px;border:1px solid #d5e8e1;border-radius:19px;background:#eff7f3}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-hero-amount {font:650 37px/1.12 var(--font-sans);color:#163d34}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-composition {margin-top:7px;display:grid;gap:7px}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-bar {height:10px;background:#c1d9d1;border-radius:99px;overflow:hidden;display:flex}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-bar i {background:#16645a;display:block;height:100%}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-legend {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-legend div:last-child {text-align:right}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-legend span {font-size:11px;color:#405b53;display:block}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-legend strong {font-size:14px;color:#163d34}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-hero-actions {margin:-5px 0 0;border-bottom:0}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-stress-card {border:0;border-left:3px solid #16645a;border-radius:0 16px 16px 0;padding:12px 14px;background:#f5f8f7}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-stress-values>div:not(:first-child) {display:grid;grid-template-columns:58px 1fr;gap:6px;align-items:center}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-stress-values>div:not(:first-child) dd {display:grid;gap:4px}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-risk-bar {height:5px;border-radius:10px;background:#dce7e3;overflow:hidden;display:block}
+.sim-modern[data-design-choice="B"] .sim-wrap .choice-risk-bar i {display:block;height:100%;background:#16645a;border-radius:10px}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-disclosure {border-radius:16px}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-disclosure[open]>summary {background:#edf6f2}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-hero-details .sim-assumptions>div {background:#eff7f3;padding:12px}
+.sim-modern[data-design-choice="B"] .sim-wrap .sim-hero-details .summary-strip>div {background:#e2f0e9;padding:12px}
+.sim-modern[data-design-choice="B"] .sim-wrap :is(.exit-plan-story,.exit-plan-goal,.exit-plan-todo,.exit-plan-example,.gemini-vault-local,.gemini-vault-payload,.gemini-vault-consent) {background:#f0f7f3;border:1px solid #d5e8e1;border-radius:12px;padding:12px}
+.sim-modern[data-design-choice="B"] .sim-wrap .exit-plan-steps {border-left:2px solid #9bc0b2;padding-left:22px}
+.sim-modern[data-design-choice="B"] .sim-wrap .scenario-chip {border-radius:12px;background:#f0f7f3;border:1px solid #d5e8e1}
+/* C — editorial grid and tabular risk readout. */
+.sim-modern[data-design-choice="C"] .sim-wrap {gap:14px}
+.sim-modern[data-design-choice="C"] .sim-wrap .mode-tabs {background:#f3f5f6;border:0}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-primary-result {padding:16px;border:1px solid #d9e0e3;border-radius:12px;gap:7px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-primary-result .sim-mode-badge {font-size:12px;text-transform:uppercase;letter-spacing:.045em;font-weight:650}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-hero-amount {font:700 36px/1.15 var(--font-sans)}
+.sim-modern[data-design-choice="C"] .sim-wrap .choice-key-metrics {display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--border-subtle);padding-top:12px;margin-top:8px}
+.sim-modern[data-design-choice="C"] .sim-wrap .choice-key-metrics>div+div {border-left:1px solid var(--border-subtle);padding-left:14px}
+.sim-modern[data-design-choice="C"] .sim-wrap .choice-key-metrics span {display:block;font-size:11px;color:var(--text-secondary)}
+.sim-modern[data-design-choice="C"] .sim-wrap .choice-key-metrics strong {display:block;font-size:20px;margin-top:4px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-hero-actions {margin:-8px 0 0}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-card {padding:14px 12px;border-radius:12px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values {gap:0}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values .sim-stress-base {background:#f5f7f8;border-radius:8px;padding:10px!important;margin-bottom:8px}
+.sim-modern[data-design-choice="C"] .sim-wrap .choice-risk-head {display:grid;grid-template-columns:42px 1fr 1fr;gap:5px;font-size:10px;color:var(--text-secondary);text-align:right;padding-bottom:6px}
+.sim-modern[data-design-choice="C"] .sim-wrap .choice-risk-head span:first-child {text-align:left}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values>div:not(:first-child):not(.choice-risk-head) {display:grid;grid-template-columns:42px minmax(0,1fr);gap:5px;padding:10px 0}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values>div:not(:first-child) dd {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values>div:not(:first-child) dd strong {font-size:12px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values dd p {font-size:11px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-disclosure {border-radius:10px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-disclosure>summary {font-weight:650}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-disclosure[open]>summary {background:#f3f5f6}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-hero-details .sim-assumptions {gap:0;border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;padding:0}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-hero-details .sim-assumptions>div {background:none;border-radius:0;border-bottom:1px solid var(--border-subtle);padding:12px}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-hero-details .sim-assumptions>div:nth-child(odd) {border-right:1px solid var(--border-subtle)}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-hero-details .sim-assumptions>div:nth-child(n+3) {border-bottom:0}
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-hero-details .summary-strip>div {background:#f5f7f8;padding:12px}
+.sim-modern[data-design-choice="C"] .sim-wrap :is(.exit-plan-story,.exit-plan-goal,.exit-plan-todo,.exit-plan-example,.gemini-vault-local,.gemini-vault-payload,.gemini-vault-consent) {background:#fff;border:1px solid var(--border-subtle);border-radius:8px;padding:12px}
+.sim-modern[data-design-choice="C"] .sim-wrap .scenario-chips {display:grid;grid-template-columns:1fr;gap:0}
+.sim-modern[data-design-choice="C"] .sim-wrap .scenario-chip {display:grid;grid-template-columns:1fr 45px auto;align-items:center;gap:6px;padding:12px 8px;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0;background:#f5f7f8}
