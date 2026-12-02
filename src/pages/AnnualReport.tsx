@@ -71,7 +71,7 @@ export default function AnnualReport() {
     metric(9,money(report.taxes)),
     [c.inflation,money(real),c.inflationNote.replace("{base}",result.baseMonth||"—").replace("{month}",valuationMonth)],
   ];
-  const equation=(nominal:number|null,month:string)=>{const base=cpiIndex(result.baseMonth),end=cpiIndex(month);return nominal===null||base===undefined||end===undefined?"":` ${money(nominal)} × ${base.toLocaleString(de?"de-DE":"vi-VN",{minimumFractionDigits:1})} / ${end.toLocaleString(de?"de-DE":"vi-VN",{minimumFractionDigits:1})}.`;};
+  const equation=(nominal:number|null,month:string)=>{const base=cpiIndex(result.baseMonth),end=cpiIndex(month);return nominal===null||base===undefined||end===undefined?"":` ${money(nominal)} × ${base.toFixed(1).replace(".",",")} / ${end.toFixed(1).replace(".",",")}.`;};
   if(real!==null)items[items.length-1][2]+=equation(report.closing,valuationMonth);
   if(real===null&&latestReal!==null)items.push([c.latest,money(latestReal),c.latestNote.replace("{date}",result.cpiReport!.through)+equation(result.cpiReport!.closing,CPI_LATEST)]);
   const totalItems:[string,string,string][]=[
