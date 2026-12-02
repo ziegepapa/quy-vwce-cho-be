@@ -7,7 +7,7 @@ import type { Goal, Quote, Transaction } from "../src/lib/types";
 const viewport = { width: 390, height: 844 };
 const routes = {
   overview: ["/", ".ovb2"],
-  annualReport: ["/annual-report", ".ar-page .ar-card"],
+  annualReport: ["/annual-report", ".ar-page .ar-controls"],
   transactions: ["/transactions", ".tx-ledger-workspace"],
   settings: ["/settings", ".set2"],
   simulation: ["/simulation", ".sim-chart-card"],
