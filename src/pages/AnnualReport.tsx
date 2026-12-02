@@ -47,7 +47,7 @@ export default function AnnualReport() {
     [de?"Entnahmen":"Tiền rút (Entnahmen)",money(report.withdrawn),de?"Abflüsse in diesem Zeitraum.":"Số tiền đã rút khỏi quỹ."],
     [de?"Endwert":"Cuối kỳ (Endwert)",money(report.closing),de?"Wert am Ende des Berichtszeitraums.":"Giá trị quỹ cuối kỳ."],
     [de?"Gewinn / Verlust":"Lãi / lỗ (Gewinn / Verlust)",money(report.gain),de?"Endwert minus Anfangswert und Nettozuflüsse.":"Tăng giảm thật sau khi loại tiền góp/rút."],
-    [de?"Zeitraumrendite · TWR":"Hiệu suất kỳ (Jahresrendite · TWR)",pct(report.twrPct),de?"Verkettete Rendite mit Tagesendkursen an Geldflusstagen; ohne Kurse keine TWR.":"Loại ảnh hưởng dòng tiền, ghép lợi suất tại ngày góp/rút theo giá đóng cửa; thiếu giá đúng ngày thì không tính."],
+    [de?"Zeitraumrendite · TWR":"Hiệu suất kỳ (Jahresrendite · TWR)",pct(report.twrPct),de?"Verkettete Rendite mit Tagesendkursen an Geldflusstagen; ohne Kurse keine TWR.":"Loại ảnh hưởng dòng tiền, ghép lợi suất bằng giá đóng cửa ngày góp/rút (quy ước cuối ngày); thiếu giá thì không tính."],
     [de?"XIRR · annualisiert":"Hiệu suất cá nhân (XIRR · quy năm)",pct(report.xirrPct),de?"Geldgewichtete Rendite ACT/365; kein Ergebnis bei nicht eindeutiger Lösung.":"Tính theo số tiền và ngày góp/rút thật, quy năm; kỳ ngắn có thể dao động mạnh."],
     [de?"Modified Dietz · ca.":"Hiệu suất gần đúng (Modified Dietz)",pct(report.returnPct),de?"Näherung mit zeitgewichteten Geldflüssen, nicht annualisiert.":"Ước tính theo thời gian vốn tham gia; không quy năm."],
     [de?"Erfasste Gebühren":"Phí đã ghi (Gebühren)",money(report.fees),de?"Nur gebuchte Kosten.":"Chỉ các khoản phí đã nhập."],

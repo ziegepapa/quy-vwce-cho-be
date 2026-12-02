@@ -71,3 +71,12 @@ describe("dated return metrics", () => {
     expect(solveXirr([{date:"2026-01-01",amount:-100},{date:"2026-01-01",amount:110}])).toBeNull();
   });
 });
+
+it("does not mistake liquidation proceeds net of recorded tax and fees for total loss",()=>{
+  const report=buildAnnualPortfolioReport({...base,transactions:[old,tx("sale","2027-07-01","sell_vwce",110,{quantity:1,fee:1,tax:2})],closes:[...closes,quote(VWCE_ISIN,"2027-07-01",110)]});
+  expect(report.twrPct).toBeCloseTo(7,8);expect(report.gain).toBe(7);
+});
+it("keeps explicitly recorded charges even when securities-only external cash is ambiguous",()=>{
+  const report=buildAnnualPortfolioReport({...base,transactions:[old,tx("tax","2027-07-01","tax",3),tx("fee","2027-07-02","fee",1)]});
+  expect(report.status).toBe("unsupported_cash");expect(report.taxes).toBe(3);expect(report.fees).toBe(1);expect(report.gain).toBeNull();
+});

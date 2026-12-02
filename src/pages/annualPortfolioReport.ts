@@ -53,14 +53,14 @@ export function buildAnnualPortfolioReport(input: {
   const cash = input.trackInAppCash === true;
   const flows: { date: string; amount: number }[] = [];
   const boundaries = new Map<string,{ before: PortfolioState; after: PortfolioState; flow: number; inFlow: number; outFlow: number }>();
-  let opening = emptyPortfolio(), state = emptyPortfolio();
+  let opening = emptyPortfolio(), state = emptyPortfolio(), unsupportedCash = false;
   for (const tx of rows) {
     const isin = resolveInstrumentIsin(tx);
     const checked = classifyTransactionAgainstHoldings(tx, isin ? getPosition(state, isin).qty : undefined);
     if (checked.status !== "accepted") return { ...report, status: "invalid_ledger" };
     const t = checked.normalized;
     if (t.type === "adjust" || (!cash && ["tax", "fee", "safe_interest"].includes(t.type))) {
-      return { ...report, status: "unsupported_cash" };
+      unsupportedCash = true;
     }
     const before = state;
     state = applyTransaction(state, t);
@@ -76,9 +76,9 @@ export function buildAnnualPortfolioReport(input: {
     if (flow) flows.push({ date: t.date, amount: flow });
     const day = boundaries.get(t.date) ?? { before, after: state, flow: 0, inFlow: 0, outFlow: 0 };
     day.after = state; day.flow += flow; day.inFlow += Math.max(0, flow); day.outFlow += Math.max(0, -flow); boundaries.set(t.date, day);
-    if (cash && state.cashBalance < -0.005) return { ...report, status: "unsupported_cash" };
+    if (cash && state.cashBalance < -0.005) unsupportedCash = true;
   }
-  if (cash && (opening.cashBalance < -0.005 || state.cashBalance < -0.005)) return { ...report, status: "unsupported_cash" };
+  if (unsupportedCash || (cash && (opening.cashBalance < -0.005 || state.cashBalance < -0.005))) return { ...report, status: "unsupported_cash", fees: money(state.totalFees-opening.totalFees), taxes: money(state.totalTax-opening.totalTax) };
   const closes = input.closes.filter(q => isValidAsOfDate(q.asOf) && Number.isFinite(q.price) && q.price > 0);
   function valueAt(portfolio: PortfolioState, cutoff: string, exact = false): Valuation {
     let value = cash ? portfolio.cashBalance : 0;
@@ -121,12 +121,17 @@ export function buildAnnualPortfolioReport(input: {
     const before = valueAt(day.before, date, true).value;
     const after = valueAt(day.after, date, true).value;
     if (before === null || after === null || (day.inFlow && day.outFlow)) { twrValid = false; break; }
-    if (lastValue > 0) factor *= before / lastValue;
-    else if (before > 0.005) { twrValid = false; break; }
-    const funded = before + day.flow;
-    if (funded > 0.005 && after >= 0) factor *= after / funded;
-    else if (after <= 0.005 && day.flow < 0 && before > 0) factor *= -day.flow / before;
-    else { twrValid = false; break; }
+    if (day.flow < 0) {
+      // End-of-day withdrawal: include proceeds in pre-withdrawal wealth, even on full liquidation.
+      if (lastValue <= 0 || after < 0) { twrValid = false; break; }
+      factor *= (after-day.flow)/lastValue;
+    } else {
+      if (lastValue > 0) factor *= before / lastValue;
+      else if (before > 0.005) { twrValid = false; break; }
+      const funded=before+day.flow;
+      if (funded<=0.005 || after<0) { twrValid=false; break; }
+      factor *= after/funded;
+    }
     lastValue = after;
   }
   if (lastValue > 0) factor *= end.value / lastValue;
