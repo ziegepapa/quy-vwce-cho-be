@@ -132,12 +132,12 @@ describe("SimulationDemoShell financial-policy containment", () => {
 
   it("uses localized descriptive subtitles instead of English mode labels", () => {
     renderShell("vi");
-    expect(screen.getByText("Số dư → Kết quả")).toBeTruthy();
-    expect(screen.getByText("Số tiền → Mức góp")).toBeTruthy();
+    expect(screen.getByRole("button",{name:"Góp → Nhận · Số dư → Kết quả"})).toBeTruthy();
+    expect(screen.getByRole("button",{name:"Mục tiêu → Góp · Số tiền → Mức góp"})).toBeTruthy();
     cleanup();
     renderShell("de");
-    expect(screen.getByText("Startwert → Ergebnis")).toBeTruthy();
-    expect(screen.getByText("Zielbetrag → Monatsrate")).toBeTruthy();
+    expect(screen.getByRole("button",{name:"Einzahlen → Ergebnis · Startwert → Ergebnis"})).toBeTruthy();
+    expect(screen.getByRole("button",{name:"Ziel → Sparrate · Zielbetrag → Monatsrate"})).toBeTruthy();
   });
 
   it("marks 40 years as a simulation limit, not an investment or app end date", () => {
@@ -262,6 +262,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     expect(screen.getByLabelText("Lợi nhuận / năm (%)")).toBeTruthy();
     expect(screen.getByLabelText("Kỳ mô phỏng")).toBeTruthy();
     expect(screen.getByRole("group", { name: "Mô phỏng" })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("simulation-hero-details").querySelector("summary")!);
     expect(screen.getByRole("group", { name: "Tóm tắt kết quả mô phỏng" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Góp → Nhận/ }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".sim-year-disclosure")?.hasAttribute("open")).toBe(false);
@@ -282,6 +283,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     expect(screen.getByLabelText("Rendite / Jahr (%)")).toBeTruthy();
     expect(screen.getByLabelText("Modelljahre")).toBeTruthy();
     expect(screen.getByRole("group", { name: "Simulation" })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("simulation-hero-details").querySelector("summary")!);
     expect(screen.getByRole("group", { name: "Simulationsergebnis" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Einzahlen → Ergebnis/ }).getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector(".sim-year-disclosure")?.hasAttribute("open")).toBe(false);
@@ -297,6 +299,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     renderShell("vi", "", 0, false, false, "A", 0, true);
     expect(screen.getByText("Ước tính · chưa tính thuế · chưa chỉnh lạm phát")).toBeTruthy();
     expect(screen.getByText("Lãi / lỗ")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("simulation-hero-details").querySelector("summary")!);
     const info = screen.getByRole("button", { name: "Giải thích về ước tính" });
     expect(info.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(info);
@@ -321,6 +324,7 @@ describe("SimulationDemoShell financial-policy containment", () => {
     renderShell("de", "", 0, false, false, "A", 0, true);
     expect(screen.getByText("Schätzung · ohne deutsche Steuern · ohne Inflationsanpassung")).toBeTruthy();
     expect(screen.getByText("Gewinn/Verlust")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("simulation-hero-details").querySelector("summary")!);
     const info = screen.getByRole("button", { name: "Hinweise zur Schätzung" });
     expect(info.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(info);
@@ -390,6 +394,10 @@ it("separates the two horizons and keeps secondary controls behind disclosures",
   const hero=screen.getByTestId("simulation-hero-amount");
   expect(hero.closest("section")?.textContent).toContain("30 năm · 360 tháng");
   expect(hero.textContent).toContain("99.431");
+  expect(hero.closest("section")?.querySelector(".sim-assumptions")).toBeNull();
+  expect(hero.closest("section")?.querySelector(".summary-strip")).toBeNull();
+  expect(screen.getByTestId("simulation-hero-details").hasAttribute("open")).toBe(false);
+  expect(container.querySelectorAll(".mtab small")).toHaveLength(0);
   const stress=screen.getByRole("region",{name:"Giảm mạnh trước khi dùng tiền"});
   expect(stress.textContent).toContain("2050-01-28 · 277 tháng");
   expect(stress.textContent).toContain("62.848");

@@ -72,7 +72,7 @@ const goal: Goal = {
   updatedAt: stamp,
 };
 
-async function seedLedger(page: Page, ledger = transactions) {
+async function seedLedger(page: Page, ledger = transactions, prices = quotes) {
   await page.evaluate(({ transactions, quotes, goal }) => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("quy_vwce_cho_be");
     request.onerror = () => reject(request.error);
@@ -85,7 +85,7 @@ async function seedLedger(page: Page, ledger = transactions) {
       for (const quote of quotes) write.objectStore("quotes").put(quote);
       write.objectStore("goals").put(goal);
     };
-  }), { transactions: ledger, quotes, goal });
+  }), { transactions: ledger, quotes: prices, goal });
 }
 
 async function assertFits(page: Page) {
@@ -267,11 +267,12 @@ for (const theme of themes) {
         await expect(stressRows.nth(2).locator("p")).toContainText("Mất "+rounded(projected*.4));
         await expect(stress).toContainText("không đảm bảo lợi nhuận");
 
+        await page.getByTestId("simulation-hero-details").locator("summary").click();
         await expect(page.locator(".summary-strip")).toContainText(rounded(120 * 12 * 30));
         await expect(page.locator(".summary-strip")).toContainText(rounded(projected - 120 * 12 * 30));
         await expect(page.locator(".sim-assumptions")).toContainText(/Phí góp mới\s*0,14\s*%/);
         await expect(page.locator(".sim-assumptions")).toContainText(/Lợi suất \/ năm\s*5\s*%/);
-        await expect(page.locator(".sim-primary-result .sim-results")).toBeVisible();
+        await expect(page.getByTestId("simulation-hero-details").locator(".sim-results")).toBeVisible();
         const chart = page.getByTestId("simulation-growth-chart");
         await expect(chart.locator(".sim-chart-values strong")).toContainText(rounded(projected));
         await expect(chart.locator("svg")).toBeVisible();
@@ -640,7 +641,11 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   await expect(start).toBeVisible();
   await start.click();
   await expect(page.locator(".ovb2")).toBeVisible();
-  await seedLedger(page);
+  // Synthetic prices chosen to reproduce the requested rounded screen values
+  // with the unmodified engine at 120 EUR/month, 5%, 360/277 months.
+  // Never reuse them as actual holdings or market quotes.
+  const visualPrices=quotes.map(q=>({...q,price:q.instrumentIsin===vwce ? 317.05/3 : 369.96/(2*sampleVallUnits)}));
+  await seedLedger(page, transactions, visualPrices);
   await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
     const req=indexedDB.open("quy_vwce_cho_be");
     req.onerror=()=>reject(req.error);
@@ -666,9 +671,27 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   await expect(page.locator(".sh-sub")).toContainText("30 năm");
   await expect(page.locator(".sim-assumptions")).toContainText(/120,00\s*€/);
   await expect(stress.locator(".sim-stress-values > div")).toHaveCount(3);
+  await expect(hero).toContainText("99.431");
+  await expect(stress.locator(".sim-stress-base strong")).toContainText("62.848");
+  await expect(stress.locator(".sim-stress-values > div").nth(1).locator("p")).toContainText("18.854");
+  await expect(stress.locator(".sim-stress-values > div").nth(2).locator("p")).toContainText("25.139");
   const isBefore=process.env.SIM_COMPACT_BASELINE==="1";
   if(!isBefore){
     await expect(hero).toBeVisible();
+    await expect(page.getByTestId("simulation-hero-details").locator(".sim-assumptions")).not.toBeVisible();
+    await expect(page.locator(".sim-headline .sim-assumptions,.sim-headline .summary-strip")).toHaveCount(0);
+    const visual=await page.evaluate(()=>{
+      const h=document.querySelector(".sim-wrap h1")!,a=document.querySelector(".sim-hero-amount")!;
+      const buttons=[...document.querySelectorAll(".mode-tabs .mtab")];
+      return {titleFont:getComputedStyle(h).fontFamily,amountFont:getComputedStyle(a).fontFamily,
+        background:getComputedStyle(document.querySelector(".sim-screen")!).backgroundColor,
+        singleLine:buttons.every(el=>{const span=el.querySelector("span")!;const rect=span.getBoundingClientRect();return rect.width<=el.clientWidth+1&&rect.height<=parseFloat(getComputedStyle(span).lineHeight)+1;})};
+    });
+    expect(visual.titleFont).not.toMatch(/Georgia|Times New Roman/);
+    expect(visual.amountFont).not.toMatch(/Georgia|Times New Roman/);
+    expect(visual.background).toBe("rgb(255, 255, 255)");
+    expect(visual.singleLine).toBe(true);
+    console.log("SIMULATION_MODERN_STYLE "+JSON.stringify(visual));
     await expect(page.getByTestId("simulation-stress-horizon")).toContainText("277 tháng");
     await expect(page.locator(".sim-mode-badge")).toContainText("360 tháng");
     await expect(page.locator(".sim-disclosure[open]")).toHaveCount(0);
@@ -688,7 +711,7 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
       scrollHeight:shell.scrollHeight, clientHeight:shell.clientHeight,
       scrollDistance:Math.max(0,shell.scrollHeight-shell.clientHeight),
       visibleBlocks:Array.from(wrap.children).filter(el=>el.getBoundingClientRect().height>0).length,
-      values:{hero:texts(".sim-hero-amount"),stress:texts(".sim-stress-values > div dd strong"),
+      values:{hero:texts(".sim-hero-amount"),stress:texts(".sim-stress-values > div dd strong"),losses:texts(".sim-stress-values > div dd p"),
         capitalAndGain:texts(".summary-strip dd strong").slice(-2),chart:texts(".sim-chart-values strong"),
         scenarios:texts(".scenario-chip-value")},
     };
@@ -703,4 +726,12 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   console.log("SIMULATION_COMPACT_METRICS "+JSON.stringify(metrics));
   await page.locator(".mwj-layout > .app-shell").evaluate(el=>{el.scrollTop=el.scrollHeight;});
   await page.screenshot({path:testInfo.outputPath("simulation-bottom.png"),animations:"disabled"});
+  if(!isBefore){
+    const detail=page.getByTestId("simulation-hero-details");
+    await detail.locator("summary").click();
+    await expect(detail.locator(".sim-assumptions")).toBeVisible();
+    await expect(detail.locator(".summary-strip")).toBeVisible();
+    await detail.scrollIntoViewIfNeeded();
+    await page.screenshot({path:testInfo.outputPath("simulation-details.png"),animations:"disabled"});
+  }
 });

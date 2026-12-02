@@ -15,9 +15,9 @@ function formatMoneyRounded(n: number, locale: DisplayLocale): string {
 
 function simulationCopy(locale: DisplayLocale) {
   return locale === "de" ? {
-    aria: "Simulation", adjust: "Annahmen anpassen", close: "Schließen", parameters: "Parameter", modeA: "Einzahlen → Ergebnis", modeB: "Ziel → Sparrate", modeC: "Sparrate → Zeitraum", modeASub: "Startwert → Ergebnis", modeBSub: "Zielbetrag → Monatsrate", modeCSub: "Monatsrate → Zeitbedarf", badgeB: "Modus B · Monatsrate", badgeC: "Modus C · Zeitbedarf", targetBy: (amount: string, year: string) => `Ziel ${amount} bis ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Ziel ${amount} bei ${monthly}/Monat`, unavailable: "Keine umsetzbare Rate", unavailableNote: "Ziel / Rendite prüfen", targetUnreachable: "40 Jahre simuliert: Ziel offen, Depot und App bestehen.", afterYears: (years: number, monthly: string) => `nach ${years} Jahren · ${monthly}/Monat`, end: "Endwert", contributed: "Eingezahlt", gain: "Gewinn/Verlust", summary: "Simulationsergebnis", yearTable: "Jährliche Projektion", chart: "Portfolioentwicklung", scenarioCompare: "Szenariovergleich", scenarioNote: "Rechenbeispiele, keine Wahrscheinlichkeiten oder Prognose.", baseScenario: "Basis", forecast: "Portfolio (Projektion)", monthly: "Monatlicher Beitrag (EUR)", target: "Zielbetrag (EUR)", duration: "Modelljahre", years: "Jahre", want: "Gewünschter Betrag (EUR)", inYear: "Im Jahr", aboutYears: (years: number, monthly: string) => `noch etwa ${years} Jahre · benötigt ca. ${monthly}/Monat`, annualReturn: "Rendite / Jahr (%)", around: "Spanne", year: "Jahr", forecastNav: "Prognostizierter NAV", current: "Heute", collapse: "Weniger anzeigen", showAll: "Alle Jahre anzeigen", disclaimer: "Keine Anlageberatung", estimateInfoLabel: "Hinweise zur Schätzung", estimateBasis: "Das Ergebnis basiert auf der gewählten Renditeannahme.", estimateCosts: "Deutsche Steuern und Brokergebühren werden nicht abgezogen.", estimatePurchasingPower: "Aktiviere in Modus A „In heutiger Kaufkraft anzeigen“, um den Portfoliowert auf heutige Kaufkraft umzurechnen.", showPurchasingPower: "In heutiger Kaufkraft anzeigen", range: "Bandbreite ± (%)", contributionGrowth: "Beitrag ändert sich jährlich", perYear: "% / Jahr", initialLump: "Einmalbetrag zu Beginn", startingBalance: "Startguthaben", purchasingPower: "Inflation berücksichtigen", inflation: "Inflation % / Jahr", goal: "Ziel", savePlan: "In Plan übernehmen", noPlanChanges: "Der Plan stimmt bereits überein — nichts zu speichern.", undo: "Rückgängig", saveDialog: "Im Plan speichern", yearOne: "Jahr 1", fromYearTwo: "Ab Jahr 2", return: "Rendite", cancel: "Abbrechen",
+    aria: "Simulation", adjust: "Annahmen anpassen", close: "Schließen", parameters: "Parameter", modeA: "Einzahlen → Ergebnis", modeB: "Ziel → Sparrate", modeC: "Sparrate → Zeitraum", modeASub: "Startwert → Ergebnis", modeBSub: "Zielbetrag → Monatsrate", modeCSub: "Monatsrate → Zeitbedarf", badgeB: "Modus B · Monatsrate", badgeC: "Modus C · Zeitbedarf", targetBy: (amount: string, year: string) => `Ziel ${amount} bis ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Ziel ${amount} bei ${monthly}/Monat`, unavailable: "Keine umsetzbare Rate", unavailableNote: "Ziel / Rendite prüfen", targetUnreachable: "40 Jahre simuliert: Ziel offen, Depot und App bestehen.", afterYears: (years: number, monthly: string) => `Geschätzter Wert bei ${monthly} pro Monat über ${years} Jahre.`, end: "Endwert", contributed: "Eingezahlt", gain: "Gewinn/Verlust", summary: "Simulationsergebnis", yearTable: "Jährliche Projektion", chart: "Portfolioentwicklung", scenarioCompare: "Szenariovergleich", scenarioNote: "Rechenbeispiele, keine Wahrscheinlichkeiten oder Prognose.", baseScenario: "Basis", forecast: "Portfolio (Projektion)", monthly: "Monatlicher Beitrag (EUR)", target: "Zielbetrag (EUR)", duration: "Modelljahre", years: "Jahre", want: "Gewünschter Betrag (EUR)", inYear: "Im Jahr", aboutYears: (years: number, monthly: string) => `noch etwa ${years} Jahre · benötigt ca. ${monthly}/Monat`, annualReturn: "Rendite / Jahr (%)", around: "Spanne", year: "Jahr", forecastNav: "Prognostizierter NAV", current: "Heute", collapse: "Weniger anzeigen", showAll: "Alle Jahre anzeigen", disclaimer: "Keine Anlageberatung", estimateInfoLabel: "Hinweise zur Schätzung", estimateBasis: "Das Ergebnis basiert auf der gewählten Renditeannahme.", estimateCosts: "Deutsche Steuern und Brokergebühren werden nicht abgezogen.", estimatePurchasingPower: "Aktiviere in Modus A „In heutiger Kaufkraft anzeigen“, um den Portfoliowert auf heutige Kaufkraft umzurechnen.", showPurchasingPower: "In heutiger Kaufkraft anzeigen", range: "Bandbreite ± (%)", contributionGrowth: "Beitrag ändert sich jährlich", perYear: "% / Jahr", initialLump: "Einmalbetrag zu Beginn", startingBalance: "Startguthaben", purchasingPower: "Inflation berücksichtigen", inflation: "Inflation % / Jahr", goal: "Ziel", savePlan: "In Plan übernehmen", noPlanChanges: "Der Plan stimmt bereits überein — nichts zu speichern.", undo: "Rückgängig", saveDialog: "Im Plan speichern", yearOne: "Jahr 1", fromYearTwo: "Ab Jahr 2", return: "Rendite", cancel: "Abbrechen",
   } : {
-    aria: "Mô phỏng", adjust: "Điều chỉnh giả định", close: "Đóng", parameters: "Thông số", modeA: "Góp → Nhận", modeB: "Mục tiêu → Góp", modeC: "Góp → Khi nào", modeASub: "Số dư → Kết quả", modeBSub: "Số tiền → Mức góp", modeCSub: "Mức góp → Thời gian", badgeB: "Chế độ B · Mức góp/tháng", badgeC: "Chế độ C · Thời gian cần", targetBy: (amount: string, year: string) => `Mục tiêu ${amount} vào năm ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Mục tiêu ${amount} với mức góp ${monthly}/tháng`, unavailable: "Chưa có mức góp khả thi", unavailableNote: "kiểm tra mục tiêu / lợi nhuận", targetUnreachable: "40 năm mô phỏng chưa đạt; quỹ và app vẫn tiếp tục.", afterYears: (years: number, monthly: string) => `sau ${years} năm · ${monthly}/tháng`, end: "Cuối kỳ", contributed: "Đã góp", gain: "Lãi / lỗ", summary: "Tóm tắt kết quả mô phỏng", yearTable: "Bảng mô phỏng theo năm", chart: "Tăng trưởng danh mục", scenarioCompare: "So sánh kịch bản", scenarioNote: "Các phép tính minh họa, không phải xác suất hay dự báo.", baseScenario: "Cơ sở", forecast: "Danh mục (dự báo)", monthly: "Góp mỗi tháng (EUR)", target: "Mục tiêu (EUR)", duration: "Kỳ mô phỏng", years: "năm", want: "Muốn có (EUR)", inYear: "Vào năm", aboutYears: (years: number, monthly: string) => `Còn khoảng ${years} năm · cần ~${monthly}/tháng`, annualReturn: "Lợi nhuận / năm (%)", around: "khoảng", year: "Năm", forecastNav: "NAV dự báo", current: "Hiện tại", collapse: "Thu gọn", showAll: "Hiện tất cả các năm", disclaimer: "Không phải tư vấn đầu tư", estimateInfoLabel: "Giải thích về ước tính", estimateBasis: "Kết quả dựa trên giả định lợi suất bạn chọn.", estimateCosts: "Mô phỏng chưa trừ thuế Đức và phí broker.", estimatePurchasingPower: "Ở chế độ A, bật “Hiện theo sức mua hôm nay” để quy đổi giá trị danh mục về sức mua hiện tại.", showPurchasingPower: "Hiện theo sức mua hôm nay", range: "Biên độ ± (%)", contributionGrowth: "Góp thay đổi theo năm", perYear: "% / năm", initialLump: "Khoản lớn ban đầu", startingBalance: "Số dư xuất phát", purchasingPower: "Điều chỉnh theo lạm phát", inflation: "Lạm phát %/năm", goal: "Mục tiêu", savePlan: "Lưu vào kế hoạch", noPlanChanges: "Kế hoạch đã khớp — không có gì để lưu.", undo: "Hoàn tác", saveDialog: "Lưu vào kế hoạch", yearOne: "Năm 1", fromYearTwo: "Từ năm 2", return: "Lợi nhuận", cancel: "Hủy",
+    aria: "Mô phỏng", adjust: "Điều chỉnh giả định", close: "Đóng", parameters: "Thông số", modeA: "Góp → Nhận", modeB: "Mục tiêu → Góp", modeC: "Góp → Khi nào", modeASub: "Số dư → Kết quả", modeBSub: "Số tiền → Mức góp", modeCSub: "Mức góp → Thời gian", badgeB: "Chế độ B · Mức góp/tháng", badgeC: "Chế độ C · Thời gian cần", targetBy: (amount: string, year: string) => `Mục tiêu ${amount} vào năm ${year}`, goalWithMonthly: (amount: string, monthly: string) => `Mục tiêu ${amount} với mức góp ${monthly}/tháng`, unavailable: "Chưa có mức góp khả thi", unavailableNote: "kiểm tra mục tiêu / lợi nhuận", targetUnreachable: "40 năm mô phỏng chưa đạt; quỹ và app vẫn tiếp tục.", afterYears: (years: number, monthly: string) => `Ước tính nếu góp ${monthly} mỗi tháng trong ${years} năm.`, end: "Cuối kỳ", contributed: "Đã góp", gain: "Lãi / lỗ", summary: "Tóm tắt kết quả mô phỏng", yearTable: "Bảng mô phỏng theo năm", chart: "Tăng trưởng danh mục", scenarioCompare: "So sánh kịch bản", scenarioNote: "Các phép tính minh họa, không phải xác suất hay dự báo.", baseScenario: "Cơ sở", forecast: "Danh mục (dự báo)", monthly: "Góp mỗi tháng (EUR)", target: "Mục tiêu (EUR)", duration: "Kỳ mô phỏng", years: "năm", want: "Muốn có (EUR)", inYear: "Vào năm", aboutYears: (years: number, monthly: string) => `Còn khoảng ${years} năm · cần ~${monthly}/tháng`, annualReturn: "Lợi nhuận / năm (%)", around: "khoảng", year: "Năm", forecastNav: "NAV dự báo", current: "Hiện tại", collapse: "Thu gọn", showAll: "Hiện tất cả các năm", disclaimer: "Không phải tư vấn đầu tư", estimateInfoLabel: "Giải thích về ước tính", estimateBasis: "Kết quả dựa trên giả định lợi suất bạn chọn.", estimateCosts: "Mô phỏng chưa trừ thuế Đức và phí broker.", estimatePurchasingPower: "Ở chế độ A, bật “Hiện theo sức mua hôm nay” để quy đổi giá trị danh mục về sức mua hiện tại.", showPurchasingPower: "Hiện theo sức mua hôm nay", range: "Biên độ ± (%)", contributionGrowth: "Góp thay đổi theo năm", perYear: "% / năm", initialLump: "Khoản lớn ban đầu", startingBalance: "Số dư xuất phát", purchasingPower: "Điều chỉnh theo lạm phát", inflation: "Lạm phát %/năm", goal: "Mục tiêu", savePlan: "Lưu vào kế hoạch", noPlanChanges: "Kế hoạch đã khớp — không có gì để lưu.", undo: "Hoàn tác", saveDialog: "Lưu vào kế hoạch", yearOne: "Năm 1", fromYearTwo: "Từ năm 2", return: "Lợi nhuận", cancel: "Hủy",
   };
 }
 
@@ -150,21 +150,11 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
   const [estimateInfoOpen, setEstimateInfoOpen] = useState(false);
 
   return (
-    <main className="demo-v10-screen sim-screen" aria-label={text.aria}>
+    <main className="demo-v10-screen sim-screen sim-modern" aria-label={text.aria}>
       <div className="sim-wrap">
       <header className="mwj-page-head">
         <h1>{text.aria}</h1>
-        {!readOnly ? <button className="secondary mwj-sim-example" type="button" onClick={() => {
-          setMode("A");
-          setMonthly("120");
-          setRateInput("5");
-          setYears(30);
-          setLumpSum("0");
-          setBalanceOverride("0");
-          setGrowthOn(false);
-          setShowPP(false);
-          setBandInput("2");
-        }}>{locale === "de" ? "Beispiel ab 0 € laden" : "Thử ví dụ từ 0 €"}</button> : null}
+
       </header>
       <div className="mode-tabs" data-testid="simulation-mode-switch" role="group" aria-label={text.aria}>
         {(
@@ -177,12 +167,12 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
           <button
             key={id}
             type="button"
+            aria-label={`${label} · ${sub}`}
             aria-pressed={mode === id}
             className={"mtab" + (mode === id ? " on" : "")}
             onClick={() => setMode(id)}
           >
-            {label}
-            <small>{sub}</small>
+            <span>{de ? (id === "A" ? "Rate → Wert" : id === "B" ? "Ziel → Rate" : "Rate → Zeit") : label}</span>
           </button>
         ))}
       </div>
@@ -204,7 +194,66 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
                 : mode === "C"
                   ? text.goalWithMonthly(formatMoneyRounded(Number(targetAmount) || 0, locale), formatMoneyRounded(monthlyForProject, locale))
                   : text.afterYears(yearsForProject, formatMoneyRounded(monthlyForProject, locale))}
+              {mode === "A" && inflationOn && showPP ? (de ? " In heutiger Kaufkraft." : " Theo sức mua hôm nay.") : null}
             </div>
+
+          </>
+        )}
+      </section>
+      <div className="sim-hero-actions">
+        <button type="button" className="sim-parameters-trigger" aria-label={text.adjust} aria-haspopup="dialog" onClick={() => setParamsOpen(true)}>
+          <span>{text.adjust}</span><span className="sim-trigger-chevron" aria-hidden="true">›</span>
+        </button>
+        {!readOnly ? <button className="secondary mwj-sim-example sim-example-link" type="button" onClick={() => {
+          setMode("A");
+          setMonthly("120");
+          setRateInput("5");
+          setYears(30);
+          setLumpSum("0");
+          setBalanceOverride("0");
+          setGrowthOn(false);
+          setShowPP(false);
+          setBandInput("2");
+        }}>{locale === "de" ? "Beispiel ab 0 € laden" : "Thử ví dụ từ 0 €"}</button> : null}
+      </div>
+
+      {targetUnreachable ? <p className="sh-note sim-valuation-warning" role="status">{text.targetUnreachable}</p> : null}
+      {startingBalanceWarning ? <p className="sh-note sim-valuation-warning" role="status">{startingBalanceWarning}</p> : null}
+
+      <section className="gl sim-stress-card" aria-label={de?"Kurssturz vor Verwendung":"Giảm mạnh trước khi dùng tiền"}>
+        <h2>{hasUseDate ? (de?"Wert am Verwendungstermin":"Giá trị đến ngày dùng tiền") : (de?"Risiko am Simulationsende":"Rủi ro cuối kỳ mô phỏng")}</h2>
+        {p.stressTest ? <>
+          <p className="sim-stress-horizon" data-testid="simulation-stress-horizon">{hasUseDate ? p.stressTest.date : horizon}{hasUseDate && p.stressMonths != null ? ` · ${p.stressMonths} ${de?"Monate":"tháng"}` : ""}</p>
+          <dl className="sim-stress-values">
+            <div className="sim-stress-base"><dt>{de?"Ohne Rückgang":"Không giảm"}</dt><dd><strong>{formatMoneyRounded(p.stressTest.base,locale)}</strong></dd></div>
+            {[[ "−30 %",p.stressTest.down30],["−40 %",p.stressTest.down40]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd><strong>{formatMoneyRounded(Number(value),locale)}</strong><p>{de?"Verlust":"Mất"} {formatMoneyRounded(p.stressTest!.base-Number(value),locale)}</p></dd></div>)}
+          </dl>
+          <p>{hasUseDate ? (de?"Der Wert am Verwendungstermin ist eine eigene Rechnung bis zu diesem Datum. Die beiden Rückgänge beziehen sich nur auf diesen Wert.":"Đây là phép tính riêng đến ngày dùng tiền; hai mức giảm chỉ tính từ số tiền ở trên.") : (de?"Die Rückgänge beziehen sich auf das Ende derselben Modelllaufzeit, nicht auf einen festgelegten Verwendungstermin.":"Hai mức giảm tính ở cuối cùng kỳ mô phỏng, vì chưa đặt ngày dùng tiền.")}</p>
+          <details className="sim-stress-detail"><summary>{de?"Annahmen zum Kurssturz":"Giả định giảm mạnh"}</summary><p>{de?"Kurssturz direkt vor Verwendung; Bargeld bleibt unverändert. Ohne Erholung, Steuern, Inflation oder Entnahmen.":"Giảm giá chứng khoán ngay trước ngày dùng tiền, tiền mặt giữ nguyên. Chưa tính thuế, lạm phát, phục hồi hay rút tiền."}</p></details>
+        </>:<p>{de?"Keine belastbare Projektion verfügbar.":"Chưa có mô phỏng đủ dữ liệu."}</p>}
+        <p>{de?"VALL und VWCE garantieren keine Rendite. Auch langfristig sind Verluste möglich.":"VALL và VWCE không đảm bảo lợi nhuận; đầu tư dài hạn vẫn có thể thua lỗ."}</p>
+      </section>
+
+      <details className="gl sim-disclosure sim-hero-details" data-testid="simulation-hero-details">
+        <summary>{de ? "Details" : "Chi tiết"}</summary>
+        <div className="sim-disclosure-body">
+        <dl className="sim-assumptions" aria-label={text.parameters}>
+          <div><dt>{locale === "de" ? "Monatsbeitrag" : "Góp mỗi tháng"}</dt><dd>{planUnreachable ? "—" : formatDisplayMoney(monthlyForProject, locale)}</dd></div>
+          <div><dt>{text.duration}</dt><dd>{yearsForProject} {text.years}</dd></div>
+          <div><dt>{locale === "de" ? "Rendite / Jahr" : "Lợi suất / năm"}</dt><dd>{percent.format(baseRate)}</dd></div>
+          <div><dt>{allocation ? (de ? "TER neue Rate" : "Phí góp mới") : (de ? "TER / Jahr" : "TER / năm")}</dt><dd>{percent.format(allocation?.ter ?? DEFAULT_TER)}</dd></div>
+        </dl>
+      <section className="sim-results" role="group" aria-labelledby="sim-results-title">
+        <h2 id="sim-results-title">{text.summary}</h2>
+        <dl className={"summary-strip" + (mode === "A" ? " sim-summary-two" : "")}>
+          {mode !== "A" && <div><dt>{text.end} · {yearsForProject} {text.years}</dt><dd><strong>{modeledEndValue}</strong></dd></div>}
+          <div><dt>{capitalLabel}</dt><dd><strong>{primary && !planUnreachable ? formatMoneyRounded(primary.out.contributed + initialBalance, locale) : "—"}</strong></dd></div>
+          <div><dt>{allocation && mode==="A" && inflationOn && showPP ? (de?"Gewinn vor Inflation":"Lãi/lỗ chưa chỉnh lạm phát") : text.gain}</dt><dd><strong className={shownInterest < -0.005 ? "loss" : "gain"}>{primary && !planUnreachable ? formatMoneyRounded(shownInterest, locale) : "—"}</strong></dd></div>
+        </dl>
+      </section>
+
+
+          {!planUnreachable && <>
             <div className="sh-note sim-estimate-note">
               <span>{headlineNote}</span>
               <button
@@ -225,46 +274,9 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
                 <p>{text.estimatePurchasingPower}</p>
               </div>
             ) : null}
-          </>
-        )}
-        <dl className="sim-assumptions" aria-label={text.parameters}>
-          <div><dt>{locale === "de" ? "Monatsbeitrag" : "Góp mỗi tháng"}</dt><dd>{planUnreachable ? "—" : formatDisplayMoney(monthlyForProject, locale)}</dd></div>
-          <div><dt>{text.duration}</dt><dd>{yearsForProject} {text.years}</dd></div>
-          <div><dt>{locale === "de" ? "Rendite / Jahr" : "Lợi suất / năm"}</dt><dd>{percent.format(baseRate)}</dd></div>
-          <div><dt>{allocation ? (de ? "TER neue Rate" : "Phí góp mới") : (de ? "TER / Jahr" : "TER / năm")}</dt><dd>{percent.format(allocation?.ter ?? DEFAULT_TER)}</dd></div>
-        </dl>
-      <section className="sim-results" role="group" aria-labelledby="sim-results-title">
-        <h2 id="sim-results-title">{text.summary}</h2>
-        <dl className={"summary-strip" + (mode === "A" ? " sim-summary-two" : "")}>
-          {mode !== "A" && <div><dt>{text.end} · {yearsForProject} {text.years}</dt><dd><strong>{modeledEndValue}</strong></dd></div>}
-          <div><dt>{capitalLabel}</dt><dd><strong>{primary && !planUnreachable ? formatMoneyRounded(primary.out.contributed + initialBalance, locale) : "—"}</strong></dd></div>
-          <div><dt>{allocation && mode==="A" && inflationOn && showPP ? (de?"Gewinn vor Inflation":"Lãi/lỗ chưa chỉnh lạm phát") : text.gain}</dt><dd><strong className={shownInterest < -0.005 ? "loss" : "gain"}>{primary && !planUnreachable ? formatMoneyRounded(shownInterest, locale) : "—"}</strong></dd></div>
-        </dl>
-      </section>
-
-        <div className="sim-hero-actions">
-          <button type="button" className="sim-parameters-trigger" aria-label={text.adjust} aria-haspopup="dialog" onClick={() => setParamsOpen(true)}>
-            <span aria-hidden="true">☷</span><span>{text.adjust}</span><span className="sim-trigger-chevron" aria-hidden="true">›</span>
-          </button>
+          </>}
         </div>
-      </section>
-
-      {targetUnreachable ? <p className="sh-note sim-valuation-warning" role="status">{text.targetUnreachable}</p> : null}
-      {startingBalanceWarning ? <p className="sh-note sim-valuation-warning" role="status">{startingBalanceWarning}</p> : null}
-
-      <section className="gl sim-stress-card" aria-label={de?"Kurssturz vor Verwendung":"Giảm mạnh trước khi dùng tiền"}>
-        <h2>{hasUseDate ? (de?"Wert am Verwendungstermin":"Giá trị đến ngày dùng tiền") : (de?"Risiko am Simulationsende":"Rủi ro cuối kỳ mô phỏng")}</h2>
-        {p.stressTest ? <>
-          <p className="sim-stress-horizon" data-testid="simulation-stress-horizon">{hasUseDate ? p.stressTest.date : horizon}{hasUseDate && p.stressMonths != null ? ` · ${p.stressMonths} ${de?"Monate":"tháng"}` : ""}</p>
-          <dl className="sim-stress-values">
-            <div className="sim-stress-base"><dt>{de?"Ohne Rückgang":"Không giảm"}</dt><dd><strong>{formatMoneyRounded(p.stressTest.base,locale)}</strong></dd></div>
-            {[[ "−30 %",p.stressTest.down30],["−40 %",p.stressTest.down40]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd><strong>{formatMoneyRounded(Number(value),locale)}</strong><p>{de?"Verlust":"Mất"} {formatMoneyRounded(p.stressTest!.base-Number(value),locale)}</p></dd></div>)}
-          </dl>
-          <p>{hasUseDate ? (de?"Der Wert am Verwendungstermin ist eine eigene Rechnung bis zu diesem Datum. Die beiden Rückgänge beziehen sich nur auf diesen Wert.":"Đây là phép tính riêng đến ngày dùng tiền; hai mức giảm chỉ tính từ số tiền ở trên.") : (de?"Die Rückgänge beziehen sich auf das Ende derselben Modelllaufzeit, nicht auf einen festgelegten Verwendungstermin.":"Hai mức giảm tính ở cuối cùng kỳ mô phỏng, vì chưa đặt ngày dùng tiền.")}</p>
-          <details className="sim-stress-detail"><summary>{de?"Annahmen zum Kurssturz":"Giả định giảm mạnh"}</summary><p>{de?"Kurssturz direkt vor Verwendung; Bargeld bleibt unverändert. Ohne Erholung, Steuern, Inflation oder Entnahmen.":"Giảm giá chứng khoán ngay trước ngày dùng tiền, tiền mặt giữ nguyên. Chưa tính thuế, lạm phát, phục hồi hay rút tiền."}</p></details>
-        </>:<p>{de?"Keine belastbare Projektion verfügbar.":"Chưa có mô phỏng đủ dữ liệu."}</p>}
-        <p>{de?"VALL und VWCE garantieren keine Rendite. Auch langfristig sind Verluste möglich.":"VALL và VWCE không đảm bảo lợi nhuận; đầu tư dài hạn vẫn có thể thua lỗ."}</p>
-      </section>
+      </details>
 
       {allocation && <details className="gl sim-disclosure" data-testid="simulation-etf-details"><summary><span>{de?"ETF-Aufteilung":"Phân bổ ETF"}</span><small>{de?"Neue Rate":"Góp mới"} · VWCE {percent.format(1-allocation.vallShare)} / VALL {percent.format(allocation.vallShare)}</small></summary><section className="sim-etf-allocation" data-testid="simulation-etf-allocation" aria-label={de?"ETF-Aufteilung":"Phân bổ ETF"}>
         <div className="sim-etf-title"><h2>{de?"Startwert und neue Beiträge":"Vốn đầu kỳ và góp mới"}</h2>
