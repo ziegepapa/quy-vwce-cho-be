@@ -1,7 +1,7 @@
 name: Test and Deploy
 on:
   push:
-    branches: [main]
+    branches: [main, h5/production-recovery-reconcile]
   pull_request:
     branches: [main]
   workflow_dispatch:

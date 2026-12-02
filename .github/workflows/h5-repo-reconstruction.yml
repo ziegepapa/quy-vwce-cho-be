@@ -1,0 +1,55 @@
+name: H5 repo-only PG17 reconstruction
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/h5-repo-*'
+      - 'scripts/family-slot-candidate.sql'
+      - 'supabase/**'
+      - 'docs/evidence/h5-repo-catalog-*.json'
+      - '.github/workflows/h5-repo-reconstruction.yml'
+  push:
+    branches: [main, h5/production-recovery-reconcile]
+    paths:
+      - 'scripts/h5-repo-*'
+      - 'scripts/family-slot-candidate.sql'
+      - 'supabase/**'
+      - 'docs/evidence/h5-repo-catalog-*.json'
+      - '.github/workflows/h5-repo-reconstruction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.119.0
+      - name: Start disposable PG17 stack and reset to reviewed baseline
+        run: |
+          set -euo pipefail
+          sed -i 's/^major_version = 15$/major_version = 17/' supabase/config.toml
+          supabase start -x studio,imgproxy,logflare,vector,supavisor
+          bash scripts/h5-materialize-003.sh
+          bash scripts/h5-003-apply.sh reset
+      - name: Reconstruct canonical operational schema with network disconnected
+        run: bash scripts/h5-repo-install.sh
+      - name: Retain redacted comparison only
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: h5-repo-catalog-comparison
+          path: ${{ runner.temp }}/h5-repo-comparison.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove disposable stack
+        if: always()
+        run: supabase stop --no-backup
