@@ -59,6 +59,7 @@
     "acorn": "8.18.0",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^25.0.1",
+    "terser": "5.50.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.8",
     "vite-node": "^6.0.0",
