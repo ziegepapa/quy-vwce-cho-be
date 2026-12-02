@@ -573,7 +573,7 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         </div>
       ) : null}
 
-      {(y1Diff || y2Diff || retDiff) ? (
+      {!p.memberView && (y1Diff || y2Diff || retDiff) ? (
         <button
           type="button"
           className="sim-save-cta"
