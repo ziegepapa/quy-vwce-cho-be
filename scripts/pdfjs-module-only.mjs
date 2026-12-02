@@ -9,11 +9,24 @@ const require = createRequire(import.meta.url);
 // viewer/editor exports; all document/text extraction and worker code stays.
 export function stripUnusedPdfGlobals(code) {
   const names = ["pdfjsLib", "_pdfjsTestingUtils"];
-  const ast = parse(code, { ecmaVersion: "latest", sourceType: "module" });
+  const tokens = [];
+  const ast = parse(code, { ecmaVersion: "latest", sourceType: "module", onToken: tokens });
+  // Upstream wraps testing globals in a static conditional. Traverse statements,
+  // but leave the enclosing condition and every unrelated statement intact.
+  const nodes = [];
+  function visit(node) {
+    if (!node || typeof node !== "object") return;
+    if (node.type) nodes.push(node);
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) value.forEach(visit);
+      else if (value && typeof value === "object") visit(value);
+    }
+  }
+  visit(ast);
   const spans = [];
   for (const name of names) {
-    const uses = [...code.matchAll(new RegExp("\\b" + name + "\\b", "g"))];
-    const statements = ast.body.filter(node => {
+    const uses = tokens.filter(token => token.value === name);
+    const statements = nodes.filter(node => {
       const a = node.type === "ExpressionStatement" && node.expression;
       return a && a.type === "AssignmentExpression" && a.operator === "=" &&
         a.left.type === "MemberExpression" && !a.left.computed &&
@@ -21,7 +34,7 @@ export function stripUnusedPdfGlobals(code) {
         a.left.property.type === "Identifier" && a.left.property.name === name;
     });
     if (statements.length !== 1 || uses.length !== 1)
-      throw new Error("PDF module-only guard: unexpected global use " + name);
+      throw new Error("PDF module-only guard: unexpected global use " + name + " (" + statements.length + " assignments, " + uses.length + " references)");
     const stmt = statements[0], rhs = stmt.expression.right;
     // Do not discard calls, getters, spread, computed keys or other effects.
     if (rhs.type !== "ObjectExpression" || rhs.properties.length === 0 ||
@@ -33,7 +46,7 @@ export function stripUnusedPdfGlobals(code) {
     spans.push([stmt.start, stmt.end]);
   }
   for (const [start, end] of spans.sort((a,b) => b[0]-a[0])) {
-    code = code.slice(0,start) + "\n" + code.slice(end);
+    code = code.slice(0,start) + "void 0;\n" + code.slice(end);
   }
   return code;
 }

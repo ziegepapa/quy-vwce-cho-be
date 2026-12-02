@@ -35,3 +35,8 @@ test("application sources do not depend on the removed global viewer namespaces"
   walk("public");
   assert.doesNotMatch(readFileSync("index.html","utf8"),/\b(?:pdfjsLib|_pdfjsTestingUtils)\b/);
 });
+
+test("static conditional testing namespace is removed without altering the surrounding condition",()=>{
+  const nested=fixture.replace("globalThis._pdfjsTestingUtils={HighlightOutliner};","if (true) { globalThis._pdfjsTestingUtils={HighlightOutliner}; }");
+  assert.match(stripUnusedPdfGlobals(nested),/if \(true\) \{ void 0;/);
+});
