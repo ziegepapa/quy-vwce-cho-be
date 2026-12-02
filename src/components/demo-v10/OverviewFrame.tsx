@@ -6,8 +6,6 @@ import { IconInfo } from "../Icons";
 import PortfolioSummary from "./PortfolioSummary";
 import type { PortfolioHeartbeat } from "../../pages/portfolioHeartbeat";
 import type { PortfolioDataHealth, PortfolioDataHealthIssue } from "../../pages/portfolioDataHealth";
-import type { YearInReview } from "../../pages/yearInReview";
-import type { AnnualReportPresentation } from "../../pages/annualPortfolioReport";
 import type { ValueHistoryPoint } from "../../lib/valueHistory";
 import ValueHistoryChart from "../ValueHistoryChart";
 import "../../styles/overview-ban2.css";
@@ -109,10 +107,6 @@ type OverviewFrameProps = {
   updates: UpdateItem[];
   heartbeat: PortfolioHeartbeat;
   dataHealth: PortfolioDataHealth;
-  yearInReview: YearInReview;
-  annualPortfolioReport?: AnnualReportPresentation;
-  yearReviewYears: number[];
-  onYearReviewYearChange: (year: number) => void;
 };
 
 function overviewCopy(locale: "vi" | "de") {
@@ -319,7 +313,6 @@ export default function OverviewFrame(props: OverviewFrameProps) {
     assets,
     fundCount, milestone,
     allocation, valueHistory, updates, heartbeat, dataHealth,
-    yearInReview, annualPortfolioReport, yearReviewYears, onYearReviewYearChange,
   } = props;
   const { locale } = useLocale();
   const text = overviewCopy(locale);
@@ -366,29 +359,6 @@ export default function OverviewFrame(props: OverviewFrameProps) {
     () => buildAttentionItems(heartbeat, dataHealth, text),
     [heartbeat, dataHealth, text],
   );
-  const yearReviewDisplay = [
-    `${yearInReview.transactionCount} ${text.yearReviewTransactions}`,
-    `${text.yearReviewFees} ${formatMoney(yearInReview.fees)}`,
-  ].join(" · ");
-  const report = annualPortfolioReport;
-  const reportRows = report?.reportRows ?? [];
-  const reportStatus = report?.reportStatus ?? (locale === "de" ? "Renditebericht online laden." : "Cần kết nối để tải báo cáo hiệu suất.");
-  const reportPeriod = report?.reportPeriod ?? "";
-  const reportDates = report?.reportDates ?? "";
-  const yearReviewLine = [
-    `${text.yearReview} ${yearInReview.year}`,
-    `${text.yearReviewTransactions}: ${yearInReview.transactionCount}`,
-    reportPeriod, ...reportRows.map(([label, value]) => `${label}: ${value}`), reportDates, reportStatus,
-  ].filter(Boolean).join("\n");
-  const exportYearReview = () => {
-    const url = URL.createObjectURL(new Blob([`${yearReviewLine}\n`], { type: "text/plain;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `vwce-year-in-review-${yearInReview.year}.txt`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="ovb2" role="region" aria-label={text.pageLabel}>
       <div className="ovb2-grid">
@@ -569,28 +539,8 @@ export default function OverviewFrame(props: OverviewFrameProps) {
             </section>
           ) : null}
 
-          {/* Year review footer */}
           <section className="ovb2-foot" aria-label={text.yearReview}>
-            <div className="ovb2-foothead">
-              <span className="ovb2-title">{text.yearReview}</span>
-              <label>
-                <select
-                  aria-label={text.reviewYear}
-                  value={yearInReview.year}
-                  onChange={(event) => onYearReviewYearChange(Number(event.target.value))}
-                >
-                  {yearReviewYears.map((year) => <option key={year} value={year}>{year}</option>)}
-                </select>
-              </label>
-              <button type="button" className="ovb2-export" onClick={exportYearReview}>{text.yearReviewExport}</button>
-            </div>
-            <p className="ovb2-muted">{yearReviewDisplay}</p>
-            {report ? <div data-testid="annual-portfolio-report">
-              <p className="ovb2-muted">{reportPeriod}</p>
-              <dl className="ovb2-annual-rows">{reportRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-              <p className="ovb2-muted">{reportDates}</p>
-              <p className="ovb2-muted">{reportStatus}</p>
-            </div> : <p className="ovb2-muted">{reportStatus}</p>}
+            <Link to="/annual-report" className="ovb2-go">{locale === "de" ? "Jahresbericht" : "Báo cáo năm (Jahresbericht)"} ›</Link>
           </section>
         </div>
 

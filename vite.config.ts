@@ -79,7 +79,7 @@ export default defineConfig({
           // Annual return needs online historical closes, which are already excluded.
           // Lazy load the report calculation/presentation; the original offline
           // overview and transaction-count report remain available on load failure.
-          "**/assets/annualPortfolioReport-*.js",
+          "**/assets/annualPortfolioReport-*.js", "**/assets/AnnualReport-*.js", "**/assets/AnnualReport-*.css",
           // Family management, projection and member views are online-only.
           // Keep the offline authorization gate precached;
           // do not make the existing owner offline vault depend on these chunks.
@@ -112,6 +112,7 @@ export default defineConfig({
       "src/bootPaint.test.js",
       "src/pages/Goals.loadState.test.tsx",
       "src/pages/Overview.loadState.test.tsx",
+      "src/pages/AnnualReport.test.tsx",
       "src/pages/continuitySnapshot.test.ts",
       "src/pages/Settings.pendingSyncImport.test.tsx",
       "src/components/GeminiVaultExplainer.test.tsx",

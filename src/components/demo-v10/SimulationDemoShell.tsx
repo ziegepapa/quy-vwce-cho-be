@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { StressPortfolio } from "../../lib/simulation/stressPortfolio";
 import ExitPlanSection from "../ExitPlanSection";
 import GeminiVaultExplainer from "../GeminiVaultExplainer";
 import type { GeminiFacts } from "../../lib/geminiVaultFacts";
@@ -58,6 +59,7 @@ export type SimulationDemoShellProps = {
   readOnly: boolean;
   goals: Goal[];
   geminiFacts: GeminiFacts;
+  stressTest?: StressPortfolio | null;
   exitPlanActualBalance: number | null;
   exitPlanActualMonthly: number | null;
   applyYearsFromGoal: (g: Goal) => void;
@@ -295,6 +297,11 @@ export default function SimulationDemoShell(p: SimulationDemoShellProps) {
         {allocation && <p className="sim-etf-note">{de?"Modellkapital = heutiger Startwert + künftige Einzahlungen. Gewinn/Verlust ab heute, nicht historische Depot-Rendite. Diagramm, Szenarien und Kapital bleiben vor Inflation.":"Vốn mô phỏng = giá trị đầu kỳ + khoản góp tương lai. Lãi/lỗ tính từ hôm nay, không phải lãi/lỗ lịch sử. Biểu đồ, kịch bản và vốn chưa chỉnh lạm phát."}</p>}
       </section>
 
+      <section className="gl sim-chart-card" aria-label={de?"Kurssturz vor Verwendung":"Giảm mạnh trước khi dùng tiền"}>
+        <h2>{de?"Kurssturz vor Verwendung":"Giảm mạnh trước khi dùng tiền"}</h2>
+        {p.stressTest ? <><p>{de?"Modell zum Verwendungsjahr":"Mô hình tại năm dự định dùng tiền"}: {p.stressTest.date.slice(0,4)} · {de?"nominal, keine Prognose":"EUR danh nghĩa, không phải dự báo"}</p><dl className="sim-etf-end">{[[de?"Basis ohne Schock":"Giả định cơ sở",p.stressTest.base],["−30 %",p.stressTest.down30],["−40 %",p.stressTest.down40]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd><strong>{formatMoneyRounded(Number(value),locale)}</strong></dd></div>)}</dl><p>{de?"Einmaliger Schock auf Wertpapiere unmittelbar vor dem modellierten Jahreszeitpunkt; Bargeld bleibt unverändert. Keine Erholung, keine Steuern oder Entnahmen modelliert.":"Giảm một lần trên chứng khoán ngay trước mốc năm mô hình; tiền mặt không đổi. Không giả định phục hồi, chưa tính thuế hay rút tiền."}</p></>:<p>{de?"Keine belastbare Projektion verfügbar.":"Chưa có mô phỏng đủ dữ liệu."}</p>}
+        <p>{de?"Langfristige Anlage erhöht die Chance auf Erträge, beseitigt Verlustrisiken aber nicht. VALL und VWCE sind keine Garantie für feste Renditen.":"Đầu tư dài hạn tăng cơ hội sinh lời nhưng không loại bỏ nguy cơ thua lỗ. VALL và VWCE đều không ngoại lệ. ETF tích lũy dài hạn cho con, không đảm bảo lợi nhuận cố định."}</p>
+      </section>
       <ExitPlanSection goals={goals} locale={locale} actualBalance={exitPlanActualBalance} actualMonthly={exitPlanActualMonthly} />
       <GeminiVaultExplainer locale={locale} goals={goals} facts={geminiFacts} />
 
