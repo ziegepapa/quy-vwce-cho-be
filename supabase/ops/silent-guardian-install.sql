@@ -112,33 +112,7 @@ grant execute on function guardian_internal.enqueue(text) to postgres;
 create or replace function guardian_internal.valid_audit_date(p_date text)
 returns boolean language plpgsql immutable security invoker set search_path = '' as $date$
 begin
-  if p_date is null or p_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}create or replace function public.guardian_worker_finish(p_delivery_id uuid,p_ok boolean,p_provider_id text default null)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $fn$
-declare v_delivery guardian_internal.deliveries%rowtype;
-begin
-  update guardian_internal.deliveries
-    set status=case when p_ok then 'sent' else 'failed' end,
-        finished_at=now(),
-        provider_id=case when p_ok then left(coalesce(p_provider_id,''),100) else null end
-    where id=p_delivery_id and status='reserved'
-    returning * into v_delivery;
-  if not found then return false; end if;
-  if p_ok and v_delivery.kind='alert' then
-    update guardian_internal.config set last_sent_fingerprint=v_delivery.fingerprint,
-      last_sent_at=now() where singleton;
-  end if;
-  return true;
-end;
-$fn$;
-revoke all on function public.guardian_worker_claim(text) from public, anon, authenticated;
-revoke all on function public.guardian_worker_finish(uuid,boolean,text) from public, anon, authenticated;
-grant execute on function public.guardian_worker_claim(text) to service_role;
-grant execute on function public.guardian_worker_finish(uuid,boolean,text) to service_role;
- then return false; end if;
+  if p_date is null or p_date !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return false; end if;
   perform pg_catalog.make_date(substring(p_date,1,4)::integer,substring(p_date,6,2)::integer,substring(p_date,9,2)::integer);
   return true;
 exception when datetime_field_overflow or invalid_datetime_format then return false;
@@ -213,33 +187,7 @@ declare
   v_status text; v_sig text; v_streak integer;
   v_id uuid;
 begin
-  if p_token is null or p_token !~ '^[0-9a-f]{64}create or replace function public.guardian_worker_finish(p_delivery_id uuid,p_ok boolean,p_provider_id text default null)
-returns boolean
-language plpgsql
-security definer
-set search_path = ''
-as $fn$
-declare v_delivery guardian_internal.deliveries%rowtype;
-begin
-  update guardian_internal.deliveries
-    set status=case when p_ok then 'sent' else 'failed' end,
-        finished_at=now(),
-        provider_id=case when p_ok then left(coalesce(p_provider_id,''),100) else null end
-    where id=p_delivery_id and status='reserved'
-    returning * into v_delivery;
-  if not found then return false; end if;
-  if p_ok and v_delivery.kind='alert' then
-    update guardian_internal.config set last_sent_fingerprint=v_delivery.fingerprint,
-      last_sent_at=now() where singleton;
-  end if;
-  return true;
-end;
-$fn$;
-revoke all on function public.guardian_worker_claim(text) from public, anon, authenticated;
-revoke all on function public.guardian_worker_finish(uuid,boolean,text) from public, anon, authenticated;
-grant execute on function public.guardian_worker_claim(text) to service_role;
-grant execute on function public.guardian_worker_finish(uuid,boolean,text) to service_role;
- then
+  if p_token is null or p_token !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('accepted',false);
   end if;
   select * into v_ticket from guardian_internal.tickets
