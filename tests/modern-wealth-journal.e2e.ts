@@ -629,6 +629,7 @@ test(`German reference screenshots · 390x844 · ${germanTheme}`, async ({ page 
 // fixed date and 390x844 viewport in the original and new builds.
 test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   test.skip(process.env.SIM_COMPACT_EVIDENCE !== "1", "dedicated matched local-only evidence");
+  test.setTimeout(120_000);
   await page.setViewportSize(viewport);
   await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
   await page.addInitScript(() => {
@@ -785,10 +786,11 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
           const rows=main.querySelector(".sim-stress-values")!;
           // A separate table header sits outside the dl to retain original rows
           // and semantic labels; losses are not recomputed for the mockup.
-          const header=make("div","choice-risk-head",main.querySelector(".sim-stress-card")!);
+          const header=make("div","choice-risk-head",rows);
+          header.setAttribute("aria-hidden","true");
           for(const label of ["Giảm","Còn lại","Số tiền mất"])make("span","",header,label);
-          // Keep the heading before the table. The no-drawdown base remains first.
-          rows.before(header);
+          // Keep the original no-drawdown figure first, then the two risk rows.
+          rows.children[1].before(header);
         }
       },{choice,ids});
       await assertFits(page);

@@ -105,3 +105,5 @@
 .sim-modern[data-design-choice="C"] .sim-wrap :is(.exit-plan-story,.exit-plan-goal,.exit-plan-todo,.exit-plan-example,.gemini-vault-local,.gemini-vault-payload,.gemini-vault-consent) {background:#fff;border:1px solid var(--border-subtle);border-radius:8px;padding:12px}
 .sim-modern[data-design-choice="C"] .sim-wrap .scenario-chips {display:grid;grid-template-columns:1fr;gap:0}
 .sim-modern[data-design-choice="C"] .sim-wrap .scenario-chip {display:grid;grid-template-columns:1fr 45px auto;align-items:center;gap:6px;padding:12px 8px;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0;background:#f5f7f8}
+
+.sim-modern[data-design-choice="C"] .sim-wrap .sim-stress-values>.choice-risk-head {border:0;padding:5px 0 7px;display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr)}
