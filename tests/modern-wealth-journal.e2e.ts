@@ -181,7 +181,17 @@ for (const theme of themes) {
         await expect(page.getByRole("heading",{name:"Báo cáo năm (Jahresbericht)"})).toBeVisible();
         await expect(page.getByText("Hiệu suất kỳ (Jahresrendite · TWR)",{exact:true})).toBeVisible();
         await expect(page.getByText("Hiệu suất cá nhân (XIRR · quy năm)",{exact:true})).toBeVisible();
-        await expect(page.getByRole("button",{name:"Xuất báo cáo"})).toBeVisible();
+        const exportButton=page.getByRole("button",{name:"Xuất báo cáo PDF"});
+        await expect(exportButton).toBeVisible();
+        const downloadPromise=page.waitForEvent("download");
+        await exportButton.click();
+        const pdf=await downloadPromise;
+        expect(pdf.suggestedFilename()).toBe("vwce-annual-report-2026.pdf");
+        await pdf.saveAs(testInfo.outputPath("annual-report-synthetic.pdf"));
+        const bytes=readFileSync(testInfo.outputPath("annual-report-synthetic.pdf"));
+        expect(bytes.subarray(0,8).toString()).toBe("%PDF-1.4");
+        expect(bytes.includes(Buffer.from("%%EOF"))).toBe(true);
+        await expect(page.getByRole("button",{name:"TXT",exact:true})).toBeVisible();
       }
       if (name === "transactions") {
         await expect(page.locator(".tx-ledger-month-group")).toHaveCount(4);

@@ -148,6 +148,8 @@ jobs:
         with:
           name: vault-mobile-390x844-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            test-results/**/annualReport.png
+            test-results/**/annual-report-synthetic.pdf
             test-results/**/overview.png
             test-results/**/transactions.png
             test-results/**/timeline.png
