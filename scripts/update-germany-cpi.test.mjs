@@ -25,3 +25,5 @@ test("wrong basis, disagreeing tables, changed prior index, future month fail cl
   assert.throws(()=>decide(src,parseOfficial(source(table(126.5,125.9),"December 10, 2026")),"2026-11-18"));
   assert.equal(previousMonth("2027-01-11"),"2026-12");
 });
+
+test("recognizes raw official abbreviated month cells (HTML abbr rather than browser accessibility expansion)",()=>{const html=source(table().replace("Oct (October)",'<abbr title="October">Oct</abbr>'));assert.equal(parseOfficial(html).values.get("2026-10"),126.5);});

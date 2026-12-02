@@ -29,7 +29,7 @@ export function parseOfficial(html){
     for(const row of table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
       const cells=[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(x=>clean(x[1]));
       if(/^\d{4}$/.test(cells[0]??""))year=cells.shift();
-      const month=months.findIndex(m=>cells[0]===m||cells[0]?.endsWith("("+m+")"));
+      const month=months.findIndex(m=>cells[0]===m||cells[0]?.endsWith("("+m+")")||cells[0]?.replace(/\.$/,"")===m.slice(0,3)||m==="September"&&cells[0]==="Sept");
       if(month<0)continue;
       if(!year||!/^1?\d{2,3}\.\d$/.test(cells[1]??""))throw Error("Unrecognized official monthly row");
       const key=monthKey(year,month+1),value=Number(cells[1]);
@@ -48,14 +48,14 @@ export function parseOfficial(html){
 export function decide(src,official,today){
   const old=readSnapshot(src),target=previousMonth(today),latest=[...official.values.keys()].sort().at(-1);
   if(!official.values.has(old.latest)||official.values.get(old.latest)!==old.values.get(old.latest))throw Error("Latest stored CPI does not match official table; manual correction required: stored "+old.latest+"="+old.values.get(old.latest)+"; official="+String(official.values.get(old.latest))+"; latest="+latest+"; as of="+official.asOf+"; recent="+JSON.stringify([...official.values].sort(([a],[b])=>b.localeCompare(a)).slice(0,6)));
-  const revisions=[...old.values].filter(([key,value])=>official.values.has(key)&&official.values.get(key)!==value).map(([key])=>key);
+  const revisions=[...old.values].filter(([key,value])=>official.values.has(key)&&official.values.get(key)!==value).map(([key,value])=>({month:key,stored:value,official:official.values.get(key)}));
   if(latest>target||official.asOf>today)throw Error("Unexpected future official data");
   if(!official.values.has(target)||target<=old.latest)return {decision:"noop",old:old.latest,target,verified:old.values.get(old.latest),latest,asOf:official.asOf,revisions};
   const [year,month]=target.split("-"),arr=old.years[year]??[];
   if(previousMonth(target+"-01")!==old.latest||arr.length!==Number(month)-1||latest!==target)throw Error("Missing intermediate month; manual reconciliation required");
   if(official.asOf.slice(0,7)!==today.slice(0,7))throw Error("Publication date does not match current month");
   const value=official.values.get(target),previous=old.values.get(old.latest);
-  const warnings=[...revisions.map(x=>"historical revision "+x)];
+  const warnings=[...revisions.map(x=>"historical revision "+JSON.stringify(x))];
   if(Math.abs(value/previous-1)>.03)warnings.push("monthly movement exceeds 3%");
   old.years[year]=[...arr,value];
   const body="{\n"+Object.entries(old.years).map(([y,values])=>'  "'+y+'":['+values.map(n=>n.toFixed(1)).join(",")+']').join(",\n")+"\n}";
