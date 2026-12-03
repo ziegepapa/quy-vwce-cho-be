@@ -38,9 +38,9 @@ CI: workflow `Production Health` (`verify:production`, `MAX_QUOTE_AGE_DAYS=7`).
 ## 4. Quote feed
 
 - Workflow: `.github/workflows/update-vwce-price.yml`
-  - Tối T2–T6 ~17:30 UTC + catch-up sáng T3–T7 06:00 UTC
-- Chỉ ghi **phiên đã đóng**; không bịa giá trong ngày.
-- Nếu `asOf` già hơn vài phiên: Actions → **Update VWCE price** → Run workflow; xem log commit `chore(data): update quotes…`.
+  - T2–T6, 17:17–21:17 UTC (18:17–22:17 mùa đông / 19:17–23:17 mùa hè, giờ Berlin).
+- Chỉ chạy cập nhật sau 18:00 Berlin; không ghi giá chưa đóng phiên. Cả VWCE và VALL phải đúng phiên đã đóng mới được tạo PR dữ liệu.
+- Nếu thiếu phiên: xem Actions → **Update VWCE price**; chỉ dispatch sau 18:00 Berlin. Phân biệt lỗi nguồn, thiếu phiên và chưa phát hành. SUCCESS yêu cầu giá khớp trên main và Pages.
 
 ## 5. Đồng bộ & conflict (nhiều thiết bị)
 
