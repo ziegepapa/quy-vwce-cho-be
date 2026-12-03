@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
-import { dateStringInTz, hourInTz } from "./time.mjs";
+import { dateStringInTz, hourInTz, isValidAsOfDate } from "./time.mjs";
 
 export const TZ = "Europe/Berlin";
 const ISINS = ["IE000VAHT5T0", "IE00BK5BQT80"];
@@ -24,6 +24,7 @@ function easter(year) {
   return new Date(Date.UTC(year,Math.floor(n/31)-1,n%31+1)).toISOString().slice(0,10);
 }
 export function isTradingDate(iso) {
+  if (!isValidAsOfDate(iso)) return false;
   const d = new Date(iso + "T12:00:00Z"), weekday = d.getUTCDay();
   if (weekday === 0 || weekday === 6) return false;
   if (["01-01","05-01","12-24","12-25","12-26","12-31"].includes(iso.slice(5))) return false;
