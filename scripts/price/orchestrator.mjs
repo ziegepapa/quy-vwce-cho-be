@@ -35,6 +35,7 @@ import {
   ONVISTA_MISMATCH,
 } from "./providers/onvista.mjs";
 import { hourInTz } from "./time.mjs";
+import { requireFresh } from "./ops.mjs";
 import { upsertHistoryPoint } from "./history.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -121,7 +122,7 @@ export const PRIMARY_ADAPTERS = {
   onvista: {
     bodyKey: "onvistaBody",
     requiresSymbol: false,
-    parse: (body, now, instrument) => parseOnvistaAsPrimary(body, now, instrument),
+    parse: (body, now, instrument, strict) => parseOnvistaAsPrimary(body, now, instrument, strict),
     providerUrl: (cfg) => cfg.providerUrl || cfg.url,
   },
 };
@@ -253,7 +254,7 @@ export async function resolveInstrumentQuote(instrument, options = {}) {
           // Canonical contract: every request URL comes from the registry.
           body = await fetchJson(cfg.url);
         }
-        const parsed = adapter.parse(body, now, instrument);
+        const parsed = adapter.parse(body, now, instrument, !!options.requireCloseTimestamp);
         return { ok: true, cfg, role, index, adapter, body, parsed };
       } catch (error) {
         return { ok: false, cfg, role, index, adapter, body, error };
@@ -297,6 +298,9 @@ export async function resolveInstrumentQuote(instrument, options = {}) {
   }
 
   const chosenId = picked.cfg.id;
+  if (options.requireCloseTimestamp && chosenId === "onvista") {
+    warnings.push(`onvista closing-window evidence: price=${picked.parsed.price}, asOf=${picked.parsed.asOf}, tradeTimestamp=${picked.parsed.meta.tradeTimestamp}`);
+  }
   let crossCheckedWith;
   let crossCheckDifferencePct;
   const ccCfg = instrument.crossCheckProvider;
@@ -330,7 +334,7 @@ export async function resolveInstrumentQuote(instrument, options = {}) {
         onvistaBody = await fetchJson(ccCfg.url);
       }
       const onvista = parseOnvistaSnapshot(onvistaBody, instrument, ccCfg);
-      const cc = crossCheckWithOnvista(picked.parsed, onvista, instrument);
+      const cc = crossCheckWithOnvista(picked.parsed, onvista, instrument, now, !!options.requireCloseTimestamp);
       crossCheckedWith = "onvista";
       crossCheckDifferencePct = cc.differencePct;
     } catch (e) {
@@ -427,6 +431,7 @@ export async function runMultiAssetUpdate(options = {}) {
         fetchedAt: options.fetchedAt,
         yahooBody: bodies.yahooBody,
         onvistaBody: bodies.onvistaBody,
+        requireCloseTimestamp: !!options.requireCloseTimestamp,
       });
       for (const w of resolved.warnings || []) {
         warnings.push({ isin: inst.isin, message: w });
@@ -467,6 +472,13 @@ export async function runMultiAssetUpdate(options = {}) {
     { schemaVersion: 2, generatedAt, quotes },
     now,
   );
+
+  // Live publication must not write partially updated/stale rows. Legacy offline
+  // callers retain the original independent-instrument behaviour.
+  if (options.publicationExpected) {
+    if (errors.length) throw new OrchestratorError("SOURCE_ERROR: " + errors.map(e => e.isin+": "+e.message).join(" | "));
+    requireFresh(quotesDoc, options.publicationExpected);
+  }
 
   if (!anyEconomicChange && existingDoc && sameDocumentEconomics(existingDoc, quotesDoc)) {
     return {
