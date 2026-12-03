@@ -18,7 +18,7 @@ import { isTradingDate } from "../ops.mjs";
 // Snapshot fields are paired: a price without an unambiguous exchange timestamp
 // is not evidence of a closed-session value.
 function validTimestamp(value) {
-  return typeof value === "string" && /T.*(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value) &&
+  return typeof value === "string" && /T.*(?:Z|[+-][0-9]{2}:?[0-9]{2})$/i.test(value) &&
     isValidAsOfDate(value.slice(0,10)) && Number.isFinite(Date.parse(value));
 }
 
