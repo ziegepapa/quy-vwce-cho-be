@@ -12,7 +12,26 @@
  * (fail closed: keep the previous quote and write nothing).
  */
 
-import { dateStringInTz, hourInTz, roundPrice } from "../time.mjs";
+import { dateStringInTz, hourInTz, roundPrice, isValidAsOfDate } from "../time.mjs";
+import { isTradingDate } from "../ops.mjs";
+
+// Snapshot fields are paired: a price without an unambiguous exchange timestamp
+// is not evidence of a closed-session value.
+function validTimestamp(value) {
+  return typeof value === "string" && /T.*(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value) &&
+    isValidAsOfDate(value.slice(0,10)) && Number.isFinite(Date.parse(value));
+}
+
+// Regular Xetra closing auction starts 17:30; the app waits until 18:00.
+// A late retail trade (after 18:00) or an earlier intraday snapshot cannot
+// establish the regular-session close. The known 2026 final session has an
+// official early closing auction (14:05). Timestamp evidence is a conservative
+// close-window check, not a claim of independent official-auction confirmation.
+function inCloseWindow(timestamp, date, tz) {
+  const parts = new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(timestamp));
+  const minute = Number(parts.find(p=>p.type==="hour").value)*60 + Number(parts.find(p=>p.type==="minute").value);
+  return date === "2026-12-30" ? minute >= 14*60+5 && minute < 15*60 : minute >= 17*60+30 && minute < 18*60;
+}
 
 /** onvista could not be read or aligned. Safe to continue without it. */
 export const ONVISTA_UNAVAILABLE = "unavailable";
@@ -73,14 +92,13 @@ export function parseOnvistaSnapshot(body, instrument, cfgOverride) {
   }
   const datetimeLast = xetra.datetimeLast;
   const datetimePreviousLast = xetra.datetimePreviousLast;
-  if (typeof datetimeLast !== "string" || !Number.isFinite(Date.parse(datetimeLast))) {
+  if (!validTimestamp(datetimeLast)) {
     throw new OnvistaAdapterError(
       `onvista: missing or unparseable datetimeLast ${datetimeLast}`,
     );
   }
   const hasPrev =
-    typeof datetimePreviousLast === "string" &&
-    Number.isFinite(Date.parse(datetimePreviousLast));
+    validTimestamp(datetimePreviousLast) && Date.parse(datetimePreviousLast) < Date.parse(datetimeLast);
   const tz = instrument.timezone || "Europe/Berlin";
   return {
     isin,
@@ -101,7 +119,7 @@ export function parseOnvistaSnapshot(body, instrument, cfgOverride) {
  * Same rule as selectClosedBar in the Yahoo adapter: before the local close we
  * refuse today and fall back to the previous session.
  */
-export function selectOnvistaClosedQuote(snapshot, now, instrument) {
+export function selectOnvistaClosedQuote(snapshot, now, instrument, { strict = false, expectedDate = null } = {}) {
   const tz = instrument.timezone || "Europe/Berlin";
   const closeHour = instrument.closeHourLocal ?? 18;
   const today = dateStringInTz(now, tz);
@@ -109,18 +127,21 @@ export function selectOnvistaClosedQuote(snapshot, now, instrument) {
 
   const candidates = [];
   if (snapshot.lastAsOf) {
-    candidates.push({ price: snapshot.last, asOf: snapshot.lastAsOf });
+    candidates.push({ price: snapshot.last, asOf: snapshot.lastAsOf, timestamp: snapshot.datetimeLast });
   }
-  if (snapshot.previousAsOf && snapshot.previousLast != null) {
-    candidates.push({ price: snapshot.previousLast, asOf: snapshot.previousAsOf });
+  if (snapshot.previousAsOf && snapshot.previousAsOf < snapshot.lastAsOf && snapshot.previousLast != null) {
+    candidates.push({ price: snapshot.previousLast, asOf: snapshot.previousAsOf, timestamp: snapshot.datetimePreviousLast });
   }
   const usable = candidates
     .filter((c) => (allowToday ? c.asOf <= today : c.asOf < today))
+    .filter((c) => !expectedDate || c.asOf === expectedDate)
+    .filter((c) => !strict || (validTimestamp(c.timestamp) && Date.parse(c.timestamp) <= now.getTime() &&
+      isTradingDate(c.asOf) && dateStringInTz(new Date(c.timestamp),tz) === c.asOf && inCloseWindow(c.timestamp,c.asOf,tz)))
     .sort((a, b) => (a.asOf < b.asOf ? -1 : a.asOf > b.asOf ? 1 : 0));
   if (!usable.length) {
     throw new OnvistaAdapterError(
       allowToday
-        ? `onvista: no closed quote on or before ${today}`
+        ? `onvista: no verified closed quote on or before ${today}; price/time pairs ${JSON.stringify(candidates)}`
         : `onvista: before ${closeHour}:00 ${tz} and no quote strictly before ${today}`,
     );
   }
@@ -131,13 +152,13 @@ export function selectOnvistaClosedQuote(snapshot, now, instrument) {
  * onvista as the price source. Only reached when the configured primary
  * provider failed, so it applies the same range and staleness guards.
  */
-export function parseOnvistaAsPrimary(body, now, instrument) {
+export function parseOnvistaAsPrimary(body, now, instrument, strict = false) {
   const cfg =
     instrument.primaryProvider?.id === "onvista"
       ? instrument.primaryProvider
       : instrument.crossCheckProvider;
   const snapshot = parseOnvistaSnapshot(body, instrument, cfg);
-  const closed = selectOnvistaClosedQuote(snapshot, now, instrument);
+  const closed = selectOnvistaClosedQuote(snapshot, now, instrument, { strict });
 
   const priceMin = instrument.priceMin ?? 1;
   const priceMax = instrument.priceMax ?? 1e6;
@@ -168,6 +189,7 @@ export function parseOnvistaAsPrimary(body, now, instrument) {
       venue: instrument.venue,
       currency: instrument.currency,
       source: "onvista",
+      tradeTimestamp: closed.timestamp,
     },
   };
 }
@@ -177,8 +199,11 @@ export function parseOnvistaAsPrimary(body, now, instrument) {
  * Alignment and range problems are `unavailable`; a real price disagreement is
  * `mismatch` and must stop the write.
  */
-export function crossCheckWithOnvista(primary, onvista, instrument) {
+export function crossCheckWithOnvista(primary, onvista, instrument, now = new Date(), strict = false) {
   let onvistaPrice = null;
+  if (strict) {
+    onvistaPrice = selectOnvistaClosedQuote(onvista, now, instrument, { strict:true, expectedDate:primary.asOf }).price;
+  } else
   if (onvista.lastAsOf === primary.asOf) {
     onvistaPrice = onvista.last;
   } else if (
