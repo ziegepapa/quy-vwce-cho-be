@@ -17,11 +17,12 @@ The script uses GitHub's official `workflow_dispatch` endpoint and sends only `{
 
 ## Suggested schedule (Europe/Berlin)
 
-Configure an external scheduler with the explicit timezone `Europe/Berlin`:
-- Monday–Saturday at **08:25**: morning catch-up after weekends or a missed close.
-- Monday–Friday at **19:25**: primary run after the Xetra session has closed and source data has had time to settle.
+Configure an external scheduler, if separately authorized, with the explicit timezone `Europe/Berlin`:
+- Monday–Friday at **19:25** or later: post-close dispatch only.
+- Do not dispatch at 08:25. The runtime Berlin clock now refuses any publication before 18:00.
+- GitHub cron is UTC `17 17-21 * * 1-5` (18:17–22:17 winter / 19:17–23:17 summer).
 
-These are retry opportunities, not a promise that the price source has already published a new session. The existing GitHub schedule can remain as a fallback. Duplicate runs are expected to be safe, but monitor Actions for failure and verify the published `asOf` date. If the workflow is busy, a dispatched run can still wait behind the existing concurrency group.
+These are retry opportunities, not a promise that the price source has already published a new session. The existing GitHub schedule can remain as a fallback. Duplicate runs are expected to be safe, but a successful run now requires both ETFs at the expected closed session and matching economic data on main and cache-busted live Pages. An accepted dispatch is not successful publication. Error labels distinguish EARLY_RUN, SOURCE_ERROR, MISSING_CLOSED_SESSION, UNPUBLISHED_MAIN and UNPUBLISHED_PAGES. Onvista fallback requires aligned, zoned timestamps in the regular closing window (17:30–18:00, with the official 2026-12-30 early-close exception); review future special exchange close announcements before their affected sessions. Timestamp validation does not independently prove the official auction price. If the workflow is busy, a dispatched run can still wait behind the existing concurrency group.
 
 ## What the app can display
 
