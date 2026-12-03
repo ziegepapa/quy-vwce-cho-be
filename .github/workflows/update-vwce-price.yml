@@ -3,18 +3,10 @@ name: Update VWCE price
 on:
   workflow_dispatch:
   schedule:
-    # Retry every hour from 19:17 through 23:17 Europe/Berlin on weekdays.
-    # The first slot is the normal run after Xetra close; later slots provide
-    # extra opportunities if GitHub delays or drops an earlier scheduled event.
-    # Repeated runs are safe: branch selection is keyed by quote asOf and the
-    # workflow compares economic fields before making a commit or PR.
-    - cron: "17 19-23 * * 1-5"
-      timezone: "Europe/Berlin"
-
-    # Morning catch-up Monday-Saturday. Monday is included so a missed Friday
-    # close can still be recorded after the weekend; Sunday has no Xetra close.
-    - cron: "17 8 * * 1-6"
-      timezone: "Europe/Berlin"
+    # UTC, deliberately no timezone conversion by the scheduler.
+    # Winter: 18:17-22:17 Berlin; summer: 19:17-23:17 Berlin.
+    # A separate runtime Berlin-clock gate refuses premature events.
+    - cron: "17 17-21 * * 1-5"
 
 # Least privilege: every write (branch push, PR create, auto-merge) goes
 # through the PRICE_BOT_TOKEN PAT. Events triggered by GITHUB_TOKEN do not
@@ -32,6 +24,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Guard bot token present
         env:
@@ -63,303 +56,23 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Guard actual Berlin time and expected closed session
+        run: |
+          set -euo pipefail
+          EXPECTED=$(node scripts/price/ops.mjs window)
+          echo "PRICE_EXPECTED_SESSION=$EXPECTED" >> "$GITHUB_ENV"
+          echo "EXPECTED_CLOSED_SESSION=$EXPECTED"
+
       - name: Install
         run: npm ci
 
       - name: Price unit tests
         run: npm run test:price
 
-      - name: Fetch and update multi-asset quote feed
-        run: node scripts/update-quotes.mjs
+      - name: Fetch and validate both ETFs for the exact closed session
+        run: node scripts/update-quotes.mjs --publication
 
-      - name: Commit to price branch and open auto-merge PR
-        id: quote_pr
+      - name: Publish data-only PR and verify main and Pages
         env:
           GH_TOKEN: ${{ secrets.PRICE_BOT_TOKEN }}
-        run: |
-          set -euo pipefail
-
-          QUOTES_PATH="public/data/quotes.json"
-          LEGACY_PATH="public/data/vwce-price.json"
-          HISTORY_DIR="public/data/price-history"
-
-          if [ ! -f "$QUOTES_PATH" ]; then
-            echo "quotes.json missing after update script"
-            exit 1
-          fi
-          if [ ! -f "$LEGACY_PATH" ]; then
-            echo "vwce-price.json missing after update script"
-            exit 1
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Resolve the VWCE/EUR asOf explicitly. Do not assume quotes[0] stays
-          # VWCE forever as more live instruments are added.
-          ASOF=$(node -e '
-            const fs = require("node:fs");
-            const q = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            const row = Array.isArray(q.quotes)
-              ? q.quotes.find(
-                  (x) =>
-                    x?.instrumentIsin === "IE00BK5BQT80" &&
-                    x?.currency === "EUR",
-                )
-              : null;
-            const a = row?.asOf;
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(a || "")) {
-              console.error("bad VWCE/EUR asOf: " + a);
-              process.exit(1);
-            }
-            console.log(a);
-          ' "$QUOTES_PATH")
-
-          BRANCH="chore/price-$ASOF"
-          echo "VWCE/EUR quote asOf=$ASOF"
-          echo "Using price branch=$BRANCH"
-
-          # Preserve generated data before changing branches. A remote branch
-          # may already exist from an earlier scheduled slot; checking it out
-          # directly would otherwise discard the generated working-tree files.
-          TMP_DIR="$(mktemp -d)"
-          trap 'rm -rf "$TMP_DIR"' EXIT
-          mkdir -p "$TMP_DIR/generated/public/data/price-history"
-          mkdir -p "$TMP_DIR/branch/public/data/price-history"
-
-          cp -- "$QUOTES_PATH" "$TMP_DIR/generated/$QUOTES_PATH"
-          cp -- "$LEGACY_PATH" "$TMP_DIR/generated/$LEGACY_PATH"
-          if [ -d "$HISTORY_DIR" ]; then
-            cp -r -- "$HISTORY_DIR/." "$TMP_DIR/generated/$HISTORY_DIR/"
-            HAVE_HISTORY_COPY="true"
-          else
-            HAVE_HISTORY_COPY="false"
-          fi
-
-          # Fail closed if the update script touched anything outside the
-          # explicitly allowed data files.
-          STATUS_FILE="$TMP_DIR/status.txt"
-          git status --porcelain --untracked-files=all > "$STATUS_FILE"
-          UNEXPECTED=$(awk '{ path = substr($0, 4); if (path != "public/data/quotes.json" && path != "public/data/vwce-price.json" && !(path ~ /^public\/data\/price-history\/[^\/]+\.json$/)) print $0; }' "$STATUS_FILE")
-
-          if [ -n "$UNEXPECTED" ]; then
-            echo "Unexpected working-tree changes after quote update:"
-            echo "$UNEXPECTED"
-            exit 1
-          fi
-
-          # Put the checkout back onto a clean commit before switching to the
-          # reusable branch. The generated files are safely backed up above.
-          git reset --hard HEAD
-          git fetch origin main "$BRANCH" 2>/dev/null || git fetch origin main
-
-          if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
-            # Reuse the remote branch so repeated slots remain fast-forwardable.
-            git checkout -B "$BRANCH" "origin/$BRANCH"
-          else
-            # New price date: branch from the latest main.
-            git checkout -B "$BRANCH" "origin/main"
-          fi
-
-          # Snapshot the existing branch data before overlaying the newly
-          # generated files. This is used for economic idempotency below.
-          cp -- "$QUOTES_PATH" "$TMP_DIR/branch/$QUOTES_PATH"
-          cp -- "$LEGACY_PATH" "$TMP_DIR/branch/$LEGACY_PATH"
-          if [ -d "$HISTORY_DIR" ]; then
-            cp -r -- "$HISTORY_DIR/." "$TMP_DIR/branch/$HISTORY_DIR/"
-            HAVE_BRANCH_HISTORY="true"
-          else
-            HAVE_BRANCH_HISTORY="false"
-          fi
-
-          # Overlay the newly generated, validated data onto the selected branch.
-          cp -- "$TMP_DIR/generated/$QUOTES_PATH" "$QUOTES_PATH"
-          cp -- "$TMP_DIR/generated/$LEGACY_PATH" "$LEGACY_PATH"
-          if [ "$HAVE_HISTORY_COPY" = "true" ]; then
-            cp -r -- "$TMP_DIR/generated/$HISTORY_DIR/." "$HISTORY_DIR/"
-          fi
-
-          git add -- "$QUOTES_PATH" "$LEGACY_PATH" "$HISTORY_DIR"
-
-          # Economic idempotency: generatedAt/fetchedAt/provider metadata must
-          # not create a second same-day commit when price/asOf are unchanged.
-          cat > "$TMP_DIR/economic-change.mjs" <<'NODE'
-          import fs from "node:fs";
-
-          const [generatedRoot, branchRoot, ...paths] = process.argv.slice(2);
-          if (paths.length !== 3) {
-            console.error("economic-change: expected 3 data paths");
-            process.exit(1);
-          }
-
-          function readJson(root, rel) {
-            const file = root + "/" + rel;
-            if (!fs.existsSync(file)) return null;
-            return JSON.parse(fs.readFileSync(file, "utf8"));
-          }
-
-          function quoteEconomics(doc) {
-            if (!doc) return null;
-            return (Array.isArray(doc.quotes) ? doc.quotes : [])
-              .map((q) => ({
-                instrumentIsin: q?.instrumentIsin ?? null,
-                currency: q?.currency ?? null,
-                venue: q?.venue ?? null,
-                price: q?.price ?? null,
-                asOf: q?.asOf ?? null,
-              }))
-              .sort((a, b) =>
-                JSON.stringify(a).localeCompare(JSON.stringify(b))
-              );
-          }
-
-          function legacyEconomics(doc) {
-            if (!doc) return null;
-            return {
-              ticker: doc?.ticker ?? null,
-              venue: doc?.venue ?? null,
-              currency: doc?.currency ?? null,
-              price: doc?.price ?? null,
-              asOf: doc?.asOf ?? null,
-            };
-          }
-
-          function historyEconomics(historyDir) {
-            // One <ISIN>.json file per instrument. Missing dir = no history.
-            let names = [];
-            try {
-              names = fs
-                .readdirSync(historyDir)
-                .filter((n) => n.endsWith(".json"))
-                .sort();
-            } catch {
-              names = [];
-            }
-            return names.map((n) => {
-              const doc = readJson(historyDir, n);
-              return {
-                file: n,
-                points: (Array.isArray(doc?.points) ? doc.points : [])
-                  .map((p) => ({
-                    date: p?.date ?? null,
-                    price: p?.price ?? null,
-                  }))
-                  .sort((a, b) =>
-                    JSON.stringify(a).localeCompare(JSON.stringify(b))
-                  ),
-              };
-            });
-          }
-
-          const generatedQuotes = quoteEconomics(
-            readJson(generatedRoot, paths[0]),
-          );
-          const branchQuotes = quoteEconomics(
-            readJson(branchRoot, paths[0]),
-          );
-          const generatedLegacy = legacyEconomics(
-            readJson(generatedRoot, paths[1]),
-          );
-          const branchLegacy = legacyEconomics(
-            readJson(branchRoot, paths[1]),
-          );
-          const generatedHistory = historyEconomics(
-            generatedRoot + "/" + paths[2],
-          );
-          const branchHistory = historyEconomics(
-            branchRoot + "/" + paths[2],
-          );
-
-          const same = (a, b) =>
-            JSON.stringify(a) === JSON.stringify(b);
-
-          if (
-            same(generatedQuotes, branchQuotes) &&
-            same(generatedLegacy, branchLegacy) &&
-            same(generatedHistory, branchHistory)
-          ) {
-            process.exit(0);
-          }
-
-          process.exit(2);
-          NODE
-
-          set +e
-          node "$TMP_DIR/economic-change.mjs"             "$TMP_DIR/generated"             "$TMP_DIR/branch"             "$QUOTES_PATH"             "$LEGACY_PATH"             "$HISTORY_DIR"
-          ECONOMIC_CHANGE=$?
-          set -e
-
-          if [ "$ECONOMIC_CHANGE" -eq 0 ]; then
-            echo "No economic data change on $BRANCH"
-
-            PR_NUMBER=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-            if [ -n "$PR_NUMBER" ]; then
-              echo "PR #$PR_NUMBER already open; ensuring auto-merge"
-              gh pr merge "$PR_NUMBER" --auto --squash
-            fi
-
-            git reset --hard HEAD
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          elif [ "$ECONOMIC_CHANGE" -ne 2 ]; then
-            echo "Economic comparison failed"
-            exit 1
-          fi
-
-          # Guard: only the known data files may be staged (quotes, legacy
-          # mirror, and any per-ISIN history file under price-history/).
-          UNEXPECTED=$(git diff --cached --name-only | grep -vxF "$QUOTES_PATH" | grep -vxF "$LEGACY_PATH" | grep -v "^public/data/price-history/[^/]*\.json$" || true)
-
-          if [ -n "$UNEXPECTED" ]; then
-            echo "Unexpected staged files:"
-            echo "$UNEXPECTED"
-            exit 1
-          fi
-
-          git commit -m "chore(data): update quotes.json, VWCE mirror, and price history"
-          git push -u origin "$BRANCH"
-
-          # Find an existing open PR for this exact head branch.
-          PR_NUMBER=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-
-          if [ -n "$PR_NUMBER" ]; then
-            echo "PR #$PR_NUMBER already open for $BRANCH; branch updated"
-          else
-            # If a previous PR from this branch was closed without merging,
-            # reopen it instead of creating a duplicate PR.
-            EXISTING=$(gh pr list --head "$BRANCH" --base main --state all --json number,state,mergedAt --jq '.[0] // empty')
-
-            if [ -n "$EXISTING" ]; then
-              STATE=$(printf '%s' "$EXISTING" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>console.log(JSON.parse(s).state||""));')
-              EXISTING_NUMBER=$(printf '%s' "$EXISTING" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>console.log(JSON.parse(s).number||""));')
-              MERGED_AT=$(printf '%s' "$EXISTING" | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>console.log(JSON.parse(s).mergedAt||""));')
-
-              if [ -n "$MERGED_AT" ]; then
-                echo "PR #$EXISTING_NUMBER already merged; no new PR needed"
-                echo "changed=true" >> "$GITHUB_OUTPUT"
-                exit 0
-              fi
-
-              if [ "$STATE" = "CLOSED" ]; then
-                echo "Reopening closed PR #$EXISTING_NUMBER"
-                gh pr reopen "$EXISTING_NUMBER"
-              fi
-
-              PR_NUMBER="$EXISTING_NUMBER"
-            fi
-
-            if [ -z "$PR_NUMBER" ]; then
-              gh pr create --base main --head "$BRANCH" --title "chore(data): update VWCE quotes $ASOF" --body "Automated daily price update (VWCE close + mirrors). Data-only change, generated and self-checked by the Update VWCE price workflow. Auto-merge is enabled: it merges only after the required CI checks pass, which then triggers the normal test + Pages deploy."
-              PR_NUMBER=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-            fi
-          fi
-
-          if [ -z "$PR_NUMBER" ]; then
-            echo "Could not resolve an open PR for $BRANCH"
-            exit 1
-          fi
-
-          # Merge once the required checks pass. The PR is opened/updated with
-          # the PAT (not GITHUB_TOKEN) so CI runs normally.
-          gh pr merge "$PR_NUMBER" --auto --squash
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+        run: bash scripts/price/publish.sh

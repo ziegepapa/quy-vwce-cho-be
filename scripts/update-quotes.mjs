@@ -9,6 +9,7 @@
  */
 
 import path from "node:path";
+import { requirePublicationWindow } from "./price/ops.mjs";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { runMultiAssetUpdate, QUOTES_PATH, LEGACY_VWCE_PATH } from "./price/orchestrator.mjs";
@@ -35,6 +36,15 @@ if (isMain) {
   const fixture = process.argv.includes("--fixture");
   try {
     const opts = { dryRun };
+    if (process.argv.includes("--publication")) {
+      if (fixture || dryRun) throw new Error("publication cannot use fixtures or dry-run");
+      opts.now = new Date();
+      opts.publicationExpected = requirePublicationWindow(opts.now);
+      if (process.env.PRICE_EXPECTED_SESSION && process.env.PRICE_EXPECTED_SESSION !== opts.publicationExpected)
+        throw new Error("SESSION_CHANGED: refusing publication across session boundary");
+      opts.requireCloseTimestamp = true;
+      console.log("EXPECTED_CLOSED_SESSION="+opts.publicationExpected);
+    }
     if (fixture) {
       opts.bodiesByIsin = {
         IE00BK5BQT80: {
