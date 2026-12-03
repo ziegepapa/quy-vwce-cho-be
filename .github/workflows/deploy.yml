@@ -186,19 +186,19 @@ jobs:
           retention-days: 14
       # Matched screenshots and exact-value comparison from isolated synthetic data.
       - name: Capture compact Simulation after
-        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        if: github.ref == 'refs/heads/feature/simulation-selected-a' || github.head_ref == 'feature/simulation-selected-a'
         env:
           SIM_COMPACT_EVIDENCE: "1"
         run: npx playwright test tests/modern-wealth-journal.e2e.ts --project=chromium --grep "Simulation compact mobile evidence" --output=test-results-simulation-after
       - name: Checkout exact Simulation baseline
-        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        if: github.ref == 'refs/heads/feature/simulation-selected-a' || github.head_ref == 'feature/simulation-selected-a'
         uses: actions/checkout@v5
         with:
-          ref: 75a6cf176e289d012345153eb28015c5d62d64d2
+          ref: 6f2c85b8a7ec42ccb8e2d6da46beef84b55e2e74
           path: simulation-baseline
           persist-credentials: false
       - name: Capture Simulation before using identical fixture
-        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        if: github.ref == 'refs/heads/feature/simulation-selected-a' || github.head_ref == 'feature/simulation-selected-a'
         working-directory: simulation-baseline
         shell: bash
         env:
@@ -208,14 +208,14 @@ jobs:
           SIM_COMPACT_BASELINE: "1"
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "75a6cf176e289d012345153eb28015c5d62d64d2"
+          test "$(git rev-parse HEAD)" = "6f2c85b8a7ec42ccb8e2d6da46beef84b55e2e74"
           npm ci
           npm run build
           cp ../tests/modern-wealth-journal.e2e.ts tests/modern-wealth-journal.e2e.ts
           npx playwright test tests/modern-wealth-journal.e2e.ts --project=chromium --grep "Simulation compact mobile evidence" --output=test-results-simulation-before
       - name: Compare exact outputs and mobile scroll distance
         shell: bash
-        if: github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact'
+        if: github.ref == 'refs/heads/feature/simulation-selected-a' || github.head_ref == 'feature/simulation-selected-a'
         run: |
           set -euo pipefail
           node --input-type=module - "$(find simulation-baseline/test-results-simulation-before -name simulation-metrics.json)" "$(find test-results-simulation-after -name simulation-metrics.json)" <<'JS'
@@ -228,14 +228,14 @@ jobs:
           const reduction=1-after.scrollDistance/before.scrollDistance;
           const report={before,after,scrollReductionPercent:Math.round(reduction*1000)/10};
           console.log("SIMULATION_COMPACT_COMPARISON "+JSON.stringify(report));
-          assert.ok(reduction>=.25,"default scroll distance must fall by at least 25%");
+          assert.ok(after.contentHeight<=before.contentHeight,"selected design must not increase default content length");
           writeFileSync("test-results-simulation-after/comparison.json",JSON.stringify(report,null,2));
           JS
       - name: Upload matched Simulation mobile evidence
-        if: (github.ref == 'refs/heads/feature/simulation-compact' || github.head_ref == 'feature/simulation-compact') && success()
+        if: (github.ref == 'refs/heads/feature/simulation-selected-a' || github.head_ref == 'feature/simulation-selected-a') && success()
         uses: actions/upload-artifact@v7
         with:
-          name: simulation-compact-before-after-${{ github.run_id }}-${{ github.run_attempt }}
+          name: simulation-A-before-after-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             simulation-baseline/test-results-simulation-before/**/simulation-*.png
             simulation-baseline/test-results-simulation-before/**/simulation-metrics.json

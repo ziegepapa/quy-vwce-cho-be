@@ -72,7 +72,7 @@ const goal: Goal = {
   updatedAt: stamp,
 };
 
-async function seedLedger(page: Page, ledger = transactions) {
+async function seedLedger(page: Page, ledger = transactions, prices = quotes) {
   await page.evaluate(({ transactions, quotes, goal }) => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open("quy_vwce_cho_be");
     request.onerror = () => reject(request.error);
@@ -85,7 +85,7 @@ async function seedLedger(page: Page, ledger = transactions) {
       for (const quote of quotes) write.objectStore("quotes").put(quote);
       write.objectStore("goals").put(goal);
     };
-  }), { transactions: ledger, quotes, goal });
+  }), { transactions: ledger, quotes: prices, goal });
 }
 
 async function assertFits(page: Page) {
@@ -267,11 +267,12 @@ for (const theme of themes) {
         await expect(stressRows.nth(2).locator("p")).toContainText("Mất "+rounded(projected*.4));
         await expect(stress).toContainText("không đảm bảo lợi nhuận");
 
+        await page.getByTestId("simulation-hero-details").locator("summary").click();
         await expect(page.locator(".summary-strip")).toContainText(rounded(120 * 12 * 30));
         await expect(page.locator(".summary-strip")).toContainText(rounded(projected - 120 * 12 * 30));
         await expect(page.locator(".sim-assumptions")).toContainText(/Phí góp mới\s*0,14\s*%/);
         await expect(page.locator(".sim-assumptions")).toContainText(/Lợi suất \/ năm\s*5\s*%/);
-        await expect(page.locator(".sim-primary-result .sim-results")).toBeVisible();
+        await expect(page.getByTestId("simulation-hero-details").locator(".sim-results")).toBeVisible();
         const chart = page.getByTestId("simulation-growth-chart");
         await expect(chart.locator(".sim-chart-values strong")).toContainText(rounded(projected));
         await expect(chart.locator("svg")).toBeVisible();
@@ -628,6 +629,7 @@ test(`German reference screenshots · 390x844 · ${germanTheme}`, async ({ page 
 // fixed date and 390x844 viewport in the original and new builds.
 test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   test.skip(process.env.SIM_COMPACT_EVIDENCE !== "1", "dedicated matched local-only evidence");
+  test.setTimeout(120_000);
   await page.setViewportSize(viewport);
   await page.clock.setFixedTime(new Date("2026-12-02T12:00:00Z"));
   await page.addInitScript(() => {
@@ -640,7 +642,11 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   await expect(start).toBeVisible();
   await start.click();
   await expect(page.locator(".ovb2")).toBeVisible();
-  await seedLedger(page);
+  // Synthetic prices chosen to reproduce the requested rounded screen values
+  // with the unmodified engine at 120 EUR/month, 5%, 360/277 months.
+  // Never reuse them as actual holdings or market quotes.
+  const visualPrices=quotes.map(q=>({...q,price:q.instrumentIsin===vwce ? 317.05/3 : 369.96/(2*sampleVallUnits)}));
+  await seedLedger(page, transactions, visualPrices);
   await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
     const req=indexedDB.open("quy_vwce_cho_be");
     req.onerror=()=>reject(req.error);
@@ -666,9 +672,27 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   await expect(page.locator(".sh-sub")).toContainText("30 năm");
   await expect(page.locator(".sim-assumptions")).toContainText(/120,00\s*€/);
   await expect(stress.locator(".sim-stress-values > div")).toHaveCount(3);
+  await expect(hero).toContainText("99.431");
+  await expect(stress.locator(".sim-stress-base strong")).toContainText("62.848");
+  await expect(stress.locator(".sim-stress-values > div").nth(1).locator("p")).toContainText("18.854");
+  await expect(stress.locator(".sim-stress-values > div").nth(2).locator("p")).toContainText("25.139");
   const isBefore=process.env.SIM_COMPACT_BASELINE==="1";
   if(!isBefore){
     await expect(hero).toBeVisible();
+    await expect(page.getByTestId("simulation-hero-details").locator(".sim-assumptions")).not.toBeVisible();
+    await expect(page.locator(".sim-headline .sim-assumptions,.sim-headline .summary-strip")).toHaveCount(0);
+    const visual=await page.evaluate(()=>{
+      const h=document.querySelector(".sim-wrap h1")!,a=document.querySelector(".sim-hero-amount")!;
+      const buttons=[...document.querySelectorAll(".mode-tabs .mtab")];
+      return {titleFont:getComputedStyle(h).fontFamily,amountFont:getComputedStyle(a).fontFamily,
+        background:getComputedStyle(document.querySelector(".sim-screen")!).backgroundColor,
+        singleLine:buttons.every(el=>{const span=el.querySelector("span")!;const rect=span.getBoundingClientRect();return rect.width<=el.clientWidth+1&&rect.height<=parseFloat(getComputedStyle(span).lineHeight)+1;})};
+    });
+    expect(visual.titleFont).not.toMatch(/Georgia|Times New Roman/);
+    expect(visual.amountFont).not.toMatch(/Georgia|Times New Roman/);
+    expect(visual.background).toBe("rgb(255, 255, 255)");
+    expect(visual.singleLine).toBe(true);
+    console.log("SIMULATION_MODERN_STYLE "+JSON.stringify(visual));
     await expect(page.getByTestId("simulation-stress-horizon")).toContainText("277 tháng");
     await expect(page.locator(".sim-mode-badge")).toContainText("360 tháng");
     await expect(page.locator(".sim-disclosure[open]")).toHaveCount(0);
@@ -688,7 +712,7 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
       scrollHeight:shell.scrollHeight, clientHeight:shell.clientHeight,
       scrollDistance:Math.max(0,shell.scrollHeight-shell.clientHeight),
       visibleBlocks:Array.from(wrap.children).filter(el=>el.getBoundingClientRect().height>0).length,
-      values:{hero:texts(".sim-hero-amount"),stress:texts(".sim-stress-values > div dd strong"),
+      values:{hero:texts(".sim-hero-amount"),stress:texts(".sim-stress-values > div dd strong"),losses:texts(".sim-stress-values > div dd p"),
         capitalAndGain:texts(".summary-strip dd strong").slice(-2),chart:texts(".sim-chart-values strong"),
         scenarios:texts(".scenario-chip-value")},
     };
@@ -703,4 +727,81 @@ test("Simulation compact mobile evidence", async ({ page }, testInfo) => {
   console.log("SIMULATION_COMPACT_METRICS "+JSON.stringify(metrics));
   await page.locator(".mwj-layout > .app-shell").evaluate(el=>{el.scrollTop=el.scrollHeight;});
   await page.screenshot({path:testInfo.outputPath("simulation-bottom.png"),animations:"disabled"});
+  // Capture the real built screen only: no CSS injection or proposal variants.
+  const ids=["simulation-hero-details","simulation-etf-details","simulation-projection-details","simulation-exit-details","simulation-ai-details"];
+  const shell=page.locator(".mwj-layout > .app-shell");
+  const snap=async(name:string)=>{
+    await page.screenshot({path:testInfo.outputPath(name+".png"),animations:"disabled",scale:"css"});
+  };
+  const getValues=()=>page.evaluate(()=>{
+    const texts=(selector:string)=>Array.from(document.querySelectorAll(selector),el=>(el.textContent??"").replace(/\s/g,""));
+    return {hero:texts(".sim-hero-amount"),stress:texts(".sim-stress-values > div dd strong"),losses:texts(".sim-stress-values > div dd p"),capitalAndGain:texts(".summary-strip dd strong").slice(-2),chart:texts(".sim-chart-values strong"),scenarios:texts(".scenario-chip-value")};
+  });
+  const prefix=isBefore?"simulation-before":"simulation-A";
+  await shell.evaluate(el=>{el.scrollTop=0;});
+  await snap(prefix+"-collapsed");
+  await shell.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await snap(prefix+"-collapsed-bottom");
+  if(!isBefore){
+    const visual=await page.evaluate(()=>{
+      const h=document.querySelector<HTMLElement>(".sim-wrap h1")!;
+      const etf=document.querySelector<HTMLElement>('[data-testid="simulation-etf-details"] summary')!;
+      const stress=document.querySelector<HTMLElement>(".sim-stress-card")!;
+      const rows=[...document.querySelectorAll<HTMLElement>(".sim-disclosure")];
+      return {titleColor:getComputedStyle(h).color,titleWeight:getComputedStyle(h).fontWeight,etfHeight:etf.getBoundingClientRect().height,etfFits:etf.scrollWidth<=etf.clientWidth+1,scrollWidth:document.documentElement.scrollWidth,stressBorder:getComputedStyle(stress).borderLeftWidth,flat:rows.every(el=>getComputedStyle(el).borderRadius==="0px"&&getComputedStyle(el).borderLeftWidth==="0px")};
+    });
+    expect(visual.titleColor).toBe("rgb(21, 28, 35)");
+    expect(Number(visual.titleWeight)).toBeGreaterThanOrEqual(700);
+    expect(visual.etfFits).toBe(true);
+    expect(visual.etfHeight).toBeGreaterThanOrEqual(48);
+    expect(visual.scrollWidth).toBe(390);
+    expect(visual.stressBorder).toBe("0px");
+    expect(visual.flat).toBe(true);
+    console.log("SIMULATION_SELECTED_A_STYLE "+JSON.stringify(visual));
+  }
+  for(const id of ids){
+    const detail=page.getByTestId(id);
+    // The main baseline displays the hero details inline, not in a disclosure.
+    if(isBefore&&id==="simulation-hero-details"){
+      await page.locator(".sim-assumptions").scrollIntoViewIfNeeded();
+      await snap(prefix+"-"+id);
+      continue;
+    }
+    await detail.locator("summary").first().click();
+    await expect(detail).toHaveAttribute("open","");
+    await detail.locator("summary").first().scrollIntoViewIfNeeded();
+    await snap(prefix+"-"+id);
+    await detail.locator("summary").first().click();
+  }
+  // Match the selected reference's full expanded sequence, including nested
+  // estimate, year table and stress assumptions, using the same fixture.
+  for(const id of ids){
+    if(isBefore&&id==="simulation-hero-details")continue;
+    const detail=page.getByTestId(id);
+    await detail.locator("summary").first().click();
+    await expect(detail).toHaveAttribute("open","");
+  }
+  await page.locator(".sim-year-disclosure>summary").click();
+  await page.locator(".sim-stress-detail>summary").click();
+  await page.getByRole("button",{name:"Giải thích về ước tính"}).click();
+  await expect(page.getByTestId("simulation-etf-allocation")).toBeVisible();
+  await expect(page.getByTestId("simulation-growth-chart")).toBeVisible();
+  await expect(page.getByTestId("simulation-exit-plan")).toBeVisible();
+  await expect(page.getByTestId("gemini-vault-explainer")).toBeVisible();
+  const input=page.locator("#sim-quick-monthly");
+  await expect(input).toHaveValue("120");
+  if(!isBefore){
+    expect(await input.evaluate(el=>({color:getComputedStyle(el).color,fill:getComputedStyle(el).webkitTextFillColor}))).toEqual({color:"rgb(21, 28, 35)",fill:"rgb(21, 28, 35)"});
+    await assertFits(page);
+  }
+  expect(await getValues()).toEqual(metrics.values);
+  await shell.evaluate(el=>{el.scrollTop=0;});
+  await snap(prefix+"-expanded");
+  const dims=await shell.evaluate(el=>({max:el.scrollHeight-el.clientHeight,step:Math.max(300,el.clientHeight-160)}));
+  const positions=Array.from({length:Math.ceil(dims.max/dims.step)+1},(_,i)=>Math.min(i*dims.step,dims.max));
+  for(let i=0;i<positions.length;i++){
+    await shell.evaluate((el,y)=>{el.scrollTop=y;},positions[i]);
+    await snap(prefix+"-expanded-"+String(i).padStart(2,"0"));
+  }
+  console.log("SIMULATION_EXPANDED_EVIDENCE "+JSON.stringify({baseline:isBefore,expandedPages:positions.length,values:await getValues()}));
 });
