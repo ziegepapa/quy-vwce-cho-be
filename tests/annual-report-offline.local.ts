@@ -1,8 +1,11 @@
 import { expect,test } from "@playwright/test";
 import { readFileSync } from "node:fs";
-const history=JSON.parse(readFileSync(new URL("../public/data/price-history/IE00BK5BQT80.json",import.meta.url),"utf8"));
-const first=history.points.find((q:{date:string})=>q.date==="2026-08-03");
-const close=history.points.find((q:{date:string})=>q.date==="2026-10-30");
+// Manual-only: the public price-history file was withdrawn, so the two
+// valuation points this synthetic test needs live here as fixture constants
+// (same dates and prices the test used before: VWCE 164.36 on 2026-08-03
+// and 168.90 on 2026-10-30).
+const first={date:"2026-08-03",price:164.36};
+const close={date:"2026-10-30",price:168.9};
 test.use({viewport:{width:390,height:844},serviceWorkers:"allow",acceptDownloads:true});
 const normalize=(s:string)=>s.replace(/\s+/g," ").trim();
 test("annual report: real PDF download with offline cached data and iOS share-file path",async({page,context,browserName},info)=>{
@@ -19,10 +22,12 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
       global.__shared={name:f.name,type:f.type,size:f.size,signature:await f.slice(0,8).text(),content:f.type==="text/plain"?await f.text():undefined};
     }});
   });
+  // Serve the fixture points to the app instead of the withdrawn public file.
+  await page.route("**/data/price-history/IE00BK5BQT80.json",async route=>{await route.fulfill({contentType:"application/json",body:JSON.stringify({schemaVersion:1,isin:"IE00BK5BQT80",currency:"EUR",points:[first,close]})});});
   await page.goto("./");
   await page.getByRole("button",{name:"Bắt đầu",exact:true}).click();
   await expect(page.locator(".ovb2")).toBeVisible();
-  // Synthetic ledger only; public dated price observations supply both valuations.
+  // Synthetic ledger only; fixture points supply both valuations.
   await page.evaluate(({date,price})=>new Promise<void>((resolve,reject)=>{
     const req=indexedDB.open("quy_vwce_cho_be");
     req.onerror=()=>reject(req.error);
@@ -49,7 +54,10 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
     if(!publicCache||!routeCache)return false;
     const urls=(await (await caches.open(publicCache)).keys()).map(q=>q.url);
     const routes=(await (await caches.open(routeCache)).keys()).map(q=>q.url);
-    return urls.some(x=>x.endsWith("/annual-report-font.ttf"))&&urls.some(x=>x.endsWith("/annual-report-export.js"))&&urls.some(x=>x.endsWith("/annual-report-copy.json"))&&urls.some(x=>x.endsWith("/IE00BK5BQT80.json"))&&routes.some(x=>x.includes("/AnnualReport-"));
+    // The public price-history file was withdrawn, so it is no longer an
+    // offline-cached annual-report resource; the fixture is served by the
+    // test route instead.
+    return urls.some(x=>x.endsWith("/annual-report-font.ttf"))&&urls.some(x=>x.endsWith("/annual-report-export.js"))&&urls.some(x=>x.endsWith("/annual-report-copy.json"))&&routes.some(x=>x.includes("/AnnualReport-"));
   })).toBe(true);
   // Real offline reload (not just a page that happened to be open).
   await context.setOffline(true);
