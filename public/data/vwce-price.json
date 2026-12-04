@@ -4,9 +4,9 @@
   "ticker": "VWCE",
   "venue": "XETRA",
   "currency": "EUR",
-  "price": 169.84,
-  "asOf": "2026-12-01",
-  "fetchedAt": "2026-12-02T04:29:44.740Z",
-  "provider": "onvista",
-  "providerUrl": "https://api.onvista.de/api/v1/funds/ISIN:IE00BK5BQT80/snapshot"
+  "price": 168.96,
+  "asOf": "2026-12-04",
+  "fetchedAt": "2026-12-04T17:30:35.853Z",
+  "provider": "yahoo_finance_chart",
+  "providerUrl": "https://finance.yahoo.com/quote/VWCE.DE"
 }
