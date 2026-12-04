@@ -5,7 +5,7 @@ const defaultBaseUrl = "https://ziegepapa.github.io/quy-vwce-cho-be/";
 const baseUrl = new URL(process.env.BASE_URL ?? defaultBaseUrl);
 const maxQuoteAgeDays = Number(process.env.MAX_QUOTE_AGE_DAYS ?? 7);
 
-async function fetchResource(relativePath, format = "text") {
+async function fetchResource(relativePath, format = "text", optional = false) {
   const url = new URL(relativePath, baseUrl);
   url.searchParams.set("health", Date.now().toString());
   const response = await fetch(url, {
@@ -13,6 +13,7 @@ async function fetchResource(relativePath, format = "text") {
     cache: "no-store",
     headers: { "cache-control": "no-cache" },
   });
+  if (optional && response.status === 404) return null;
   assert.ok(response.ok, `${url.pathname} returned HTTP ${response.status}`);
   return format === "json" ? response.json() : response.text();
 }
@@ -41,8 +42,8 @@ const [expectedAppReleaseVersion, indexHtml, manifest, serviceWorker, quotes, le
   fetchResource("./"),
   fetchResource("manifest.webmanifest", "json"),
   fetchResource("sw.js"),
-  fetchResource("data/quotes.json", "json"),
-  fetchResource("data/vwce-price.json", "json"),
+  fetchResource("data/quotes.json", "json", true),
+  fetchResource("data/vwce-price.json", "json", true),
 ]);
 
 assert.match(indexHtml, /<title>VWCE Vault<\/title>/i, "Production shell title is missing");
@@ -60,8 +61,12 @@ assert.ok(
 // so the production SW must NOT contain data paths. Freshness is checked
 // separately by fetching quotes.json over the network below.
 assert.doesNotMatch(serviceWorker, /data\//, "Live data feeds must not be precached");
-const current = assertQuoteConsistency(quotes, legacy);
-
-console.log(
-  `Production OK: app ${expectedAppReleaseVersion}, shell, PWA and quote feeds; VWCE ${current.price} ${current.currency} (${current.asOf}).`,
-);
+assert.equal(quotes === null, legacy === null, "Production auto price files must either both exist or both be absent");
+if (quotes === null) {
+  console.log(`Production OK: app ${expectedAppReleaseVersion}, shell, PWA; manual-only: no auto price files. Private account quotes are not observable without login.`);
+} else {
+  const current = assertQuoteConsistency(quotes, legacy);
+  console.log(
+    `Production OK: app ${expectedAppReleaseVersion}, shell, PWA and quote feeds; VWCE ${current.price} ${current.currency} (${current.asOf}).`,
+  );
+}
