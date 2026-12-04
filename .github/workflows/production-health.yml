@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
-      - name: Verify production shell, PWA and quote feeds
+      - name: Verify production shell, PWA and optional quote feeds
         env:
           BASE_URL: https://ziegepapa.github.io/quy-vwce-cho-be/
           MAX_QUOTE_AGE_DAYS: "7"
@@ -40,6 +40,8 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci
+      - name: Verify local saved-price and manual-entry behavior (isolated)
+        run: npx vitest run src/lib/quoteFeed.test.ts src/lib/db.quote.test.ts src/lib/quoteResolve.test.ts
       - name: Smoke production UI routes (headless)
         env:
           BASE_URL: https://ziegepapa.github.io/quy-vwce-cho-be/

@@ -13,7 +13,7 @@ async function fetchResource(relativePath, format = "text", optional = false) {
     cache: "no-store",
     headers: { "cache-control": "no-cache" },
   });
-  if (optional && response.status === 404) return null;
+  if (optional && response.status === 404) return undefined;
   assert.ok(response.ok, `${url.pathname} returned HTTP ${response.status}`);
   return format === "json" ? response.json() : response.text();
 }
@@ -61,8 +61,8 @@ assert.ok(
 // so the production SW must NOT contain data paths. Freshness is checked
 // separately by fetching quotes.json over the network below.
 assert.doesNotMatch(serviceWorker, /data\//, "Live data feeds must not be precached");
-assert.equal(quotes === null, legacy === null, "Production auto price files must either both exist or both be absent");
-if (quotes === null) {
+assert.equal(quotes === undefined, legacy === undefined, "Production auto price files must either both exist or both be absent");
+if (quotes === undefined) {
   console.log(`Production OK: app ${expectedAppReleaseVersion}, shell, PWA; manual-only: no auto price files. Private account quotes are not observable without login.`);
 } else {
   const current = assertQuoteConsistency(quotes, legacy);
