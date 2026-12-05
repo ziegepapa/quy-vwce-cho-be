@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { getSettings, listTransactions } from "../lib/db";
+import { getSettings, listTransactions, listQuoteSelectionStates } from "../lib/db";
 import { isSecurityBuy, isValidAsOfDate } from "../lib/instrument";
 import { useLocale } from "../lib/locale";
-import { buildAnnualPortfolioReport, type AnnualPortfolioReport } from "./annualPortfolioReport";
+import { buildAnnualPortfolioReport, type AnnualPortfolioReport, type Close } from "./annualPortfolioReport";
 import { loadPriceHistories } from "./portfolioPriceHistory";
 import { CPI_SOURCE, CPI_AS_OF, CPI_LATEST, cpiIndex, purchasingPowerAt } from "../data/germanyCpi";
 import "../styles/annual-report.css";
@@ -23,14 +23,19 @@ async function loadReportCopy(locale:"de"|"vi"):Promise<ReportCopy>{
 
 export default function AnnualReport() {
   const {locale}=useLocale(),de=locale==="de";
-  const [data,setData]=useState<{transactions:Awaited<ReturnType<typeof listTransactions>>; cash:boolean; closes:{instrumentIsin:string;asOf:string;price:number}[]} | null>(null);
+  const [data,setData]=useState<{transactions:Awaited<ReturnType<typeof listTransactions>>; cash:boolean; closes:Close[]} | null>(null);
   const [copy,setCopy]=useState<ReportCopy|null>(null);
   const [failed,setFailed]=useState(false),[retry,setRetry]=useState(0),[selected,setSelected]=useState<number|null>(null);
   useEffect(()=>{
     let live=true; setFailed(false);setCopy(null);
-    void Promise.all([getSettings(),listTransactions(),loadPriceHistories(),loadReportCopy(de?"de":"vi")]).then(([settings,transactions,histories,c])=>{
-      if(live)setCopy(c);
-      if(live)setData({transactions,cash:settings.trackInAppCash===true,closes:[...histories].flatMap(([instrumentIsin,points])=>points.map(({date,price})=>({instrumentIsin,asOf:date,price})))});
+    void Promise.all([getSettings(),listTransactions(),loadPriceHistories(),loadReportCopy(de?"de":"vi"),listQuoteSelectionStates()]).then(([settings,transactions,histories,c,quoteStates])=>{
+      const closes:Close[]=[...histories].flatMap(([instrumentIsin,points])=>points.map(({date,price})=>({instrumentIsin,asOf:date,price})));
+      for(const state of quoteStates){
+        const manual=state.manual??(state.effective?.source==="manual"?state.effective:undefined);
+        if(manual?.currency==="EUR"&&isValidAsOfDate(manual.asOf)&&Number.isFinite(manual.price)&&manual.price>0)
+          closes.push({instrumentIsin:manual.instrumentIsin,asOf:manual.asOf,price:manual.price,source:"manual"});
+      }
+      if(live){setCopy(c);setData({transactions,cash:settings.trackInAppCash===true,closes});}
     }).catch(()=>{if(live)setFailed(true);});
     return()=>{live=false;};
   },[retry,de]);

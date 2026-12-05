@@ -201,7 +201,7 @@ function copyFor(locale: AppLocale) {
     language: "Sprache", appearance: "Darstellung",
     planGroup: "PLAN", displayGroup: "ANZEIGE", dataGroup: "DATEN", securityGroup: "SICHERHEIT", 
     profileSub: "Profil & Infos", goalRow: "Ziel", backupRestore: "Sichern & wiederherstellen", syncRow: "Synchronisierung",
-    vwcePrice: "VWCE-Kurs", passwordRow: "Passwort", mfaRow: "Zwei-Faktor-Auth", mfaOn: "Aktiviert", mfaOff: "Nicht aktiviert",
+    vwcePrice: "Kurse manuell eingeben", passwordRow: "Passwort", mfaRow: "Zwei-Faktor-Auth", mfaOn: "Aktiviert", mfaOff: "Nicht aktiviert",
     versionLabel: "Version", security: "Sicherheit", recovery: "Wiederherstellungslink", signOut: "Abmelden",
     syncNow: "Jetzt synchronisieren", backup: "JSON sichern", restore: "Daten wiederherstellen", csv: "CSV exportieren", device: "Gerät wiederherstellen", diagnostics: "Gerätedetails", close: "Schließen", perYear: "%/Jahr", missingContribution: "Kein Monatsbeitrag konfiguriert", useNeed: "Bedarf in diesem Jahr", 
   };
@@ -222,7 +222,7 @@ function copyFor(locale: AppLocale) {
     language: "Ngôn ngữ", appearance: "Giao diện",
     planGroup: "KẾ HOẠCH", displayGroup: "HIỂN THỊ", dataGroup: "DỮ LIỆU", securityGroup: "BẢO MẬT", 
     profileSub: "Hồ sơ & thông tin", goalRow: "Mục tiêu", backupRestore: "Sao lưu & khôi phục", syncRow: "Đồng bộ",
-    vwcePrice: "Giá VWCE", passwordRow: "Mật khẩu", mfaRow: "Xác thực 2 lớp", mfaOn: "Đã bật", mfaOff: "Chưa bật",
+    vwcePrice: "Nhập giá thủ công", passwordRow: "Mật khẩu", mfaRow: "Xác thực 2 lớp", mfaOn: "Đã bật", mfaOff: "Chưa bật",
     versionLabel: "Phiên bản", security: "Bảo mật", recovery: "Link khôi phục", signOut: "Đăng xuất",
     syncNow: "Đồng bộ ngay", backup: "Sao lưu JSON", restore: "Khôi phục dữ liệu", csv: "Xuất CSV", device: "Khôi phục thiết bị", diagnostics: "Chi tiết thiết bị", close: "Đóng", perYear: "%/năm", missingContribution: "Chưa có khoản góp hằng tháng", useNeed: "Khoản cần năm nay", 
   } as const;
@@ -447,7 +447,7 @@ export default function SettingsCboWorkspace(props: Props) {
     { id: "recovery", area: "security", label: copy.recovery, keywords: "reset recovery quen mat khau khoi phuc passwort vergessen", icon: <IconShield />, open: () => props.onOpenChild("password-reset") },
     { id: "sync", area: "data", label: copy.syncRow, keywords: "sync cloud abgleich synchronisierung dong bo xung dot conflict", icon: <IconSync />, open: () => openStatus("sync") },
     { id: "backup", area: "data", label: copy.backupRestore, keywords: "backup json csv export import sao luu khoi phuc chuyen thiet bi datensicherung wiederherstellen", icon: <IconArchive />, open: () => setSheet("transfers") },
-    { id: "prices", area: "data", label: copy.vwcePrice, keywords: "vwce etf gia kurs preis price quelle", icon: <IconCash />, open: () => setSheet("prices") },
+    { id: "prices", area: "data", label: copy.vwcePrice, keywords: "vwce vall etf gia nhap thu cong kurs eingeben manuell preis price quelle", icon: <IconCash />, open: () => setSheet("prices") },
     { id: "vall", area: "data", label: "VALL Health Monitor", keywords: "vall etf factsheet ocf fonds", icon: <IconShield />, open: () => setSheet("vall") },
     { id: "theme", area: "display", label: copy.appearance, keywords: "theme dark light premium aurora design dunkel hell giao dien mau sang toi", icon: <IconSliders />, open: () => setSheet("theme") },
     { id: "language", area: "display", label: copy.language, keywords: "sprache language deutsch vietnamese ngon ngu tieng viet tieng duc", icon: <IconLanguage />, open: () => setSheet("language") },

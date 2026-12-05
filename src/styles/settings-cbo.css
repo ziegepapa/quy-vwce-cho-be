@@ -335,3 +335,31 @@
 .p40-settings :is(button, input, select):focus-visible { outline: 3px solid color-mix(in srgb, var(--p40-teal) 55%, transparent); outline-offset: 3px; }
 @media (min-width: 560px) { .p40-settings { padding-inline: 28px; } .p40-preference-grid { grid-template-columns: 1fr 1fr; } .p40-price-zone .settings-field-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (prefers-reduced-motion: no-preference) { .p40-tabs button, .p40-segments button, .p40-inline-action, .p40-quiet-link, .p40-text-button, .p40-contrib-step, .p40-contrib-presets button { transition: color 160ms cubic-bezier(.2,0,0,1), background-color 160ms cubic-bezier(.2,0,0,1), transform 120ms cubic-bezier(.2,0,0,1); } .p40-tabs button:active, .p40-segments button:active, .p40-inline-action:active, .p40-quiet-link:active, .p40-text-button:active, .p40-contrib-step:active, .p40-contrib-presets button:active { transform: scale(.975); } .p40-sheet { animation: p40-sheet-in 220ms cubic-bezier(.22,1,.36,1) both; } @keyframes p40-sheet-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } } }
+
+/* Manual entry: no accordion, two independently editable ETF rows. */
+.p40-price-panel { color:var(--text-primary); min-width:0; font-variant-numeric:tabular-nums; }
+.p40-price-panel :is(h3,p) { margin:0; }
+.p40-price-panel .p40-price-inventory { display:grid; gap:14px; }
+.p40-price-inventory-head h3 { font-size:17px; font-weight:750; }
+.p40-price-inventory-head p,.p40-price-panel .p40-price-hint,.p40-price-panel .p40-price-form-note,.p40-price-panel .p40-price-empty { font-size:13px; line-height:1.45; color:var(--text-secondary); }
+.p40-price-inventory-head p { margin-top:5px; }
+.p40-price-panel .p40-price-list { display:grid; gap:16px; min-width:0; }
+.p40-price-panel .p40-price-item { border-top:1px solid var(--border-subtle); padding-top:14px; min-width:0; }
+.p40-price-panel .p40-price-row { display:flex; justify-content:space-between; align-items:start; gap:10px; padding:0 0 12px; }
+.p40-price-panel :is(.p40-price-name,.p40-price-value) { min-width:0; display:grid; gap:4px; }
+.p40-price-panel .p40-price-name strong { font-size:16px; overflow-wrap:anywhere; }
+.p40-price-panel .p40-price-value { text-align:right; }
+.p40-price-panel .p40-price-value strong { font-size:20px; font-weight:750; }
+.p40-price-panel .p40-price-row small { font-size:12px; color:var(--text-secondary); overflow-wrap:anywhere; }
+.p40-price-panel .p40-price-editor { display:grid; gap:10px; padding:0; min-width:0; }
+.p40-price-panel .p40-price-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+.p40-price-panel .p40-price-field { display:grid; gap:5px; min-width:0; font-size:12px; color:var(--text-secondary); font-weight:650; }
+.p40-price-panel .p40-price-field input { box-sizing:border-box; width:100%; min-width:0; min-height:46px; padding:0 8px; color:var(--text-primary); font:inherit; font-size:16px; border:1px solid var(--border-subtle); border-radius:10px; background:var(--surface-sunken); }
+.p40-price-panel .p40-price-editor-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.p40-price-panel .p40-price-editor-actions button { min-height:44px; padding:8px 12px; font:inherit; font-size:14px; font-weight:650; border-radius:10px; border:1px solid transparent; background:transparent; color:var(--text-primary); }
+.p40-price-panel .p40-price-editor-actions .p40-price-primary { width:100%; color:var(--primary-600); background:var(--primary-050); }
+.p40-price-panel .p40-price-editor-actions .p40-price-primary:disabled { color:var(--text-secondary); background:var(--surface-sunken); }
+.p40-price-panel .p40-price-editor-actions .p40-price-danger,.p40-price-panel .p40-price-error { color:var(--danger-600); }
+.p40-price-panel .p40-price-status { font-size:13px; color:var(--success-600); }
+.p40-price-panel :is(button,input):focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+@media(max-width:360px) { .p40-price-panel .p40-price-fields { grid-template-columns:minmax(0,1fr); } }

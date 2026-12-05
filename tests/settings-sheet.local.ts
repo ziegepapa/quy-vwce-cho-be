@@ -212,3 +212,67 @@ test.describe("desktop Settings overview", () => {
     }
   });
 });
+
+test("manual ETF prices from Overview and annual valuation, 390px", async ({page},info) => {
+  test.skip(baseline, "new manual entry does not exist in historical baseline");
+  await page.setViewportSize({width:390,height:844});
+  await page.clock.setFixedTime(new Date("2026-12-05T12:00:00Z"));
+  await page.addInitScript(()=>{localStorage.setItem("vwce-locale","de");localStorage.setItem("vwce-theme","light");});
+  // No external market data. Synthetic rows exist only in this isolated browser.
+  await page.route("**/data/quotes.json",route=>route.fulfill({status:404,body:"not published"}));
+  await page.route("**/data/price-history/*.json",route=>route.fulfill({status:404,body:"not published"}));
+  await page.goto("./");
+  await page.getByRole("button",{name:"Starten",exact:true}).click();
+  await expect(page.locator(".ovb2")).toBeVisible();
+  await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
+    const req=indexedDB.open("quy_vwce_cho_be");
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const db=req.result,tx=db.transaction(["instruments","transactions"],"readwrite");
+      tx.oncomplete=()=>{db.close();resolve();};tx.onabort=()=>{db.close();reject(tx.error);};
+      const stamp="2026-11-02T10:00:00Z";
+      for(const [isin,ticker,price,quantity] of [["IE00BK5BQT80","VWCE",100,1],["IE000VAHT5T0","VALL",5,20]] as const){
+        tx.objectStore("instruments").put({isin,ticker,name:ticker,currency:"EUR",venue:"XETRA",createdAt:stamp,updatedAt:stamp});
+        tx.objectStore("transactions").put({id:"manual-test-"+ticker,date:"2026-11-02",type:ticker==="VWCE"?"buy_vwce":"buy_security",instrumentIsin:isin,amount:price*quantity,unitPrice:price,quantity,fee:0,tax:0,notes:"Synthetic test",source:"manual",createdAt:stamp,updatedAt:stamp});
+      }
+    };
+  }));
+  await page.reload();
+  const entry=page.getByTestId("open-manual-prices");
+  await expect(entry).toBeInViewport();
+  await page.screenshot({path:info.outputPath("settings-sheet-manual-entry.png"),animations:"disabled"});
+  await entry.click();
+  const sheet=page.getByRole("dialog",{name:"Kurse manuell eingeben"});
+  const vwce=sheet.getByTestId("manual-price-IE00BK5BQT80"),vall=sheet.getByTestId("manual-price-IE000VAHT5T0");
+  await expect(sheet).toBeVisible();
+  await expect(vwce.getByLabel("Manueller Kurs (EUR)")).toBeVisible();
+  await expect(vall.getByLabel("Manueller Kurs (EUR)")).toBeVisible();
+  await expect(vwce.getByRole("button",{name:"Speichern",exact:true})).toBeDisabled();
+  await expect(vwce.getByText("Bitte einen gültigen Kurs größer als 0 eingeben.")).toBeVisible();
+  await vwce.getByLabel("Manueller Kurs (EUR)").fill("171,23");
+  await vwce.getByLabel("Kursdatum").fill("2026-12-04");
+  await vall.getByLabel("Manueller Kurs (EUR)").fill("4,567");
+  await vall.getByLabel("Kursdatum").fill("2026-12-04");
+  await expect(vwce.getByRole("button",{name:"Speichern",exact:true})).toBeEnabled();
+  await vwce.getByRole("button",{name:"Speichern",exact:true}).click();
+  await expect(vwce.getByTestId("effective-price")).toContainText("171,23");
+  await expect(vwce.getByTestId("effective-price")).toContainText("Manuell · 04.12.2026");
+  // Saving one instrument must not overwrite an unfinished edit of the other.
+  await expect(vall.getByLabel("Manueller Kurs (EUR)")).toHaveValue("4,567");
+  await vall.getByRole("button",{name:"Speichern",exact:true}).click();
+  await expect(vall.getByTestId("effective-price")).toContainText("4,567");
+  await expect(vall.getByTestId("effective-price")).toContainText("Manuell · 04.12.2026");
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=390)).toBe(true);
+  await sheet.locator(".p40-sheet-body").evaluate(el=>el.scrollTop=0);
+  await page.screenshot({path:info.outputPath("settings-sheet-manual-saved.png"),animations:"disabled"});
+  await sheet.getByRole("button",{name:"Schließen",exact:true}).click();
+  await page.goto("./#/annual-report");
+  await expect(page.getByRole("button",{name:"Bericht exportieren PDF"})).toBeVisible();
+  const closing=page.locator(".ar-metrics div").filter({has:page.getByText("Endwert",{exact:true})}).locator("dd");
+  await expect(closing).toHaveText(/262,57\s*€/);
+  await page.reload();
+  await expect(closing).toHaveText(/262,57\s*€/);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=390)).toBe(true);
+  await closing.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath("settings-sheet-manual-annual-report.png"),animations:"disabled",fullPage:true});
+});

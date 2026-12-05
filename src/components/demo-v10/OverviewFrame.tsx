@@ -348,7 +348,7 @@ export default function OverviewFrame(props: OverviewFrameProps) {
     <div className="ovb2" role="region" aria-label={text.pageLabel}>
       <div className="ovb2-grid">
         <div className="ovb2-main">
-          <PortfolioSummary {...props} text={text} />
+          <PortfolioSummary {...props} text={text} ownerPriceAction={<Link to="/settings?tab=prices" className="ovb2-link ovb2-manual-price" data-testid="open-manual-prices">{locale === "de" ? "Kurse manuell eingeben" : "Nhập giá thủ công"} ›</Link>} />
 
           <div className="ovb2-mid">
             <section className="ovb2-card ovb2-chart-card" aria-label={text.valueVsContributed}>
