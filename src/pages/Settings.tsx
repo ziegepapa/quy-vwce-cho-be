@@ -915,7 +915,7 @@ export default function SettingsPage({
           syncLabel={syncLabel}
           syncing={syncingNow}
           lastSync={lastLocalSyncAt ? `${text.lastLocalSync}: ${localDateTime(lastLocalSyncAt, locale)}` : null}
-          pricesPanel={<SettingsPricePanel refreshKey={refreshKey} onQuotesChanged={onQuotesChanged} />}
+          pricesPanel={<SettingsPricePanel refreshKey={refreshKey} onQuotesChanged={onQuotesChanged} readOnly={readOnly} />}
           vallHealthPanel={<Suspense fallback={<p role="status">{locale === "de" ? "Fondsstatus wird geladen…" : "Đang mở dữ liệu VALL…"}</p>}><VallHealthPanel locale={locale}/></Suspense>}
           dataHealthPanel={<LocalDataInventoryPanel localeOverride={locale} />}
           syncHealthPanel={syncHealth ? <SyncHealthSummary health={syncHealth} onAction={onSyncHealthAction} compact /> : null}
@@ -1193,7 +1193,7 @@ export default function SettingsPage({
 
         <details className="advanced-group" open={openAdvancedGroup === "prices"}>
           <summary onClick={(event) => { event.preventDefault(); toggleAdvancedGroup("prices"); }}>{t("prices")}</summary>
-          <SettingsPricePanel refreshKey={refreshKey} onQuotesChanged={onQuotesChanged} />
+          <SettingsPricePanel refreshKey={refreshKey} onQuotesChanged={onQuotesChanged} readOnly={readOnly} />
         </details>
 
         <details className="advanced-group" open={openAdvancedGroup === "sync"}>

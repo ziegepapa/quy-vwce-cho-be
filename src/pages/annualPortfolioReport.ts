@@ -3,7 +3,7 @@ import { calendarDaysBetween, isSecurityBuy, isSecuritySell, isValidAsOfDate, no
 import { classifyTransactionAgainstHoldings, compareTransactionReplayOrder } from "../lib/transactionValidation";
 import type { Quote, Transaction } from "../lib/types";
 
-export type Close = Pick<Quote, "instrumentIsin" | "asOf" | "price">;
+export type Close = Pick<Quote, "instrumentIsin" | "asOf" | "price"> & { source?: Quote["source"] };
 type Valuation = { value: number | null; dates: string[] };
 export type AnnualPortfolioReport = {
   from: string; through: string; current: boolean;
@@ -85,9 +85,14 @@ export function buildAnnualPortfolioReport(input: {
     const dates = new Set<string>();
     for (const [isin, position] of Object.entries(portfolio.positions)) {
       if (position.qty <= 0) continue;
-      const latest = closes.filter(q => normalizeIsin(q.instrumentIsin) === isin && q.asOf <= cutoff)
-        .sort((a, b) => b.asOf.localeCompare(a.asOf))[0];
-      if (!latest || calendarDaysBetween(latest.asOf, cutoff) > (exact ? 0 : MAX_CLOSE_AGE_DAYS) || rows.some(t => t.date > latest.asOf && t.date <= cutoff && resolveInstrumentIsin(t) === isin && (isSecurityBuy(t.type) || isSecuritySell(t.type)))) return { value: null, dates: [] };
+      // Manual mark wins only when admissible at this particular boundary.
+      // No future/stale marks, or marks preceding a subsequent trade.
+      // Exact-day TWR boundaries remain exact; missing data is not invented.
+      const latest = closes.filter(q => normalizeIsin(q.instrumentIsin) === isin && q.asOf <= cutoff
+        && calendarDaysBetween(q.asOf, cutoff) <= (exact ? 0 : MAX_CLOSE_AGE_DAYS)
+        && !rows.some(t => t.date > q.asOf && t.date <= cutoff && resolveInstrumentIsin(t) === isin && (isSecurityBuy(t.type) || isSecuritySell(t.type))))
+        .sort((a, b) => Number(b.source === "manual") - Number(a.source === "manual") || b.asOf.localeCompare(a.asOf))[0];
+      if (!latest) return { value: null, dates: [] };
       dates.add(latest.asOf);
       value += position.qty * latest.price;
     }

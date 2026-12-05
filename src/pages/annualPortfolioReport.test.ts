@@ -80,3 +80,22 @@ it("keeps explicitly recorded charges even when securities-only external cash is
   const report=buildAnnualPortfolioReport({...base,transactions:[old,tx("tax","2027-07-01","tax",3),tx("fee","2027-07-02","fee",1)]});
   expect(report.status).toBe("unsupported_cash");expect(report.taxes).toBe(3);expect(report.fees).toBe(1);expect(report.gain).toBeNull();
 });
+
+describe("manual-only dated marks",()=>{
+  const manual=(instrumentIsin:string,asOf:string,price:number)=>({...quote(instrumentIsin,asOf,price),source:"manual" as const});
+  const ledger=[old,tx("vall","2026-11-02","buy_security",100,{instrumentIsin:VALL_ISIN,quantity:20})];
+  it("values both ETFs without history and preserves missing exact-day TWR",()=>{
+    const report=buildAnnualPortfolioReport({year:2026,today:"2026-12-05",transactions:ledger,closes:[manual(VWCE_ISIN,"2026-12-04",171.23),manual(VALL_ISIN,"2026-12-04",4.567)]});
+    expect(report).toMatchObject({status:"available",opening:0,closing:262.57,closingPriceDates:["2026-12-04"],twrPct:null});
+    expect(report.xirrPct).not.toBeNull();
+  });
+  it("prefers an eligible manual mark and falls back to history outside its date window",()=>{
+    expect(buildAnnualPortfolioReport({...base,closes:[...closes,manual(VWCE_ISIN,"2027-12-29",125)]}).closing).toBe(125);
+    expect(buildAnnualPortfolioReport({...base,closes:[...closes,manual(VWCE_ISIN,"2028-01-02",125)]}).closing).toBe(108);
+    expect(buildAnnualPortfolioReport({...base,closes:[...closes,manual(VWCE_ISIN,"2027-12-20",125)]}).closing).toBe(108);
+    expect(buildAnnualPortfolioReport({...base,closes:[manual(VWCE_ISIN,"2028-01-02",125)]}).status).toBe("missing_prices");
+  });
+  it("does not use a manual mark before a subsequent trade",()=>{
+    expect(buildAnnualPortfolioReport({...base,transactions:[old,tx("late","2027-12-31","buy_vwce",100,{quantity:1})],closes:[...closes,manual(VWCE_ISIN,"2027-12-30",125)]}).status).toBe("missing_prices");
+  });
+});

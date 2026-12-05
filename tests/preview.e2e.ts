@@ -222,11 +222,11 @@ test("mobile Settings keeps P40 plan mechanics in a sheet and all tab actions re
   // Former "Giá" tab: the "Giá VWCE" row opens the prices sheet. The refresh
   // action is now the published-feed sync ("Đồng bộ feed giá", QuoteFeedRefresh),
   // not the old direct "Cập nhật giá bây giờ" button.
-  await page.getByRole("button", { name: "Giá VWCE", exact: true }).click();
-  const pricesDialog = page.getByRole("dialog", { name: "Giá VWCE" });
+  await page.getByRole("button", { name: "Nhập giá thủ công", exact: true }).click();
+  const pricesDialog = page.getByRole("dialog", { name: "Nhập giá thủ công" });
   await expect(pricesDialog).toBeVisible();
-  await expect(pricesDialog.getByRole("button", { name: "Đồng bộ feed giá" })).toBeVisible();
-  await expect(pricesDialog.getByText("Thông tin nguồn giá")).toBeVisible();
+  await expect(pricesDialog.getByText(/Đã dừng cập nhật giá tự động/)).toBeVisible();
+  await expect(pricesDialog.getByRole("heading", { name: "Giá đang dùng" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await pricesDialog.getByRole("button", { name: "Đóng" }).click();
   await expect(pricesDialog).toHaveCount(0);
