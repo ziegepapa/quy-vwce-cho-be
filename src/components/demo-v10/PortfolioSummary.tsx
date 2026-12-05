@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { IconCoins, IconDeposit, IconShield, IconTrend } from "../Icons";
 import "../../styles/overview-ban2.css";
 
@@ -6,9 +7,10 @@ type SummaryProps = {
   gainLabel:string|null; gainPctLabel:string|null; gainPositive:boolean;
   text:{contributedByYou:string;currentValue:string;realGain:string;gainUnavailable:string};
   member?:boolean;
+  ownerPriceAction?:ReactNode;
 };
 /** Shared presentation only: no database, mutation, routing or export access. */
-export default function PortfolioSummary({assetsLabel,assets,valueComplete,contributedLabel,gainLabel,gainPctLabel,gainPositive,text,member=false}:SummaryProps){
+export default function PortfolioSummary({assetsLabel,assets,valueComplete,contributedLabel,gainLabel,gainPctLabel,gainPositive,text,member=false,ownerPriceAction}:SummaryProps){
   return (<div className="ovb2-summary">
             <section className="ovb2-card ovb2-hero" aria-label={assetsLabel}>
               <div className="ovb2-k"><IconShield />{assetsLabel}</div>
@@ -20,6 +22,7 @@ export default function PortfolioSummary({assetsLabel,assets,valueComplete,contr
                   </span>
                 </div>
               ) : null}
+              {!member ? ownerPriceAction : null}
             </section>
             <dl className="ovb2-comp mwj-portfolio-stats">
               <div><IconDeposit /><dt>{text.contributedByYou}</dt><dd>{contributedLabel}</dd></div>

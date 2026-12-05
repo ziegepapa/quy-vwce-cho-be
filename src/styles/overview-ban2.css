@@ -346,4 +346,4 @@
 
 
 /* Direct manual-price shortcut, using existing theme tokens. */
-.ovb2 a.ovb2-manual-price { min-height:44px; margin:0 2px; padding:0 2px; font-size:14px; }
+.ovb2 a.ovb2-manual-price { min-height:44px; margin:4px 0 0; padding:0 2px; font-size:14px; align-self:flex-start; }
