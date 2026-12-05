@@ -101,7 +101,7 @@ export default function SettingsPricePanel({ refreshKey, onQuotesChanged, readOn
   const priceLabel = (price: number, currency: string) => new Intl.NumberFormat(de ? "de-DE" : "vi-VN", {
     style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 6,
   }).format(price);
-  const dateLabel = (asOf: string) => new Intl.DateTimeFormat(de ? "de-DE" : "vi-VN", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(asOf + "T00:00:00Z"));
+  const dateLabel = (asOf: string) => !Number.isFinite(Date.parse(asOf + "T00:00:00Z")) ? asOf : new Intl.DateTimeFormat(de ? "de-DE" : "vi-VN", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(asOf + "T00:00:00Z"));
 
   return <div className="p40-price-panel" role="tabpanel" aria-label={text.aria}>
     <section className="p40-price-inventory">
