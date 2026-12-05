@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { db, getQuoteForIsin } from "./db";
+import { db, getQuoteForIsin, saveManualQuoteForIsin } from "./db";
 import { putAutoCandidateAndResolve } from "./db.m06";
 import { defaultSettings } from "./defaults";
 import { candidateId } from "./instrument";
@@ -216,7 +216,7 @@ describe("quote feed ingestion", () => {
 
   it("keeps local data on HTTP failure", async () => {
     await ingestQuotesFeed({
-      fetchImpl: jsonFetch(envelope([row({ price: 160 })])),
+      fetchImpl: jsonFetch(envelope([row({ price: 160 }), row({ instrumentIsin: VALL_ISIN, price: 4.25 })])),
       now: NOW,
       online: true,
     });
@@ -227,5 +227,12 @@ describe("quote feed ingestion", () => {
     });
     expect(result.status).toBe("error");
     expect((await getQuoteForIsin(VWCE_ISIN))?.price).toBe(160);
+    expect((await getQuoteForIsin(VALL_ISIN))?.price).toBe(4.25);
+    await saveManualQuoteForIsin({ instrumentIsin: VWCE_ISIN, price: 161, asOf: "2026-08-04" });
+    await saveManualQuoteForIsin({ instrumentIsin: VALL_ISIN, price: 4.3, asOf: "2026-08-04" });
+    const retry = await ingestQuotesFeed({ fetchImpl: jsonFetch({}, 404), now: NOW, online: true });
+    expect(retry.status).toBe("error");
+    expect(await getQuoteForIsin(VWCE_ISIN)).toMatchObject({ price: 161, source: "manual" });
+    expect(await getQuoteForIsin(VALL_ISIN)).toMatchObject({ price: 4.3, source: "manual" });
   });
 });

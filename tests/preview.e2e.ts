@@ -293,7 +293,7 @@ test("installed PWA keeps a cached app shell available while offline", async ({ 
   }
 });
 
-test("preview exposes an installable PWA and consistent quote feeds", async ({ request }) => {
+test("preview exposes an installable PWA and optional consistent quote feeds", async ({ request }) => {
   const manifestResponse = await request.get("./manifest.webmanifest");
   expect(manifestResponse.ok()).toBe(true);
   const manifest = (await manifestResponse.json()) as {
@@ -322,8 +322,15 @@ test("preview exposes an installable PWA and consistent quote feeds", async ({ r
   const swText = await serviceWorkerResponse.text();
   expect(swText).not.toContain("data/");
 
-  const quotesResponse = await request.get("./data/quotes.json");
-  const legacyResponse = await request.get("./data/vwce-price.json");
+  const headers = { Accept: "application/json" };
+  const quotesResponse = await request.get("./data/quotes.json", { headers });
+  const legacyResponse = await request.get("./data/vwce-price.json", { headers });
+  const missing = quotesResponse.status() === 404;
+  expect(legacyResponse.status() === 404).toBe(missing);
+  if (missing) {
+    console.log("manual-only: no auto price files");
+    return;
+  }
   expect(quotesResponse.ok()).toBe(true);
   expect(legacyResponse.ok()).toBe(true);
 

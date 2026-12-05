@@ -14,6 +14,15 @@ async function readJson(relativePath) {
   return JSON.parse(await readText(relativePath));
 }
 
+async function readOptionalJson(relativePath) {
+  try {
+    return await readJson(relativePath);
+  } catch (error) {
+    if (error?.code === "ENOENT") return undefined;
+    throw error;
+  }
+}
+
 async function assertFile(relativePath) {
   await access(path.join(distDir, relativePath));
 }
@@ -49,8 +58,8 @@ const [expectedAppReleaseVersion, indexHtml, manifest, serviceWorker, registerBr
   readText("pwa-update-recovery.js"),
   readText("pwa-final-runtime-recovery.js"),
   readText("pwa-p34-update-recovery.js"),
-  readJson("data/quotes.json"),
-  readJson("data/vwce-price.json"),
+  readOptionalJson("data/quotes.json"),
+  readOptionalJson("data/vwce-price.json"),
 ]);
 
 assert.match(indexHtml, /<meta name="description"/i, "Description metadata is missing");
@@ -107,8 +116,12 @@ assert.match(p34RecoveryHook, /self\.skipWaiting\(\)/, "P35 bootstrap must activ
 assert.doesNotMatch(p34RecoveryHook, /clients\.navigate|clients\.claim|caches\.delete/, "P35 bootstrap must not navigate clients, claim them or delete caches");
 assert.doesNotMatch(indexHtml, /index-j-lylgkQ\.js/, "Retired P25 app asset remains referenced by index.html");
 assert.doesNotMatch(serviceWorker, /index-j-lylgkQ\.js/, "Retired P25 app asset remains referenced by sw.js");
-assertQuoteConsistency(quotes, legacy);
-
-console.log(
-  `Release artifact OK: app ${expectedAppReleaseVersion}, installable PWA, offline assets and VWCE ${legacy.price} ${legacy.currency} (${legacy.asOf}).`,
-);
+assert.equal(quotes === undefined, legacy === undefined, "Auto price files must either both exist or both be absent");
+if (quotes === undefined) {
+  console.log(`Release artifact OK: app ${expectedAppReleaseVersion}, installable PWA, offline assets; manual-only: no auto price files.`);
+} else {
+  assertQuoteConsistency(quotes, legacy);
+  console.log(
+    `Release artifact OK: app ${expectedAppReleaseVersion}, installable PWA, offline assets and VWCE ${legacy.price} ${legacy.currency} (${legacy.asOf}).`,
+  );
+}
