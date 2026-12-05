@@ -1,0 +1,1 @@
+var e=`https://gylultvdyakhgjtyatbz.supabase.co/rest/v1/`;export{e as t};
