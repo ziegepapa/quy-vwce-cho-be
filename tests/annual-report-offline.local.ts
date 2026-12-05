@@ -1,5 +1,5 @@
 import { expect,test } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 // Manual-only: the public price-history file was withdrawn, so the two
 // valuation points this synthetic test needs live here as fixture constants
 // (same dates and prices the test used before: VWCE 164.36 on 2026-08-03
@@ -22,8 +22,13 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
       global.__shared={name:f.name,type:f.type,size:f.size,signature:await f.slice(0,8).text(),content:f.type==="text/plain"?await f.text():undefined};
     }});
   });
-  // Serve the fixture points to the app instead of the withdrawn public file.
-  await page.route("**/data/price-history/IE00BK5BQT80.json",async route=>{await route.fulfill({contentType:"application/json",body:JSON.stringify({schemaVersion:1,isin:"IE00BK5BQT80",currency:"EUR",points:[first,close]})});});
+  // Serve the fixture points through the local preview server (vite preview
+  // serves dist/) so the service worker caches them like the old public file.
+  // page.route cannot reach fetches the service worker handles, so the file
+  // must exist on disk where the server can serve it.
+  const fixturePath=new URL("../dist/data/price-history/IE00BK5BQT80.json",import.meta.url);
+  mkdirSync(new URL("../dist/data/price-history/",import.meta.url),{recursive:true});
+  writeFileSync(fixturePath,JSON.stringify({schemaVersion:1,isin:"IE00BK5BQT80",currency:"EUR",points:[first,close]}));
   await page.goto("./");
   await page.getByRole("button",{name:"Bắt đầu",exact:true}).click();
   await expect(page.locator(".ovb2")).toBeVisible();
@@ -54,10 +59,9 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
     if(!publicCache||!routeCache)return false;
     const urls=(await (await caches.open(publicCache)).keys()).map(q=>q.url);
     const routes=(await (await caches.open(routeCache)).keys()).map(q=>q.url);
-    // The public price-history file was withdrawn, so it is no longer an
-    // offline-cached annual-report resource; the fixture is served by the
-    // test route instead.
-    return urls.some(x=>x.endsWith("/annual-report-font.ttf"))&&urls.some(x=>x.endsWith("/annual-report-export.js"))&&urls.some(x=>x.endsWith("/annual-report-copy.json"))&&routes.some(x=>x.includes("/AnnualReport-"));
+    // The fixture is served by the local preview server, so the service
+    // worker caches it like the old public file did.
+    return urls.some(x=>x.endsWith("/annual-report-font.ttf"))&&urls.some(x=>x.endsWith("/annual-report-export.js"))&&urls.some(x=>x.endsWith("/annual-report-copy.json"))&&urls.some(x=>x.endsWith("/IE00BK5BQT80.json"))&&routes.some(x=>x.includes("/AnnualReport-"));
   })).toBe(true);
   // Real offline reload (not just a page that happened to be open).
   await context.setOffline(true);
@@ -98,4 +102,5 @@ test("annual report: real PDF download with offline cached data and iOS share-fi
   await expect.poll(()=>page.evaluate(()=>(window as any).__shared)).toMatchObject({name:"vwce-annual-report-2026.txt",type:"text/plain"});
   const shared=await page.evaluate(()=>(window as any).__shared.content as string);for(const metric of metrics)expect(normalize(shared)).toContain(normalize(metric.label));
   await context.setOffline(false);
+  rmSync(fixturePath,{force:true});
 });
